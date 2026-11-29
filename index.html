@@ -94,6 +94,7 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 .mgBaris{display:grid;grid-template-columns:72px repeat(4,minmax(0,1fr));gap:6px;align-items:end;margin-top:4px}.mgBaris b{font-size:13px;padding-bottom:9px}.mgIsi{font-size:11px}.mgIsi input{padding:6px 6px}
 .kopLogo{display:flex;flex-direction:column;gap:4px}.kopLogo b{font-size:13px}
 .kjL{display:flex;gap:10px;align-items:flex-start;cursor:pointer;line-height:1.4}.kjL input{width:auto;min-width:0;flex:none;margin:3px 0 0;padding:0;height:auto}
+.hkPil{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.hkC{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ln);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer}.hkC.on{background:var(--prs);border-color:var(--pr)}.hkC input{width:auto;min-width:0;margin:0;padding:0;height:auto}
 </style>
 </head>
 <body>
@@ -131,7 +132,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.6', VERSI_TGL = '29 November 2026';
+const VERSI = '2.7', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -475,14 +476,21 @@ function profilBaru() {
 const totalJP = p => (+p.program.jpInti || 0) + (+p.program.jpPenunjang || 0);
 /* Nama program untuk tampilan dan laporan: nama program + spasi + Kelas/Rombel, contoh "Practical Office A". */
 function namaProg(p) { const g = (p && p.program) || {}, r = String(g.rombel || '').trim(); return (g.nama || '') + (g.nama && r ? ' ' + r : ''); }
+/* Hari kerja per minggu: daftar hari (0 = Minggu ... 6 = Sabtu). Data lama memakai hariMinggu 5 atau 6.
+   p.masuk berisi hari masuk tambahan di luar hari kerja tetap, misalnya pelatihan swadana yang masuk di hari Minggu tertentu. */
+const URUT_HK = [1, 2, 3, 4, 5, 6, 0], HK_PRESET = [['5', [1, 2, 3, 4, 5], '5 hari (Senin sampai Jumat)'], ['6', [1, 2, 3, 4, 5, 6], '6 hari (Senin sampai Sabtu)'], ['7', [1, 2, 3, 4, 5, 6, 0], '7 hari (setiap hari)']];
+function hariKerja(p) { const g = p.program || {}, a = Array.isArray(g.hariKerja) ? g.hariKerja.map(Number).filter(n => n >= 0 && n <= 6) : []; return a.length ? [...new Set(a)] : +g.hariMinggu === 5 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]; }
+function hariMasuk(p) { return new Set((p.masuk || []).map(m => m.tanggal).filter(Boolean)); }
+function isHariKerja(p, t, HK, M) { HK = HK || new Set(hariKerja(p)); M = M || hariMasuk(p); return HK.has(new Date(t + 'T00:00').getDay()) || M.has(t); }
+function teksHariKerja(p) { const H = hariKerja(p), pr = HK_PRESET.find(x => x[1].length === H.length && x[1].every(d => H.includes(d))); return pr ? pr[2] : H.length + ' hari (' + URUT_HK.filter(d => H.includes(d)).map(d => HARI[d]).join(', ') + ')'; }
 function hariPelatihan(p) {
   const g = p.program, n = Math.ceil(totalJP(p) / (+g.jpHari || 10));
   if (!g.tglMulai || !n) return [];
   const non = new Set(p.liburNonaktif || []), libur = new Set([...p.libur.map(l => l.tanggal), ...[...SEMUA_LN].filter(t => !non.has(t))]), out = [];
-  const d = new Date(g.tglMulai + 'T00:00');
-  for (let k = 0; out.length < n && k < 1000; k++) {
-    const w = d.getDay(), off = w === 0 || (+g.hariMinggu === 5 && w === 6);
-    if (!off && !libur.has(iso(d))) out.push(iso(d));
+  const d = new Date(g.tglMulai + 'T00:00'), HK = new Set(hariKerja(p)), M = hariMasuk(p);
+  for (let k = 0; out.length < n && k < 3000; k++) {
+    const t = iso(d), off = !HK.has(d.getDay()) && !M.has(t);
+    if (!off && !libur.has(t)) out.push(t);
     d.setDate(d.getDate() + 1);
   }
   return out;
@@ -849,7 +857,8 @@ function formProgram(p) {
     <label class="f">JP materi penunjang<input type="number" min="0" data-f="jpPenunjang" data-n value="${esc(g.jpPenunjang)}"></label>
     <label class="f">Total JP<input id="c-total" readonly value="${totalJP(p)} JP"></label>
     <label class="f">JP per hari<input type="number" min="1" max="16" data-f="jpHari" data-n value="${esc(g.jpHari)}" aria-describedby="c-aturan"></label>
-    <label class="f">Hari kerja per minggu<select data-f="hariMinggu" data-n>${o('6', '6 hari (Senin sampai Sabtu)')}${o('5', '5 hari (Senin sampai Jumat)')}</select></label>
+    <label class="f">Hari kerja per minggu${(() => { const H = hariKerja(p), pr = HK_PRESET.find(x => x[1].length === H.length && x[1].every(d => H.includes(d))), pil = S.hkSendiri === p.id || !pr ? 'pilih' : pr[0];
+      return `<select data-hk="preset">${HK_PRESET.map(x => `<option value="${x[0]}" ${pil === x[0] ? 'selected' : ''}>${x[2]}</option>`).join('')}<option value="pilih" ${pil === 'pilih' ? 'selected' : ''}>Pilih hari sendiri</option></select>${pil === 'pilih' ? `<span class="hkPil" role="group" aria-label="Hari masuk pelatihan">${URUT_HK.map(d => `<label class="hkC ${H.includes(d) ? 'on' : ''}"><input type="checkbox" data-hkd="${d}" ${H.includes(d) ? 'checked' : ''}>${HARI[d].slice(0, 3)}</label>`).join('')}</span>` : ''}`; })()}</label>
     <label class="f">Jam mulai JP ke-1<input type="time" data-f="jamMulai" value="${esc(g.jamMulai || '07:30')}" aria-describedby="c-jam"></label>
     <label class="f">Menit per JP<input type="number" min="10" max="120" step="5" data-f="menitJP" data-n value="${esc(g.menitJP || 45)}"></label>
     <label class="f">Jam selesai JP terakhir<input id="c-jam" readonly value="${hhmm(jamJP(+g.jpHari || 10, p)[1])}"></label>
@@ -931,15 +940,15 @@ function tahunLibur(p) { const h = hariPelatihan(p), a = +(p.program.tglMulai ||
 function efekLibur(p, t, aktif = true) {
   const g = p.program, h = hariPelatihan(p), akhir = h[h.length - 1], d = t ? new Date(t + 'T00:00') : null;
   if (!d) return ['gr', 'Isi tanggal']; if (!aktif) return ['gr', 'Tidak diberlakukan'];
-  if (d.getDay() === 0 || (+g.hariMinggu === 5 && d.getDay() === 6)) return ['gr', 'Bukan hari kerja'];
+  if (!isHariKerja(p, t)) return ['gr', 'Bukan hari kerja'];
   return g.tglMulai && akhir && t >= g.tglMulai && t <= akhir ? ['wa', 'Menggeser jadwal'] : ['gr', 'Di luar jadwal'];
 }
-function normal(p) { if (!p) return p; hidrasiKop(p); { const J = p.personil && p.personil.pejabat; if (J && J.pengesah) { const K = J.kaupt || (J.kaupt = { nama: '', nip: '', jabatan: '' }); if (!K.nama && J.pengesah.nama) Object.assign(K, J.pengesah); delete J.pengesah; } } p.hadir = p.hadir || {}; p.nilai = p.nilai || {}; Object.values(p.nilai).forEach(r => Object.keys(r).forEach(k => { if (r[k] === 'BL') r[k] = 'TL'; })); p.nilaiCfg = p.nilaiCfg || { metode: 'ltl', pg: 70 }; p.angka = p.angka || {}; if (p.program && !p.program.jamMulai) p.program.jamMulai = '07:30'; if (p.program && !p.program.menitJP) p.program.menitJP = 45; p.bahan = p.bahan || { daftar: [], pakai: {} }; p.bahan.daftar = p.bahan.daftar || []; p.bahan.pakai = p.bahan.pakai || {}; p.bahan.daftar.forEach(b => b.id = b.id || 'B' + idBaru()); { const ids = new Set(p.bahan.daftar.map(b => b.id)); Object.keys(p.bahan.pakai).forEach(k => p.bahan.pakai[k] = p.bahan.pakai[k].filter(r => !r.bid || ids.has(r.bid))); } p.liburNonaktif = p.liburNonaktif || []; p.libur = (p.libur || []).filter(l => !SEMUA_LN.has(l.tanggal)); p.jurnal = p.jurnal || []; p.cetak = p.cetak || { kop: [...KOP_DEF], kota: 'Jember' }; kopAwal(p); if (p.personil && p.personil.instruktur) { p.personil.instruktur.forEach(r => { if (r.inisial && r.inisial.length > 1) { r.inisial = r.inisial[0].toUpperCase(); } }); aturInisial(p); } [...p.kurikulum.inti, ...p.kurikulum.penunjang].forEach(u => { if (!u.uid) u.uid = idBaru(); }); return p; }
+function normal(p) { if (!p) return p; hidrasiKop(p); { const J = p.personil && p.personil.pejabat; if (J && J.pengesah) { const K = J.kaupt || (J.kaupt = { nama: '', nip: '', jabatan: '' }); if (!K.nama && J.pengesah.nama) Object.assign(K, J.pengesah); delete J.pengesah; } } p.hadir = p.hadir || {}; p.nilai = p.nilai || {}; Object.values(p.nilai).forEach(r => Object.keys(r).forEach(k => { if (r[k] === 'BL') r[k] = 'TL'; })); p.nilaiCfg = p.nilaiCfg || { metode: 'ltl', pg: 70 }; p.angka = p.angka || {}; if (p.program && !p.program.jamMulai) p.program.jamMulai = '07:30'; if (p.program && !p.program.menitJP) p.program.menitJP = 45; p.bahan = p.bahan || { daftar: [], pakai: {} }; p.bahan.daftar = p.bahan.daftar || []; p.bahan.pakai = p.bahan.pakai || {}; p.bahan.daftar.forEach(b => b.id = b.id || 'B' + idBaru()); { const ids = new Set(p.bahan.daftar.map(b => b.id)); Object.keys(p.bahan.pakai).forEach(k => p.bahan.pakai[k] = p.bahan.pakai[k].filter(r => !r.bid || ids.has(r.bid))); } p.liburNonaktif = p.liburNonaktif || []; p.masuk = p.masuk || []; p.libur = (p.libur || []).filter(l => !SEMUA_LN.has(l.tanggal)); p.jurnal = p.jurnal || []; p.cetak = p.cetak || { kop: [...KOP_DEF], kota: 'Jember' }; kopAwal(p); if (p.personil && p.personil.instruktur) { p.personil.instruktur.forEach(r => { if (r.inisial && r.inisial.length > 1) { r.inisial = r.inisial[0].toUpperCase(); } }); aturInisial(p); } [...p.kurikulum.inti, ...p.kurikulum.penunjang].forEach(u => { if (!u.uid) u.uid = idBaru(); }); return p; }
 
 /* ================= Halaman Persiapan (tahap 2a) ================= */
 const ambil = (o, path) => path.split('.').reduce((a, k) => a[k], o);
 function setPath(o, path, v) { const k = path.split('.'), last = k.pop(); ambil(o, k.join('.'))[last] = v; }
-const BARU = { 'personil.instruktur': () => ({ nama: '', status: 'ASN', nip: '', peran: 'Inti', inisial: '', jatah: '' }), libur: () => ({ tanggal: '', ket: '' }), peserta: () => ({ id: idBaru(), nama: '', jk: 'L', ketua: false }), 'kurikulum.inti': () => ({ kode: '', judul: '', jp: 0, elemen: [] }), 'kurikulum.penunjang': () => ({ nama: '', topik: '', jp: 0 }), 'bahan.daftar': () => ({ id: 'B' + idBaru(), nama: '', spek: '', satuan: '', jumlah: 0, ket: '', ketSisa: '' }) };
+const BARU = { 'personil.instruktur': () => ({ nama: '', status: 'ASN', nip: '', peran: 'Inti', inisial: '', jatah: '' }), libur: () => ({ tanggal: '', ket: '' }), masuk: () => ({ tanggal: '', ket: '' }), peserta: () => ({ id: idBaru(), nama: '', jk: 'L', ketua: false }), 'kurikulum.inti': () => ({ kode: '', judul: '', jp: 0, elemen: [] }), 'kurikulum.penunjang': () => ({ nama: '', topik: '', jp: 0 }), 'bahan.daftar': () => ({ id: 'B' + idBaru(), nama: '', spek: '', satuan: '', jumlah: 0, ket: '', ketSisa: '' }) };
 const PEJABAT = [['kaupt', 'Kepala Balai'], ['kasips', 'Kasi Penyelenggara'], ['penjab', 'Penjab Kejuruan / Ketua Jurusan'], ['barang', 'Petugas barang']];
 const inp = (pth, v, a = '') => `<input data-pth="${pth}" value="${esc(v)}" ${a}>`;
 const sel = (pth, v, opsi) => `<select data-pth="${pth}">${opsi.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
@@ -990,7 +999,10 @@ const HAL = {
       : `<div class="card wa" style="padding:12px 16px">Data libur nasional ${y} belum tersedia di aplikasi. Tambahkan libur tahun itu secara manual di bagian Libur tambahan.</div>`).join('');
     return kepala('Hari Libur', RINGKAS.libur(p)) + '<p class="mut" style="margin:0">Libur nasional dan cuti bersama resmi (SKB 3 Menteri) sudah terisi otomatis. Hilangkan centang bila suatu tanggal tidak diberlakukan. Tambahkan sendiri libur lain di luar libur nasional, misalnya libur daerah atau kegiatan lembaga.</p>' + nas
     + '<h2>Libur tambahan</h2>' + tbl([['Tanggal', '190px'], ['Hari', '110px'], ['Keterangan'], ['Pengaruh', '200px'], ['', '90px']], p.libur.map((r, i) => { const b = `libur.${i}.`, ef = efekLibur(p, r.tanggal);
-      return `<tr><td>${inp(b + 'tanggal', r.tanggal, 'type="date" data-rr aria-label="Tanggal libur"')}</td><td>${r.tanggal ? HARI[new Date(r.tanggal + 'T00:00').getDay()] : '-'}</td><td>${inp(b + 'ket', r.ket, 'placeholder="Contoh: Libur kegiatan lembaga" aria-label="Keterangan"')}</td><td><span class="bd ${ef[0]}">${ef[1]}</span></td><td>${hapusBtn('libur', i)}</td></tr>`; }), 'Belum ada libur tambahan.') + tambahBawah('libur', '+ Tambah libur lain') + kaki('libur'); },
+      return `<tr><td>${inp(b + 'tanggal', r.tanggal, 'type="date" data-rr aria-label="Tanggal libur"')}</td><td>${r.tanggal ? HARI[new Date(r.tanggal + 'T00:00').getDay()] : '-'}</td><td>${inp(b + 'ket', r.ket, 'placeholder="Contoh: Libur kegiatan lembaga" aria-label="Keterangan"')}</td><td><span class="bd ${ef[0]}">${ef[1]}</span></td><td>${hapusBtn('libur', i)}</td></tr>`; }), 'Belum ada libur tambahan.') + tambahBawah('libur', '+ Tambah libur lain')
+    + `<h2>Hari masuk tambahan</h2><p class="mut" style="margin:0">Hari kerja tetap: ${esc(teksHariKerja(p))}. Tambahkan tanggal di luar hari kerja tetap bila pelatihan tetap masuk, misalnya hari Minggu tertentu pada pelatihan swadana. Hari kerja per minggu diatur di Program Pelatihan.</p>`
+    + tbl([['Tanggal', '190px'], ['Hari', '110px'], ['Keterangan'], ['Pengaruh', '200px'], ['', '90px']], (p.masuk || []).map((r, i) => { const b = `masuk.${i}.`, t = r.tanggal, HK = new Set(hariKerja(p)), ef = !t ? ['gr', 'Isi tanggal'] : HK.has(new Date(t + 'T00:00').getDay()) ? ['gr', 'Sudah hari kerja'] : ketLibur(p, t) ? ['er', 'Bertepatan dengan libur'] : ['ok', 'Menjadi hari pelatihan'];
+      return `<tr><td>${inp(b + 'tanggal', t, 'type="date" data-rr aria-label="Tanggal masuk tambahan"')}</td><td>${t ? HARI[new Date(t + 'T00:00').getDay()] : '-'}</td><td>${inp(b + 'ket', r.ket, 'placeholder="Contoh: Praktik lapangan hari Minggu" aria-label="Keterangan"')}</td><td><span class="bd ${ef[0]}">${ef[1]}</span></td><td>${hapusBtn('masuk', i)}</td></tr>`; }), 'Belum ada hari masuk tambahan.') + tambahBawah('masuk', '+ Tambah hari masuk') + kaki('libur'); },
   peserta: p => kepala('Peserta', RINGKAS.peserta(p))
     + '<details class="card" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600">Tempel daftar dari Excel atau Word</summary><p class="mut">Satu peserta per baris. Yang dibaca: nama dan jenis kelamin (L atau P). Nomor urut dan NIK diabaikan.</p><textarea id="tempel" rows="5" aria-label="Tempel daftar peserta"></textarea><div class="row" style="margin-top:8px"><button class="btn p" data-act="tempel">Tambahkan ke daftar</button></div></details>'
     + tbl([['No', '60px'], ['Nama peserta'], ['Jenis kelamin', '150px'], ['Ketua kelas', '110px'], ['', '90px']], p.peserta.map((r, i) => { const b = `peserta.${i}.`; return `<tr><td>${i + 1}</td><td>${inp(b + 'nama', r.nama, `aria-label="Nama peserta ${i + 1}"`)}</td><td>${sel(b + 'jk', r.jk, ['L', 'P'])}</td><td><input type="radio" name="ketua" ${r.ketua ? 'checked' : ''} data-act="ketua" data-i="${i}" aria-label="Jadikan ketua kelas" style="width:auto"></td><td>${hapusBtn('peserta', i)}</td></tr>`; }), 'Belum ada peserta.') + tambahBawah('peserta', '+ Tambah peserta') + kaki('peserta'),
@@ -1526,7 +1538,7 @@ function ketLibur(p, t) { const non = new Set(p.liburNonaktif || []), lt = p.lib
 const JDW = { tinggi: 92, min: 5 };
 function pgJadwal(p, w, no) {
   const h = new Set(hariPelatihan(p)), S2 = slotEntri(p).filter(x => w.days.includes(x.e.tanggal)), mx = Math.max(+p.program.jpHari || 10, ...w.days.map(t => kap(p, t))), ins = new Set();
-  const nH = +p.program.hariMinggu === 5 ? 5 : 6, senin = new Date(w.k + 'T00:00'), kol = [...Array(nH)].map((_, i) => { const d = new Date(senin); d.setDate(senin.getDate() + i); return iso(d); });
+  const senin = new Date(w.k + 'T00:00'), HK = new Set(hariKerja(p)), M = hariMasuk(p), kol = [...Array(7)].map((_, i) => { const d = new Date(senin); d.setDate(senin.getDate() + i); return iso(d); }).filter(t => isHariKerja(p, t, HK, M) || h.has(t)), nH = kol.length;
   const brk = n => (n === 3 || n === 5 || n === 8) && n < mx, nBaris = mx + [3, 5, 8].filter(n => n < mx).length;
   const offTeks = t => { const k = ketLibur(p, t); return k ? 'LIBUR<br>' + esc(k) : 'TIDAK ADA<br>JADWAL'; };
   /* Kolom hari dibuat sama lebar. Ukuran huruf mata latihan menyesuaikan teks terpanjang minggu ini agar satu minggu tetap muat satu halaman. */
@@ -2348,6 +2360,10 @@ document.addEventListener('change', async e => {
     const nama = await tanyaTeks(`Nama ${nm.toLowerCase()} baru${j === 'program' && p.program.kejuruan ? ' untuk kejuruan ' + p.program.kejuruan : ''}. ${contoh}${CLOUD ? '. Pilihan baru dapat dipakai semua pengguna.' : ''}`);
     if (nama && nama.trim()) { try { const r = await RefStore.tambah(j, nama, j === 'program' ? (indukProgram(p) || '') : ''); p.program[f] = r ? r.nama : nama.trim(); hitungUlang(p); if (S.view === 'laporan') simpanNanti(); toast(`${nm} "${p.program[f]}" ditambahkan.`); } catch (x) { toast(x.message); } }
     render(); return; }
+  if (e.target.dataset.hk || e.target.dataset.hkd != null) { const p = S.view === 'baru' ? S.draft : S.cur, g = p.program;
+    if (e.target.dataset.hk) { const v = e.target.value; if (v === 'pilih') S.hkSendiri = p.id; else { S.hkSendiri = null; g.hariKerja = HK_PRESET.find(x => x[0] === v)[1].slice(); } }
+    else { const d = +e.target.dataset.hkd, H = new Set(hariKerja(p)); e.target.checked ? H.add(d) : H.delete(d); if (!H.size) { toast('Pilih minimal satu hari masuk.'); render(); return; } g.hariKerja = URUT_HK.filter(x => H.has(x)); S.hkSendiri = p.id; }
+    g.hariMinggu = hariKerja(p).length; if (S.view === 'laporan') simpanNanti(); render(); return; }
   if (e.target.id === 'refKj') { S.refKj = e.target.value; render(); return; }
   if (e.target.dataset.refinduk) { try { await RefStore.ubah(e.target.dataset.refinduk, null, e.target.value); toast('Kejuruan program diperbarui.'); } catch (x) { toast(x.message); } render(); return; }
   if (e.target.dataset.bhurut && S.cur) { S.cur.bahan.urut = e.target.value; simpanNanti(); render(); return; }
