@@ -105,6 +105,8 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 .catB{min-width:26px;padding:2px 6px!important;font-size:12px}.catB.ada{background:var(--prs);border-color:var(--pr)}.pg .ttds.tiga .ttd{min-width:55mm}
 #sibuk{position:fixed;inset:0;z-index:9999;display:none;align-items:flex-start;justify-content:center;padding-top:18vh;background:rgba(15,23,42,.18);cursor:progress}#sibuk.on{display:flex}#sibuk .sbK{display:flex;gap:12px;align-items:center;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:14px 20px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-weight:600}#sibuk .sbP{width:20px;height:20px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--pr);animation:sbPutar .8s linear infinite}@keyframes sbPutar{to{transform:rotate(360deg)}}@media print{#sibuk{display:none!important}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brandLogo,:root:not([data-theme="light"]) .masuk-logo{background:#fff;border-radius:10px;padding:3px}}:root[data-theme="dark"] .brandLogo,:root[data-theme="dark"] .masuk-logo{background:#fff;border-radius:10px;padding:3px}
+.pg.dok .dokBag{font-size:9.5pt;margin:3mm 0 1.5mm}.pg.dok .jd{margin-bottom:2mm}.pg.dok table.fotoT{border-collapse:collapse;table-layout:fixed}.pg.dok table.fotoT td{border:0;padding:0}.pg.dok .fotoSlot{border:1px solid #9aa3b0;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden}.pg.dok .fotoSlot img{display:block;object-fit:contain}.pg.dok .fotoSlot img.ph{visibility:hidden}
+.dokG{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.dokK{padding:0;overflow:hidden;display:flex;flex-direction:column}.dokF{aspect-ratio:4/3;background:var(--grs);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.dokF img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#1b2433}.dokG{align-items:start}.pg.dok .fotoCap{font-size:8.5pt;margin-top:1mm}
 </style>
 </head>
 <body>
@@ -118,7 +120,7 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 <input type="file" id="fileAk" accept=".pdf" hidden>
 <input type="file" id="fileBon" accept=".pdf,.docx,.doc,.xlsx,.xls,.csv" hidden>
 <input type="file" id="fileKop" accept="image/png,image/jpeg,image/webp" hidden>
-<input type="file" id="fileLogo" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="fileLogoKanan" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="fileFoto" accept="image/jpeg,image/png,image/webp,image/heic" hidden><input type="file" id="fileLogo" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="fileLogoKanan" accept="image/png,image/jpeg,image/webp" hidden>
 <script>
 /* ================= Sambungan database =================
    Isi dua baris di bawah setelah server Apps Script dipasang (lihat PANDUAN-PASANG).
@@ -142,7 +144,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.18', VERSI_TGL = '29 November 2026';
+const VERSI = '2.20', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -176,8 +178,8 @@ function ringkasKopKelas(p) { const c = p.cetak; if (!c || !c.kopGambar || !c.ko
   if (!k || k.gambar !== c.kopGambar) return p; return { ...p, cetak: { ...c, kopGambar: '', kopRef: 1 } }; }
 const Store = {
   async list() { return Gudang.get(KEY, []); },
-  async save(p) { if (CLOUD) Awan.tandai('kelas', p.id); const a = await this.list(), q = ringkasKopKelas(p), i = a.findIndex(x => x.id === p.id); i < 0 ? a.push(q) : a[i] = q; this._w(a); },
-  async remove(id) { if (CLOUD) { const p = (await this.list()).find(x => x.id === id); if (p && p._v) Awan.tandai('kelas', id, 'hapus'); else Awan.lepas('kelas', id); } this._w((await this.list()).filter(x => x.id !== id)); },
+  async save(p) { if (p && p.dok && p.dok.s && Object.values(p.dok.s).some(x => x.id)) { try { const h = hariPelatihan(p); p.dok.selesai = h.length ? h[h.length - 1] : ''; } catch (e) { } } if (CLOUD) Awan.tandai('kelas', p.id); const a = await this.list(), q = ringkasKopKelas(p), i = a.findIndex(x => x.id === p.id); i < 0 ? a.push(q) : a[i] = q; this._w(a); },
+  async remove(id) { if (!CLOUD) { const q = (await this.list()).find(x => x.id === id); Object.values(((q || {}).dok || {}).s || {}).forEach(x => x.id && FotoDB.del('f_' + x.id)); } if (CLOUD) { const p = (await this.list()).find(x => x.id === id); if (p && p._v) Awan.tandai('kelas', id, 'hapus'); else Awan.lepas('kelas', id); } this._w((await this.list()).filter(x => x.id !== id)); },
   _w(a) { if (!Gudang.set(KEY, a)) toast('Penyimpanan browser penuh. Hapus kelas lama yang tidak dipakai.'); }
 };
 /* ================= Database awan (Apps Script + Google Sheets/Drive) =================
@@ -285,7 +287,7 @@ const Awan = {
     if (!j) { this.lewati[id] = true; return; }
     if (j === 'saya' || j === 'dia') { pakai(j === 'saya' ? hasil : gabung3(B, saya, dia, 'dia', { n: 0 })); return this.dorongKelas(id, this.antre.kelas[id], dalam + 1); }
     if (j === 'timpa') { this.paksa[id] = true; return this.dorongKelas(id, this.antre.kelas[id], dalam + 1); }
-    if (j === 'salin') { const c = clone(saya), w = new Date().toISOString(); Object.assign(c, { id: idBaru(), dibuat: w, diubah: w }); c.program.nama = nm + ' (salinan saya)'; jadikanMilik(c, S.saya, { dari: S.saya.nama, program: nm, jenis: 'lengkap', tanggal: w }); await Store.save(c); }
+    if (j === 'salin') { const c = clone(saya), w = new Date().toISOString(); Object.assign(c, { id: idBaru(), dibuat: w, diubah: w }); delete c.dok; c.program.nama = nm + ' (salinan saya)'; jadikanMilik(c, S.saya, { dari: S.saya.nama, program: nm, jenis: 'lengkap', tanggal: w }); await Store.save(c); }
     this.lepas('kelas', id); this.pasang(id, dia, r.v); this.segarTampilan(true);
   },
   async dorongBank(jenis, id, t) {
@@ -306,6 +308,7 @@ const Awan = {
         if (this.aktif()) await this.dorong();
         const d = await this.api('indeks', { refV: this.refV || lsGet('laporin_c_refv', '') });
         if (d.ref) RefStore.pasang(d);
+        if (d.fotoHari) { this.fotoHari = +d.fotoHari; lsSet('laporin_c_fotohari', +d.fotoHari); }
         const st = this.user && this.user.status; this.setSaya(d.saya); this.dir = d.pengguna || []; lsSet(AW.dir, this.dir); this.adminTunggu = d.adminTunggu || 0; const pbLama = this.pesanBaru; this.pesanBaru = d.pesanBaru || 0; if (S.view === 'pesan' && this.pesanBaru && this.pesanBaru !== pbLama) muatPesan(); else if (this.pesanBaru !== pbLama && S.view !== 'pesan') setTimeout(() => this.segarTampilan(), 0);
         if (st !== d.saya.status) { await render(); }
         let ubah = await this.tarikKelas(d.kelas || []);
@@ -564,7 +567,7 @@ async function unduh(p) {
 }
 function angkatanBaru(sumber) {
   const p = clone(sumber); delete p._v; const t = new Date().toISOString();
-  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], jurnal: [], nilai: {}, angka: {}, nilaiK: {}, nilaiCat: {}, hadir: {} }); if (p.bahan) p.bahan.pakai = {};
+  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], jurnal: [], nilai: {}, angka: {}, nilaiK: {}, nilaiCat: {}, hadir: {} }); delete p.dok; if (p.bahan) p.bahan.pakai = {};
   p.program.tglMulai = ''; p.program.nama = p.program.nama + ' (angkatan baru)'; if (S.saya) jadikanMilik(p, S.saya, sumber.pemilik && sumber.pemilik.id !== S.saya.id ? { dari: sumber.pemilik.nama, program: sumber.program.nama, jenis: 'salinan', tanggal: t } : sumber.asal); return p;
 }
 
@@ -590,7 +593,7 @@ function rombelBerikut(r) { r = String(r || '').trim(); if (!r) return 'B'; cons
   const c = r.slice(-1); return /[a-yA-Y]/.test(c) ? r.slice(0, -1) + String.fromCharCode(c.charCodeAt(0) + 1) : r + ' 2'; }
 function kelasParalel(src, rombel) {
   const p = clone(src); delete p._v; const t = new Date().toISOString();
-  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], nilai: {}, angka: {}, nilaiK: {}, nilaiCat: {}, hadir: {} }); p.program.rombel = rombel;
+  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], nilai: {}, angka: {}, nilaiK: {}, nilaiCat: {}, hadir: {} }); delete p.dok; p.program.rombel = rombel;
   p.personil.instruktur = []; if (S.saya) { jadikanMilik(p, S.saya, src.pemilik && src.pemilik.id !== S.saya.id ? { dari: src.pemilik.nama, program: namaProg(src), jenis: 'paralel', tanggal: t } : src.asal); isiInstrukturAwal(p, S.saya); }
   const inti = (p.personil.instruktur[0] || {}).nama || ''; p.jurnal.forEach(e => { e.id = idBaru(); e.ins = inti; });
   return p;
@@ -602,7 +605,7 @@ async function buatParalel(src) {
   const p = kelasParalel(src, r.trim()); await Store.save(p); S.cur = p; S.view = 'laporan'; S.page = 'personil';
   toast(`Kelas ${namaProg(p)} dibuat. Lengkapi instruktur dan peserta.`); render(); return p;
 }
-function templateDari(p) { const t = clone(p); t.peserta = []; t.jurnal = []; t.nilai = {}; t.angka = {}; t.nilaiK = {}; t.nilaiCat = {}; t.hadir = {}; if (t.bahan) t.bahan.pakai = {}; t.akses = []; t.program.tglMulai = ''; return t; }
+function templateDari(p) { const t = clone(p); t.peserta = []; t.jurnal = []; t.nilai = {}; t.angka = {}; t.nilaiK = {}; t.nilaiCat = {}; t.hadir = {}; delete t.dok; if (t.bahan) t.bahan.pakai = {}; t.akses = []; t.program.tglMulai = ''; return t; }
 const PANDUAN = [
   ['Selamat datang di LAPORIN', `<p>LAPORIN membantu instruktur menyusun laporan pelatihan dalam satu tempat: <b>DJMI, Rekap DJMI, Daftar Hadir Instruktur, Jadwal Pelatihan, Rekap Penilaian, Status Akhir Peserta, serta Pemakaian dan Sisa Bahan</b>.</p><p>Alurnya mengikuti menu di samping: <b>Persiapan</b>, lalu <b>Pelaksanaan</b>, lalu <b>Penutupan</b>. Setiap isian tersimpan otomatis.</p><p class="mut">Panduan ini bisa dibuka lagi kapan saja lewat tombol <b>Panduan</b> di kanan atas. Versi aplikasi: ${VERSI} (${VERSI_TGL}); pastikan semua instruktur memakai versi yang sama.</p>`],
   ['1. Profil dan kelas', `<ol><li><b>Buat profil instruktur</b>: nama, NIP/NIK, dan instansi. Setiap instruktur memakai profilnya sendiri.</li><li>Di <b>Kelas saya</b>, klik <b>+ Kelas baru</b>. Satu kelas = satu program pelatihan beserta seluruh laporannya.</li><li>Kelas bisa dibuat kosong, disalin dari kelas lain (untuk angkatan baru), atau dibuka dari file <b>.laporin</b> kiriman rekan.</li></ol>`],
@@ -778,6 +781,7 @@ function vAdmin() {
   if (tab === 'log') isi = `<div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th style="width:150px">Waktu</th><th>Pengguna</th><th>Aktivitas</th><th>Keterangan</th></tr></thead><tbody>${D.log.map(r => `<tr><td>${tgs(r.waktu)}</td><td>${esc(r.email)}</td><td>${esc(r.aksi)}</td><td class="mut" style="font-size:12px">${esc([r.objek, r.ket].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div><div class="mut" style="font-size:12px">300 aktivitas terakhir. Log lengkap ada di sheet Log pada spreadsheet LAPORIN Database.</div>`;
   return `<div class="wrap"><div class="row between"><div><h1>Administrator</h1><div class="mut">Siapa pun dengan akun Gmail bisa memakai LAPORIN. Di sini administrator bisa memblokir atau menghapus akun, mengelola seluruh kelas, dan melihat riwayat aktivitas. Bank SKKNI dikelola di menu Bank SKKNI.</div></div><div class="row"><button class="btn" data-act="refBuka">Referensi pilihan</button><button class="btn" data-act="admMuat">Muat ulang</button><button class="btn" data-act="daftar">Kembali</button></div></div>
     ${(() => { const C = D.cadangan || {}; return `<div class="card ${C.terakhir ? '' : 'wa'}" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>Cadangan database</b><div class="mut" style="font-size:13px">${C.terakhir ? 'Terakhir: ' + waktu(C.terakhir) + '. ' : 'Belum pernah dicadangkan. '}${C.jadwal ? 'Cadangan otomatis setiap Minggu dini hari, 8 cadangan terakhir disimpan.' : 'Cadangan mingguan belum aktif: jalankan fungsi pasangCadangan sekali di editor Apps Script.'}</div></div>${C.folder ? `<a class="btn s" href="${esc(C.folder)}" target="_blank" rel="noopener">Buka folder cadangan</a>` : ''}<button class="btn s p" data-act="admAksi" data-j="cadangan">Cadangkan sekarang</button></div>`; })()}
+    ${(() => { const F = D.foto; if (!F) return ''; return `<div class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>Foto dokumentasi</b><div class="mut" style="font-size:13px">${F.jumlah} foto dari ${F.kelas} kelas, ${(F.ukuran / 1048576).toFixed(1)} MB di Drive. Foto dihapus otomatis ${F.hari} hari setelah pelatihan selesai (diperiksa bersama cadangan mingguan). Foto tidak ikut dicadangkan.</div></div><button class="btn s" data-act="admFotoHari" data-h="${F.hari}">Ubah masa simpan</button><button class="btn s" data-act="admAksi" data-j="bersihFoto">Bersihkan sekarang</button></div>`; })()}
     <div class="tema" role="tablist" style="align-self:flex-start">${[['pengguna', 'Pengguna' + (tunggu ? ` (${tunggu} menunggu)` : '')], ['kelas', 'Semua kelas'], ['log', 'Log aktivitas']].map(([v, l]) => `<button role="tab" data-act="admTab" data-t="${v}" class="${tab === v ? 'on' : ''}" aria-selected="${tab === v}">${l}</button>`).join('')}</div>${isi}</div>`;
 }
 function unduhJSON(p, nama) { const blob = new Blob([JSON.stringify({ app: 'LAPORIN', format: 2, jenis: 'lengkap', diekspor: new Date().toISOString(), dari: (p.pemilik && p.pemilik.nama) || '', profil: p }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -890,7 +894,7 @@ function vBaru() {
     <div class="card row" style="padding:14px 16px">${langkah}</div>${formProgram(S.draft)}
     <div class="row between"><span class="mut">Setelah disimpan, Anda dipandu ke langkah 2 sampai 5. Semua isian bisa diubah lagi kapan pun.</span><button class="btn p" data-act="mulai">Simpan dan buka laporan</button></div></div>`;
 }
-const MENU = [['beranda', 'Beranda'], ['Persiapan'], ['libur', 'Hari Libur'], ['program', 'Program Pelatihan'], ['personil', 'Personil'], ['peserta', 'Peserta'], ['kurikulum', 'Kurikulum dan Materi'], ['Pelaksanaan'], ['jurnal', 'Jurnal Harian'], ['bahan', 'Bahan Pelatihan'], ['Penutupan'], ['penilaian', 'Penilaian'], ['status', 'Status Akhir Peserta'], ['hasil', 'Hasil dan Cetak']];
+const MENU = [['beranda', 'Beranda'], ['Persiapan'], ['libur', 'Hari Libur'], ['program', 'Program Pelatihan'], ['personil', 'Personil'], ['peserta', 'Peserta'], ['kurikulum', 'Kurikulum dan Materi'], ['Pelaksanaan'], ['jurnal', 'Jurnal Harian'], ['bahan', 'Bahan Pelatihan'], ['Penutupan'], ['penilaian', 'Penilaian'], ['status', 'Status Akhir Peserta'], ['dokumentasi', 'Dokumentasi'], ['hasil', 'Hasil dan Cetak']];
 function infoHariIni(p, h) { if (!h.length) return ''; const t = iso(new Date()), lewat = h.filter(d => d < t), kurang = lewat.filter(d => isiHari(p, d) < kap(p, d)), terisi = h.filter(d => isiHari(p, d) >= kap(p, d)), akhirIsi = terisi.length ? terisi[terisi.length - 1] : null;
   let j, d, c = 'ok';
   if (t < h[0]) { const n = Math.round((new Date(h[0] + 'T00:00') - new Date(t + 'T00:00')) / 864e5); j = `Pelatihan dimulai ${n} hari lagi`; d = `Hari pertama: ${tgl(h[0], 1)}. Gunakan waktu ini untuk melengkapi persiapan dan menyusun jurnal.`; }
@@ -905,6 +909,7 @@ function lencana(k, s, p) {
   if (k === 'bahan') { const n = p.bahan.daftar.length, lb = p.bahan.daftar.some(x => pakaiBahan(p, x.id) > (+x.jumlah || 0)); return n ? b(lb ? 'er' : 'ok', n) : b('gr', '-'); }
   if (k === 'jurnal') return s.jurnal.total ? b(s.jurnal.lengkap === s.jurnal.total ? 'ok' : 'wa', s.jurnal.lengkap + '/' + s.jurnal.total) : b('gr', '-');
   if (k === 'status') { const P = p.peserta; if (!P.length || !p.kurikulum.inti.length) return b('gr', '-'); const bl = P.filter(x => statusAkhir(p, x).kode === 'belum').length; return bl ? b('gr', bl + ' belum') : b('ok', P.filter(x => statusAkhir(p, x).kode === 'lulus').length + '/' + P.length + ' lulus'); }
+  if (k === 'dokumentasi') { const B = DOK_SLOT(p), t = B.reduce((a, x) => a + x.n, 0), n = B.reduce((a, x) => a + x.slot.filter(q => ((p.dok || {}).s || {})[q] && p.dok.s[q].id).length, 0); return b(n === t ? 'ok' : n ? 'wa' : 'gr', n + '/' + t); }
   if (k === 'hasil') return b('gr', s.persen === 100 ? 'Siap' : 'Belum siap');
   if (k in s && k !== 'beranda') return s[k] ? b('ok', 'Lengkap') : b('gr', 'Belum');
   return '';
@@ -934,6 +939,7 @@ function vLaporan() {
   else if (S.page === 'bahan') isi = vBahan(p);
   else if (S.page === 'penilaian') isi = vPenilaian(p);
   else if (S.page === 'status') isi = vStatus(p);
+  else if (S.page === 'dokumentasi') isi = vDokumentasi(p);
   else if (S.page === 'hasil') isi = vHasil(p);
   else if (HAL[S.page]) isi = HAL[S.page](p);
   else isi = `<h1>${MENU.find(m => m[0] === S.page)[1]}</h1><div class="card" style="padding:24px"><b>Halaman ini dibangun di tahap berikutnya.</b><p class="mut" style="margin:6px 0 0">Isinya: ${SEGERA[S.page]}.</p></div>`;
@@ -972,7 +978,7 @@ const tbl = (head, rows, kosong, lebarMin) => `<div class="card" style="overflow
 const kepala = (j, ket, tombol = '') => `<div class="row between"><div><h1>${j}</h1><div class="mut" id="ringkas">${esc(ket)}</div></div><div class="row">${tombol}</div></div>`;
 const tambah = (l, t) => `<button class="btn p" data-act="tambahBaris" data-l="${l}">${t}</button>`;
 const tambahBawah = (l, t) => S.baca ? '' : `<div class="row tambahBawah">${tambah(l, t)}</div>`;
-const URUT = ['libur', 'program', 'personil', 'peserta', 'kurikulum', 'jurnal', 'bahan', 'penilaian', 'status', 'hasil'];
+const URUT = ['libur', 'program', 'personil', 'peserta', 'kurikulum', 'jurnal', 'bahan', 'penilaian', 'status', 'dokumentasi', 'hasil'];
 function kaki(pg) { const i = URUT.indexOf(pg), nm = k => MENU.find(m => m[0] === k)[1]; return `<div class="row between">${i > 0 ? `<button class="btn" data-act="nav" data-p="${URUT[i - 1]}">Kembali: ${nm(URUT[i - 1])}</button>` : '<span></span>'}<button class="btn p" data-act="nav" data-p="${URUT[i + 1]}">Lanjut: ${nm(URUT[i + 1])}</button></div>`; }
 const jum = a => a.reduce((x, u) => x + (+u.jp || 0), 0);
 /* Beban materi = jumlah elemen kompetensi + setengah jumlah kriteria unjuk kerja (KUK). Unit tanpa elemen dihitung 1. */
@@ -993,6 +999,7 @@ function bagiJP(list, kuota, kel = 4) {
   return true;
 }
 const RINGKAS = {
+  dokumentasi: p => '',
   status: p => { const P = p.peserta, c = k => P.filter(s => statusAkhir(p, s).kode === k).length; return P.length ? `${c('lulus')} lulus, ${c('selesai')} tidak lulus dengan presensi cukup, ${c('pernah')} presensi di bawah ${BATAS_HADIR}%${c('belum') ? `, ${c('belum')} nilai belum lengkap` : ''}.` : 'Belum ada peserta.'; },
   bahan: p => { const D = p.bahan.daftar, W = minggu(p), isi = W.filter(w => (p.bahan.pakai[w.k] || []).some(r => r.bid)).length, lb = D.filter(x => pakaiBahan(p, x.id) > (+x.jumlah || 0)).length; return `${D.length} bahan di daftar. Pemakaian terisi di ${isi} dari ${W.length} minggu.` + (lb ? ` ${lb} bahan melebihi jumlah bon.` : ''); },
   personil: p => { const r = {}; p.personil.instruktur.forEach(i => r[i.peran] = (r[i.peran] || 0) + 1); return p.personil.instruktur.length + ' instruktur' + (Object.keys(r).length ? ': ' + Object.entries(r).map(([k, v]) => v + ' ' + k.toLowerCase()).join(', ') : '') + '.'; },
@@ -1618,6 +1625,80 @@ function kodeWrap(k) { return esc(k).replace(/([.\-\/])/g, '$1<wbr>'); }
    Dua unit per halaman landscape dengan ukuran blok yang sama. Kotak judul dan aspek kritis memakai tabel luar
    sehingga tingginya mengikuti yang terpanjang di antara kedua unit. Ditandatangani Penjab/Kajur dan Instruktur; bila Kajur adalah instruktur itu sendiri, Kasi Penyelenggara yang mengetahui. */
 const catNilai = (p, sid, uid) => ((p.nilaiCat || {})[sid] || {})[uid] || '';
+
+/* ================= Lampiran dokumentasi pelaksanaan pelatihan (template Word) =================
+   Tanpa kop dan tanda tangan. Setiap kotak di Word adalah kontrol gambar: klik ikon di tengah kotak untuk memilih foto.
+   Bagian kegiatan penunjang memakai nama materi penunjang kelas dan hanya dibuat bila ada materi penunjang. */
+let FOTO_KOSONG = '';
+function fotoKosong() { if (FOTO_KOSONG) return FOTO_KOSONG; try { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d');
+    g.fillStyle = '#F4F6FA'; g.fillRect(0, 0, 1200, 900); g.strokeStyle = '#8A96A8'; g.lineWidth = 6; g.setLineDash([26, 18]); g.strokeRect(8, 8, 1184, 884); g.setLineDash([]);
+    g.lineWidth = 10; g.strokeStyle = '#8A96A8'; g.beginPath(); g.roundRect ? g.roundRect(480, 300, 240, 190, 24) : g.rect(480, 300, 240, 190); g.stroke();
+    g.beginPath(); g.arc(545, 365, 24, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(490, 470); g.lineTo(570, 400); g.lineTo(625, 450); g.lineTo(665, 415); g.lineTo(712, 462); g.stroke();
+    g.fillStyle = '#5B677A'; g.textAlign = 'center'; g.font = 'bold 46px Arial'; g.fillText('Klik ikon gambar untuk memilih foto', 600, 580); g.font = '36px Arial'; g.fillText('Foto otomatis menyesuaikan ukuran kotak', 600, 640);
+    FOTO_KOSONG = c.toDataURL('image/png'); } catch (e) { FOTO_KOSONG = ''; } return FOTO_KOSONG; }
+
+/* ================= Dokumentasi pelaksanaan: foto kegiatan =================
+   Foto disimpan terpisah dari data kelas. Data kelas hanya menyimpan ID foto (p.dok.s[slot].id) dan nama kegiatannya.
+   Mode database: foto disimpan di Google Drive admin dan dihapus otomatis setelah masa simpan (bawaan 1 tahun setelah pelatihan selesai).
+   Mode lokal: foto disimpan di browser ini (IndexedDB terpisah, tidak dimuat saat aplikasi dibuka). */
+const FotoDB = { db: null,
+  async buka() { if (this.db) return this.db; this.db = await new Promise((ok, ng) => { const r = indexedDB.open('laporin-foto', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }); return this.db; },
+  async get(k) { try { const db = await this.buka(); return await new Promise(ok => { const q = db.transaction('f').objectStore('f').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } },
+  async set(k, v) { try { const db = await this.buka(); await new Promise(ok => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } },
+  async del(k) { try { const db = await this.buka(); await new Promise(ok => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').delete(k); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } } };
+const FOTO = new Map(); let FOTO_V = 0; const FOTO_MUAT = new Set();
+const DOK_SLOT = p => { const pen = p.kurikulum.penunjang.map(u => String(u.nama || '').trim()).filter(Boolean), B = [];
+  if (pen.length) B.push({ k: 'pen', j: `Kegiatan Penunjang (${[...new Set(pen)].join(' / ')})`, n: 4, ket: 'Kegiatan penunjang' });
+  B.push({ k: 'teo', j: 'Awal Pelatihan (Teori)', n: 2, ket: 'Teori' }, { k: 'pra', j: 'Tengah Pelatihan (Praktik)', n: 2, ket: 'Praktik' }, { k: 'akh', j: 'Akhir Pelatihan', n: 2, ket: 'Akhir pelatihan' });
+  return B.map(b => ({ ...b, slot: [...Array(b.n)].map((_, i) => b.k + (i + 1)) })); };
+const dokSel = (p, k) => { const D = p.dok = p.dok || { s: {} }; D.s = D.s || {}; return D.s[k] = D.s[k] || { id: '', ket: '' }; };
+const fotoHari = () => +(Awan.fotoHari || lsGet('laporin_c_fotohari', 365)) || 365;
+function infoSimpanFoto(p) { const h = hariPelatihan(p); if (!CLOUD || !h.length) return null; const akhir = new Date(h[h.length - 1] + 'T00:00'), hapus = new Date(akhir.getTime() + fotoHari() * 864e5), sisa = Math.ceil((hapus - new Date()) / 864e5);
+  return { hapus: iso(hapus), sisa }; }
+function fotoSrc(id) { if (!id) return ''; if (FOTO.has(id)) return FOTO.get(id) || ''; muatFoto([id]); return ''; }
+async function muatFoto(ids) { ids = ids.filter(id => id && !FOTO.has(id) && !FOTO_MUAT.has(id)); if (!ids.length) return; ids.forEach(id => FOTO_MUAT.add(id));
+  const perlu = []; for (const id of ids) { const v = await FotoDB.get('f_' + id); if (v) FOTO.set(id, v); else perlu.push(id); }
+  if (perlu.length && CLOUD) { for (let i = 0; i < perlu.length; i += 3) { const bag = perlu.slice(i, i + 3);
+      try { const d = await Awan.api('fotoAmbil', { ids: bag }); bag.forEach(id => { const x = (d.foto || {})[id]; if (x && x.data) { const url = 'data:image/jpeg;base64,' + x.data; FOTO.set(id, url); FotoDB.set('f_' + id, url); } else { FOTO.set(id, null); if (x && x.status) FOTO_STATUS[id] = x.status; } }); }
+      catch (e) { bag.forEach(id => FOTO_MUAT.delete(id)); } } }
+  else perlu.forEach(id => FOTO.set(id, null));
+  ids.forEach(id => FOTO_MUAT.delete(id)); FOTO_V++; if (S.cur && S.view === 'laporan' && (S.page === 'dokumentasi' || S.page === 'hasil')) render(); }
+const FOTO_STATUS = {};
+async function muatFotoKelas(p) { const ids = Object.values((p.dok || {}).s || {}).map(x => x.id).filter(Boolean); await muatFoto(ids); }
+function kecilkanFoto(f, maks = 1280) { return new Promise((ok, gagal) => { if (!/^image\//.test(f.type)) { gagal(new Error('Pilih file gambar (JPG atau PNG).')); return; }
+  const u = URL.createObjectURL(f), im = new Image(); im.onerror = () => { URL.revokeObjectURL(u); gagal(new Error('Gambar tidak bisa dibaca.')); };
+  im.onload = () => { const sk = Math.min(1, maks / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * sk); c.height = Math.round(im.naturalHeight * sk);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.82)); }; im.src = u; }); }
+async function unggahFoto(p, k, file) { const url = await kecilkanFoto(file), h = hariPelatihan(p), sel = dokSel(p, k), lama = sel.id; let id;
+  if (CLOUD) { try { await Awan.dorong(); } catch (e) { } const d = await Awan.api('fotoUnggah', { kelas: p.id, slot: k, data: url.split(',')[1], selesai: h.length ? h[h.length - 1] : '' }); id = d.id; }
+  else { id = 'L' + idBaru(); if (lama) FotoDB.del('f_' + lama); }
+  FOTO.set(id, url); FotoDB.set('f_' + id, url); FOTO_V++; sel.id = id; sel.t = new Date().toISOString(); delete sel.hapus; return id; }
+async function hapusFoto(p, k) { const sel = dokSel(p, k); if (!sel.id) return; if (CLOUD) await Awan.api('fotoHapus', { kelas: p.id, slot: k }); FotoDB.del('f_' + sel.id); FOTO.delete(sel.id); sel.id = ''; delete sel.t; FOTO_V++; }
+function vDokumentasi(p) {
+  const B = DOK_SLOT(p), info = infoSimpanFoto(p), ro = S.baca; let no = 0;
+  const kartu = (b, k) => { no++; const sel = dokSel(p, k), src = fotoSrc(sel.id), st = sel.id && FOTO.get(sel.id) === null ? (FOTO_STATUS[sel.id] || 'hilang') : '';
+    const isi = src ? `<img src="${src}" alt="Foto ${no}">` : st ? `<div class="mut" style="padding:12px;text-align:center">${st === 'kadaluarsa' ? 'Foto sudah dihapus otomatis karena melewati masa simpan.' : 'Foto tidak ditemukan.'}</div>` : sel.id ? '<div class="mut">Memuat foto...</div>' : `<div class="mut" style="text-align:center">Belum ada foto</div>`;
+    return `<div class="card dokK"><div class="dokF">${isi}</div><div style="display:flex;flex-direction:column;gap:6px;padding:10px"><b>Foto ${no}</b>
+      <label class="f">Nama kegiatan<input data-pth="dok.s.${k}.ket" value="${esc(sel.ket || '')}" maxlength="120" placeholder="Contoh: ${esc(b.k === 'pen' ? 'Senam pagi FMD' : b.k === 'teo' ? 'Penjelasan teori K3' : b.k === 'pra' ? 'Praktik pemasangan instalasi' : 'Uji praktik akhir')}" ${ro ? 'disabled' : ''}></label>
+      ${ro ? '' : `<div class="row" style="gap:6px"><button class="btn s ${src || st ? '' : 'p'}" data-act="dokPilih" data-k="${k}">${sel.id ? 'Ganti foto' : 'Pilih foto'}</button>${sel.id ? `<button class="btn s d" data-act="dokHapus" data-k="${k}">Hapus foto</button>` : ''}</div>`}</div></div>`; };
+  const total = B.reduce((a, b) => a + b.n, 0), terisi = B.reduce((a, b) => a + b.slot.filter(k => dokSel(p, k).id).length, 0);
+  const pesan = info && info.sisa <= 30 && info.sisa > 0 ? `<div class="card wa" style="padding:12px 16px">Foto kelas ini akan dihapus otomatis pada <b>${tgl(info.hapus)}</b> (${info.sisa} hari lagi). Unduh PDF Lampiran Dokumentasi di Hasil dan Cetak untuk arsip.</div>` : info && info.sisa <= 0 ? `<div class="card wa" style="padding:12px 16px">Masa simpan foto kelas ini sudah lewat (${tgl(info.hapus)}). Foto yang tersisa akan dihapus pada pembersihan berikutnya.</div>` : '';
+  return kepala('Dokumentasi', `${terisi} dari ${total} foto terisi.`, '<button class="btn" data-act="nav" data-p="hasil">Ke Hasil dan Cetak</button>')
+    + `<div class="mut">Pilih foto kegiatan dari komputer atau HP, lalu tulis nama kegiatannya. Foto otomatis dikecilkan sebelum disimpan. Hasilnya menjadi laporan <b>Lampiran dokumentasi pelaksanaan</b> (PDF dan Word).${info ? ` Foto disimpan sampai ${fotoHari()} hari setelah pelatihan selesai${info.sisa > 0 ? `, yaitu sampai ${tgl(info.hapus)}` : ''}, lalu dihapus otomatis.` : ' Foto tersimpan di browser ini saja.'}</div>` + pesan
+    + B.map(b => `<h2 style="margin-bottom:0">${esc(b.j)}</h2><div class="dokG">${b.slot.map(k => kartu(b, k)).join('')}</div>`).join('') + kaki('dokumentasi');
+}
+function pgDok(p) {
+  const h = hariPelatihan(p), ar = areaIsi(p).pt, mm = ar.w, kolW = (mm - 6) / 2, fotoW = kolW - 2, fotoH = fotoW * 0.75, ph = fotoKosong();
+  let no = 0; const huruf = 'ABCDEFG';
+  const blokBag = (b, i) => { const sel = b.slot.map(k => { no++; const d = dokSel(p, k), src = d.id ? (FOTO.get(d.id) || '') : '', ket = String(d.ket || '').trim();
+      return `<td style="width:${kolW.toFixed(1)}mm;vertical-align:top;padding:0 0 2mm"><div class="fotoSlot${src ? ' isi' : ''}" data-n="${no}" style="width:${fotoW.toFixed(1)}mm;height:${fotoH.toFixed(1)}mm">${src ? `<img src="${src}" alt="Foto ${no}" style="width:${fotoW.toFixed(1)}mm;height:${fotoH.toFixed(1)}mm">` : ph ? `<img class="ph" src="${ph}" alt="" style="width:${fotoW.toFixed(1)}mm;height:${fotoH.toFixed(1)}mm">` : ''}</div><div class="fotoCap">Foto ${no}. ${ket ? esc(ket) : esc(b.ket) + ': ....................................................'}</div></td>`; });
+    const rows = []; for (let k = 0; k < sel.length; k += 2) rows.push(`<tr>${sel[k]}<td style="width:6mm"></td>${sel[k + 1] || '<td></td>'}</tr>`);
+    return { tinggi: 8 + rows.length * (fotoH + 9), html: `<div class="dokBag"><b>${huruf[i]}. ${esc(b.j)}</b></div><table class="fotoT" style="width:${mm}mm"><colgroup><col style="width:${kolW.toFixed(1)}mm"><col style="width:6mm"><col style="width:${kolW.toFixed(1)}mm"></colgroup>${rows.join('')}</table>` }; };
+  const B = DOK_SLOT(p).map(blokBag), kepala = `<div class="jd">LAMPIRAN DOKUMENTASI PELAKSANAAN PELATIHAN</div><table class="info"><tr><td style="width:40mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td></tr><tr><td>Tanggal Pelaksanaan</td><td>: ${h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'}</td></tr></table>`;
+  const hal = [[]]; let sisa = ar.h - 7 - 28;
+  B.forEach(x => { if (x.tinggi > sisa && hal[hal.length - 1].length) { hal.push([]); sisa = ar.h - 7; } hal[hal.length - 1].push(x.html); sisa -= x.tinggi; });
+  return hal.map((L, i) => ({ nama: 'Dokumentasi ' + (i + 1), html: `<section class="pg pt dok">${i ? '' : kepala}${L.join('')}</section>` }));
+}
 function pgNilaiUnit(p) {
   const U = p.kurikulum.inti, h = hariPelatihan(p), I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}, A = metodeNilai(p) === 'angka';
   if (!U.length) return [];
@@ -1966,6 +2047,7 @@ const LAPORAN = [
   { id: 'rekap', judul: 'Rekap DJMI', ket: 'Satu halaman per bulan, landscape', pages: p => bulanList(p).map(ym => ({ nama: 'Rekap ' + namaBulan(ym).slice(0, 3) + ym.slice(2, 4), html: pgRekap(p, ym) })) },
   { id: 'hadir', judul: 'Daftar hadir instruktur', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Hadir M' + (i + 1), html: pgHadir(p, w, i + 1) })) },
   { id: 'jadwal', judul: 'Jadwal pelatihan', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Jadwal M' + (i + 1), html: pgJadwal(p, w, i + 1) })) },
+  { id: 'dok', judul: 'Lampiran dokumentasi pelaksanaan', ket: 'Portrait A4. Foto dan nama kegiatan dari halaman Dokumentasi; di Word kotak yang kosong bisa diklik untuk memilih foto', pages: p => pgDok(p) },
   { id: 'nilaiK', judul: 'Penilaian per unit kompetensi', ket: '2 unit per halaman, landscape. Penilaian ke-1 sampai ke-3 dan aspek kritis; menjadi dasar Rekap penilaian', pages: p => pgNilaiUnit(p) },
   { id: 'nilai', judul: 'Rekap penilaian', ket: 'Landscape. Terisi otomatis dari hasil penilaian terakhir per unit', pages: p => pgNilai(p) },
   { id: 'status', judul: 'Rekap status akhir peserta', ket: '1 halaman, landscape. Gabungan nilai dan presensi', pages: p => p.peserta.length ? [{ nama: 'Status Akhir', html: pgStatus(p) }] : [] },
@@ -2047,7 +2129,7 @@ function pecahHtml(html) {
 const PG_MEMO = new Map();
 function hashTeks(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length; }
 LAPORAN.forEach(l => { const asli = l.pages; l.pages = p => { if (typeof document !== 'undefined' && document.head) gayaHalaman(p);
-  let sig = null; try { sig = l.id + '|' + AREA.sig + '|' + [...DIM_GB.values()].filter(Boolean).length + '|' + new Date().toDateString() + '|' + hashTeks(JSON.stringify(p)); } catch (e) { }
+  let sig = null; try { sig = l.id + '|' + AREA.sig + '|' + (l.id === 'dok' ? FOTO_V : 0) + '|' + [...DIM_GB.values()].filter(Boolean).length + '|' + new Date().toDateString() + '|' + hashTeks(JSON.stringify(p)); } catch (e) { }
   if (sig && PG_MEMO.has(sig)) return PG_MEMO.get(sig);
   const P = asli(p).flatMap(pecahHalaman), kh = warnaKepala(p), out = P.map((x, i) => ({ ...x, html: x.html.replace('<section class="pg', `<section style="--kh:${kh}" class="pg`).replace(/<\/section>\s*$/, `<div class="halno">Laporin - ${i + 1} / ${P.length}</div></section>`) }));
   if (sig) { if (PG_MEMO.size > 60) PG_MEMO.clear(); PG_MEMO.set(sig, out); } return out; }; });
@@ -2100,7 +2182,7 @@ function vHasil(p) {
         <div class="mut" id="ttdKet" style="font-size:12px">${(p.cetak.ttdMode || 'kosong') === 'kosong' ? 'Contoh: "Jember,        November 2026". Ada ruang 8 spasi sebelum bulan untuk ditulis tangan.' : p.cetak.ttdMode === 'akhir' ? 'DJMI dan Rekap DJMI memakai hari pelatihan terakhir di bulan itu; jadwal, daftar hadir, dan pemakaian bahan memakai hari terakhir minggu itu; rekap penilaian dan sisa bahan memakai hari terakhir pelatihan.' : 'Semua laporan memakai tanggal yang sama.'}</div></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Kop surat dan kota</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
         ${p.cetak.kopGambar ? `<div class="mut" style="font-size:12px">Kop gambar dipakai: <b>${esc(p.cetak.kopNama || 'tanpa nama')}</b>. Ganti di halaman <button class="btn s" data-act="nav" data-p="program">Program Pelatihan</button>.</div>` : editorKopTeks(p)}<label class="f">Kota tanda tangan<input data-pth="cetak.kota" value="${esc(p.cetak.kota || '')}"></label></div></details></section>
-      <section style="display:flex;flex-direction:column;gap:10px">${LAPORAN.map(l => { const n = l.pages(p).length; return `<div class="card row between" style="padding:12px 16px;${l.id === sel.id ? 'border:2px solid var(--pr)' : ''}"><div><b>${l.judul}</b><div class="mut">${n} halaman. ${l.ket}.</div></div><div class="row"><button class="btn s" data-act="prev" data-l="${l.id}">Pratinjau</button><button class="btn s p" data-act="cetak" data-l="${l.id}">PDF</button><button class="btn s" data-act="word" data-l="${l.id}">Word</button></div></div>`; }).join('')}
+      <section style="display:flex;flex-direction:column;gap:10px">${LAPORAN.map(l => { const n = l.pages(p).length; return `<div class="card row between" style="padding:12px 16px;${l.id === sel.id ? 'border:2px solid var(--pr)' : ''}"><div><b>${l.judul}</b><div class="mut">${n} halaman. ${l.ket}.</div></div><div class="row"><button class="btn s" data-act="prev" data-l="${l.id}">Pratinjau</button>${l.hanyaWord ? '' : `<button class="btn s p" data-act="cetak" data-l="${l.id}">PDF</button>`}<button class="btn s${l.hanyaWord ? ' p' : ''}" data-act="word" data-l="${l.id}">Word</button></div></div>`; }).join('')}
       <div class="mut" style="font-size:12px">PDF: pilih "Simpan sebagai PDF" di jendela cetak, ukuran A4, tanpa header dan footer browser. Orientasi halaman mengikuti laporan. Word: untuk laporan yang perlu disunting sendiri; tampilan bisa sedikit bergeser dibanding PDF.</div>
       <div><b>Pratinjau: ${sel.judul}</b> <span class="mut">(${pages.length} halaman)</span></div><div class="rpwrap"><div class="rpzoom">${pages.map(x => x.html).join('') || '<div style="color:#fff">Belum ada halaman. Isi tanggal mulai dan jurnal terlebih dahulu.</div>'}</div></div></section></div>`;
 }
@@ -2129,9 +2211,10 @@ async function wordLaporan(p, id) {
   const PW = ls ? 16838 : 11906, PH = ls ? 11906 : 16838, MX = marginKelas(p)[ls ? 'ls' : 'pt'], tw = v => Math.round(v * 567), MT = tw(MX.t), MR = tw(MX.r), MB = tw(MX.b), ML = tw(MX.l), MG = MR, CW = PW - MR - ML;
   const media = [], ukuran = {};
   for (const im of tmp.querySelectorAll('img')) { const src = im.getAttribute('src') || ''; if (/^data:image\/(png|jpe?g)/.test(src) && !ukuran[src]) ukuran[src] = await ukuranGambar(src); }
-  const gambar = (src, maxW, maxH) => { const m = src.match(/^data:image\/(png|jpe?g);base64,(.*)$/); if (!m) return ''; let it = media.find(x => x.src === src); if (!it) { it = { src, id: 'rIdImg' + (media.length + 1), ext: m[1] === 'png' ? 'png' : 'jpeg', data: m[2] }; media.push(it); }
-    const [w0, h0] = ukuran[src] || [600, 100]; let w = maxW, h = w * h0 / w0; if (h > maxH) { h = maxH; w = h * w0 / h0; }
-    const cx = Math.round(w * EMU_MM), cy = Math.round(h * EMU_MM), n = media.indexOf(it) + 1;
+  let DPR = 0;
+  const gambar = (src, maxW, maxH, pas) => { const m = src.match(/^data:image\/(png|jpe?g);base64,(.*)$/); if (!m) return ''; let it = media.find(x => x.src === src); if (!it) { it = { src, id: 'rIdImg' + (media.length + 1), ext: m[1] === 'png' ? 'png' : 'jpeg', data: m[2] }; media.push(it); }
+    const [w0, h0] = ukuran[src] || [600, 100]; let w = maxW, h = w * h0 / w0; if (h > maxH) { h = maxH; w = h * w0 / h0; } if (pas) { w = maxW; h = maxH; }
+    const cx = Math.round(w * EMU_MM), cy = Math.round(h * EMU_MM), n = ++DPR;
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Gambar ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="g${n}.${it.ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${it.id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; };
   const rpr = f => `<w:rPr>${f.font ? `<w:rFonts w:ascii="${wEsc(f.font)}" w:hAnsi="${wEsc(f.font)}" w:cs="${wEsc(f.font)}"/>` : ''}${f.b ? '<w:b/>' : ''}${f.i ? '<w:i/>' : ''}${f.u ? '<w:u w:val="single"/>' : ''}${f.color ? `<w:color w:val="${f.color}"/>` : ''}<w:sz w:val="${Math.round(f.sz * 2)}"/><w:szCs w:val="${Math.round(f.sz * 2)}"/></w:rPr>`;
   const run = (t, f) => t ? `<w:r>${rpr(f)}<w:t xml:space="preserve">${wEsc(t)}</w:t></w:r>` : '';
@@ -2153,6 +2236,8 @@ async function wordLaporan(p, id) {
   function blok(el, f, w, alDef = 'left') {
     if (el.nodeType !== 1) return ''; const st = el.getAttribute('style') || '', g = { ...f }; if (ptDari(st)) g.sz = ptDari(st);
     if (el.classList.contains('halno')) return '';
+    if (el.classList.contains('fotoSlot')) { const im = el.querySelector('img'); if (!im) return para(''); const wmm = parseFloat(im.style.width) || 84, hmm = parseFloat(im.style.height) || 63, n = el.dataset.n || '1', isi = el.classList.contains('isi');
+      return `<w:sdt><w:sdtPr><w:alias w:val="Foto ${n}"/><w:tag w:val="foto${n}"/><w:id w:val="${100000 + +n}"/>${isi ? '' : '<w:showingPlcHdr/>'}<w:picture/></w:sdtPr><w:sdtContent>${para(gambar(im.getAttribute('src'), wmm, hmm, !isi), { al: 'center', line: 240 })}</w:sdtContent></w:sdt>`; }
     if (el.tagName === 'TABLE') return tabel(el, g, w);
     if (el.classList.contains('kop')) { const img = el.querySelector('img'), garis = !el.classList.contains('ng');
       if (el.classList.contains('gb')) return para(gambar(img.getAttribute('src'), Math.min(w / MM, 190), 30), { al: 'center', border: garis, sa: 80, line: 240 });
@@ -2390,6 +2475,8 @@ $('#fileLogo').addEventListener('change', async e => { const f = e.target.files[
   try { const url = await kecilkanGambar(f); S.cur.cetak.logo = url; try { if (lsOK) localStorage.setItem(KEY_LOGO, url); } catch (x) { } simpanNanti(); render(); toast('Logo kop disimpan.'); } catch (err) { toast(err.message); } });
 $('#fileLogoKanan').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const url = await kecilkanGambar(f); S.cur.cetak.logoKanan = url; try { if (lsOK) localStorage.setItem(KEY_LOGO_KANAN, url); } catch (x) { } simpanNanti(); render(); toast('Logo kanan disimpan.'); } catch (err) { toast(err.message); } });
+$('#fileFoto').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !S.cur || !S.dokK) return; const k = S.dokK;
+  try { await denganSibuk('Mengunggah foto, mohon tunggu...', () => unggahFoto(S.cur, k, f)); simpanNanti(); render(); toast('Foto disimpan.'); } catch (err) { toast(err.message || 'Foto gagal diunggah.'); } });
 $('#fileAk').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; toast('Membaca ' + f.name + ' ...');
   try { const U = bacaSKKNI(await barisPDF(await f.arrayBuffer())), K = S.cur.kurikulum.inti; let n = 0;
     K.forEach(u => { const m = U.find(x => x.kode && x.kode === u.kode); if (!m) return; let ok = false; if (m.ak && m.ak.length) { u.ak = m.ak; ok = true; } if (m.alat && m.alat.length) { u.alat = m.alat; ok = true; } if (ok) n++; });
@@ -2552,10 +2639,11 @@ document.addEventListener('click', async e => {
   else if (a === 'admMuat') Awan.admin();
   else if (a === 'admTab') { S.admTab = b.dataset.t; render(); }
   else if (a === 'admAksi') { const j = b.dataset.j, e = b.dataset.e, kid = b.dataset.id, k = kid && S.adm.kelas.find(x => x.id === kid), u = e && S.adm.pengguna.find(x => x.email === e);
-    const tanyaan = { cadangan: 'Buat cadangan database sekarang? Prosesnya bisa memakan waktu hingga satu menit.', nonaktif: u && `Blokir akun ${u.nama} (${u.email})? Pengguna langsung keluar dari semua perangkat dan tidak bisa masuk lagi sampai blokir dibuka. Kelas miliknya tetap ada.`, hapusAkun: u && `Hapus akun ${u.nama} (${u.email})? Pengguna keluar dari semua perangkat dan dicabut dari semua kelas yang dibagikan kepadanya. ${u.kelas ? u.kelas + ' kelas miliknya dipindah ke arsip (bisa dipulihkan atau dipindahkan pemiliknya di tab Semua kelas). ' : ''}Karena LAPORIN terbuka untuk semua Gmail, orang ini masih bisa mendaftar lagi sebagai pengguna baru. Untuk mencegahnya, pilih Blokir.`, cabutAdmin: u && `Cabut hak administrator ${u.nama}?`, jadiAdmin: u && `Jadikan ${u.nama} administrator? Administrator bisa mengelola pengguna, semua kelas, dan bank SKKNI.`, arsip: k && `Arsipkan kelas "${k.judul}"? Kelas hilang dari daftar pemilik dan rekan, tetapi bisa dipulihkan.`, hapusPermanen: k && `Hapus permanen kelas "${k.judul}"? Berkasnya dipindah ke Sampah Google Drive. Unduh .laporin dulu bila perlu cadangan.` };
+    const tanyaan = { bersihFoto: 'Hapus sekarang semua foto dokumentasi yang sudah melewati masa simpan?', cadangan: 'Buat cadangan database sekarang? Prosesnya bisa memakan waktu hingga satu menit.', nonaktif: u && `Blokir akun ${u.nama} (${u.email})? Pengguna langsung keluar dari semua perangkat dan tidak bisa masuk lagi sampai blokir dibuka. Kelas miliknya tetap ada.`, hapusAkun: u && `Hapus akun ${u.nama} (${u.email})? Pengguna keluar dari semua perangkat dan dicabut dari semua kelas yang dibagikan kepadanya. ${u.kelas ? u.kelas + ' kelas miliknya dipindah ke arsip (bisa dipulihkan atau dipindahkan pemiliknya di tab Semua kelas). ' : ''}Karena LAPORIN terbuka untuk semua Gmail, orang ini masih bisa mendaftar lagi sebagai pengguna baru. Untuk mencegahnya, pilih Blokir.`, cabutAdmin: u && `Cabut hak administrator ${u.nama}?`, jadiAdmin: u && `Jadikan ${u.nama} administrator? Administrator bisa mengelola pengguna, semua kelas, dan bank SKKNI.`, arsip: k && `Arsipkan kelas "${k.judul}"? Kelas hilang dari daftar pemilik dan rekan, tetapi bisa dipulihkan.`, hapusPermanen: k && `Hapus permanen kelas "${k.judul}"? Berkasnya dipindah ke Sampah Google Drive. Unduh .laporin dulu bila perlu cadangan.` };
     if (tanyaan[j] && !(await tanya(tanyaan[j], 'Ya, lanjutkan'))) return;
     if (j === 'unduh') { try { const r = await Awan.api('adminAksi', { jenis: 'unduh', id: kid }); unduhJSON(r.data, (k.judul || 'Kelas').replace(/[^\w-]+/g, '_') + '_cadangan.laporin'); } catch (x) { toast(x.message); } return; }
     await Awan.admin(j, { email: e, id: kid }); if (['arsip', 'pulih'].includes(j)) Awan.tarik(); }
+  else if (a === 'admFotoHari') { const t = await tanyaTeks('Masa simpan foto dokumentasi (hari setelah pelatihan selesai). Contoh: 365 untuk 1 tahun, 730 untuk 2 tahun.', 'Simpan', b.dataset.h); if (t == null) return; const n = Math.round(+t); if (!(n >= 30 && n <= 3650)) { toast('Isi 30 sampai 3650 hari.'); return; } await Awan.admin('fotoHari', { hari: n }); Awan.fotoHari = n; lsSet('laporin_c_fotohari', n); }
   else if (a === 'awPindah') { S.view = 'pindah'; S.pindah = null; S.cur = null; render(); }
   else if (a === 'awPindahKirim') { const P = S.pindah; if (!P.kelas.length && !P.kop && !P.sk) { toast('Belum ada yang dipilih.'); return; } Awan.pindahkan(P); }
   else if (a === 'awPindahLewati') { const L = Awan.dataLama(); if (L && await tanya('Sembunyikan pemberitahuan data lama? Data lama tetap ada di browser ini dan bisa diunggah dari menu Akun selama belum dihapus.', 'Sembunyikan')) { Awan.tandaiPindah([...L.kelas, ...L.kop, ...L.sk].map(x => x.id)); S.view = 'daftar'; render(); } }
@@ -2606,6 +2694,8 @@ document.addEventListener('click', async e => {
   else if (a === 'jIsiSisa') { const n = isiSisaHari(S.cur, S.jd); simpanNanti(); await render(); toast(n ? n + ' entri ditambahkan untuk melengkapi hari ini.' : 'Tidak ada unit yang masih punya sisa JP.'); }
   else if (a === 'jIndustri') { const nm = b.dataset.n; entriHari(S.cur, S.jd).forEach(({ e }) => e.ins = nm); simpanNanti(); render(); }
   else if (a === 'jHapusLuar') { const h = new Set(hariPelatihan(S.cur)), n = S.cur.jurnal.filter(e => !h.has(e.tanggal)).length; if (!(await tanya(`Hapus ${n} entri di luar tanggal pelatihan?`, 'Hapus'))) return; S.cur.jurnal = S.cur.jurnal.filter(e => h.has(e.tanggal)); simpanNanti(); render(); }
+  else if (a === 'dokPilih') { S.dokK = b.dataset.k; $('#fileFoto').click(); }
+  else if (a === 'dokHapus') { const k = b.dataset.k; if (!(await tanya('Hapus foto ini?', 'Hapus foto'))) return; try { await denganSibuk('Menghapus foto...', () => hapusFoto(S.cur, k)); simpanNanti(); render(); toast('Foto dihapus.'); } catch (x) { toast(x.message); } }
   else if (a === 'jGantiIns') { const p = S.cur; if (!p.personil.instruktur.some(i => i.nama)) { toast('Isi nama instruktur di Personil terlebih dahulu.'); return; }
     const v = await dialogGantiIns(p); if (!v) return; const lama = clone(p.jurnal); let n = 0;
     if (v.oto) p.jurnal.forEach(e => { const t = tipeEntri(p, e), nm = insDefault(p, t === 'penunjang' ? 'penunjang' : 'inti'); if (nm && e.ins !== nm) { e.ins = nm; n++; } });
@@ -2775,10 +2865,10 @@ document.addEventListener('click', async e => {
   else if (a === 'logoPilih') $(b.dataset.sisi === 'kanan' ? '#fileLogoKanan' : '#fileLogo').click();
   else if (a === 'logoHapus') { const kn = b.dataset.sisi === 'kanan'; if (!(await tanya(`Hapus logo ${kn ? 'kanan' : 'kiri'} dari kop surat?`, 'Hapus logo'))) return; if (kn) { S.cur.cetak.logoKanan = ''; try { if (lsOK) localStorage.removeItem(KEY_LOGO_KANAN); } catch (x) { } } else { S.cur.cetak.logo = ''; try { if (lsOK) localStorage.removeItem(KEY_LOGO); } catch (x) { } } simpanNanti(); render(); }
   else if (a === 'prev') { S.prev = b.dataset.l; await denganSibuk('Menyiapkan pratinjau...', () => render()); }
-  else if (a === 'cetak') await denganSibuk('Menyiapkan PDF...', () => cetakLaporan(S.cur, [b.dataset.l]));
-  else if (a === 'cetakSemua') await denganSibuk('Menyiapkan semua laporan untuk PDF, mohon tunggu...', () => cetakLaporan(S.cur, LAPORAN.map(l => l.id)));
+  else if (a === 'cetak') await denganSibuk('Menyiapkan PDF...', async () => { if (b.dataset.l === 'dok') await muatFotoKelas(S.cur); cetakLaporan(S.cur, [b.dataset.l]); });
+  else if (a === 'cetakSemua') await denganSibuk('Menyiapkan semua laporan untuk PDF, mohon tunggu...', async () => { await muatFotoKelas(S.cur); cetakLaporan(S.cur, LAPORAN.map(l => l.id)); });
   else if (a === 'excel') excelLaporan(S.cur, b.dataset.l);
-  else if (a === 'word') await denganSibuk('Menyiapkan file Word...', () => wordLaporan(S.cur, b.dataset.l));
+  else if (a === 'word') await denganSibuk('Menyiapkan file Word...', async () => { if (b.dataset.l === 'dok') await muatFotoKelas(S.cur); await wordLaporan(S.cur, b.dataset.l); });
   else if (a === 'unggahSk') $('#fileSk').click();
   else if (a === 'unggahKur') $('#fileKur').click();
   else if (a === 'impBatal') { S.impor = null; render(); }
