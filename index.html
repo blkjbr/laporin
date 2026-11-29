@@ -131,7 +131,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.4', VERSI_TGL = '29 November 2026';
+const VERSI = '2.5', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -566,6 +566,24 @@ const AKSES_L = { edit: 'Ikut mengisi', lihat: 'Lihat dan salin' };
 function aksesSaya(p, saya) { if (!p || !saya) return null; if (!p.pemilik || p.pemilik.id === saya.id) return 'pemilik'; const a = (p.akses || []).find(x => x.id === saya.id && !x.minta); return a ? a.level : (p.akses || []).find(x => x.id === saya.id && x.minta) ? 'lihat' : null; }
 function jadikanMilik(p, saya, asal) { p.pemilik = { id: saya.id, nama: saya.nama }; p.akses = []; if (asal) p.asal = asal; return p; }
 function isiInstrukturAwal(p, saya) { if (!saya || p.personil.instruktur.length) return; p.personil.instruktur.push({ nama: saya.nama, nip: saya.nip || '', status: saya.nip && /^\d{18}$/.test(saya.nip.replace(/\s/g, '')) ? 'ASN' : 'Non-ASN', peran: 'Inti', inisial: '', jatah: '' }); aturInisial(p); }
+/* Kelas paralel: program sama, berjalan di tanggal yang sama dengan kurikulum, bahan, dan jurnal yang sama.
+   Yang dikosongkan hanya peserta, instruktur, nilai, dan daftar hadir. */
+function rombelBerikut(r) { r = String(r || '').trim(); if (!r) return 'B'; const m = r.match(/^(.*?)(\d+)$/); if (m) return m[1] + (+m[2] + 1);
+  const c = r.slice(-1); return /[a-yA-Y]/.test(c) ? r.slice(0, -1) + String.fromCharCode(c.charCodeAt(0) + 1) : r + ' 2'; }
+function kelasParalel(src, rombel) {
+  const p = clone(src); delete p._v; const t = new Date().toISOString();
+  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], nilai: {}, angka: {}, hadir: {} }); p.program.rombel = rombel;
+  p.personil.instruktur = []; if (S.saya) { jadikanMilik(p, S.saya, src.pemilik && src.pemilik.id !== S.saya.id ? { dari: src.pemilik.nama, program: namaProg(src), jenis: 'paralel', tanggal: t } : src.asal); isiInstrukturAwal(p, S.saya); }
+  const inti = (p.personil.instruktur[0] || {}).nama || ''; p.jurnal.forEach(e => { e.id = idBaru(); e.ins = inti; });
+  return p;
+}
+async function buatParalel(src) {
+  const r = await tanyaTeks(`Kelas/Rombel untuk kelas baru ${src.program.nama || ''}. Contoh: A, B, 1, 2.${src.program.rombel ? '' : ' Kelas asal belum punya Kelas/Rombel; isi juga di kelas asal agar keduanya bisa dibedakan.'}`, 'Buat kelas', rombelBerikut(src.program.rombel));
+  if (r === null) return null; if (!r.trim()) { toast('Isi Kelas/Rombel agar dua kelas bisa dibedakan.'); return null; }
+  if (samaTeks(r, src.program.rombel)) { toast('Kelas/Rombel sama dengan kelas asal. Gunakan nama lain.'); return null; }
+  const p = kelasParalel(src, r.trim()); await Store.save(p); S.cur = p; S.view = 'laporan'; S.page = 'personil';
+  toast(`Kelas ${namaProg(p)} dibuat. Lengkapi instruktur dan peserta.`); render(); return p;
+}
 function templateDari(p) { const t = clone(p); t.peserta = []; t.jurnal = []; t.nilai = {}; t.angka = {}; t.hadir = {}; if (t.bahan) t.bahan.pakai = {}; t.akses = []; t.program.tglMulai = ''; return t; }
 const PANDUAN = [
   ['Selamat datang di LAPORIN', `<p>LAPORIN membantu instruktur menyusun laporan pelatihan dalam satu tempat: <b>DJMI, Rekap DJMI, Daftar Hadir Instruktur, Jadwal Pelatihan, Rekap Penilaian, Status Akhir Peserta, serta Pemakaian dan Sisa Bahan</b>.</p><p>Alurnya mengikuti menu di samping: <b>Persiapan</b>, lalu <b>Pelaksanaan</b>, lalu <b>Penutupan</b>. Setiap isian tersimpan otomatis.</p><p class="mut">Panduan ini bisa dibuka lagi kapan saja lewat tombol <b>Panduan</b> di kanan atas. Versi aplikasi: ${VERSI} (${VERSI_TGL}); pastikan semua instruktur memakai versi yang sama.</p>`],
@@ -2377,7 +2395,8 @@ document.addEventListener('click', async e => {
   else if (a === 'mintaAkses' && CLOUD) { const p = S.semua.find(x => x.id === id); if (!p) return; try { await Awan.api('mintaAkses', { id }); toast('Permintaan dikirim ke ' + p.pemilik.nama + '. Pemilik kelas yang menyetujui.'); await Awan.tarik(); render(); } catch (x) { toast(x.message); } }
   else if (a === 'mintaAkses') { const p = S.semua.find(x => x.id === id); const x = p && (p.akses || []).find(r => r.id === S.saya.id); if (x) { x.minta = true; await Store.save(p); if (S.cur && S.cur.id === p.id) S.cur = p; render(); toast('Permintaan dikirim ke ' + p.pemilik.nama + '. Pemilik kelas yang menyetujui.'); } }
   else if (a === 'salinKe') { const src = S.semua.find(x => x.id === id); if (!src) return;
-    const j = await pilihan('Salin kelas ' + (src.program.nama || '') + ' ke kelas saya', [['template', 'Sebagai template', 'Program, personil, kurikulum, dan materi. Peserta, jurnal, dan nilai dikosongkan.'], ['lengkap', 'Salinan lengkap', 'Semua data ikut disalin. Kelas asli tidak berubah.']]); if (!j) return;
+    const j = await pilihan('Salin kelas ' + (src.program.nama || '') + ' ke kelas saya', [['paralel', 'Kelas paralel (rombel lain)', 'Program sama di tanggal yang sama. Kurikulum, bahan, dan jurnal tetap sama. Peserta, instruktur, nilai, dan daftar hadir dikosongkan.'], ['template', 'Sebagai template', 'Program, personil, kurikulum, dan materi. Peserta, jurnal, dan nilai dikosongkan.'], ['lengkap', 'Salinan lengkap', 'Semua data ikut disalin. Kelas asli tidak berubah.']]); if (!j) return;
+    if (j === 'paralel') { await buatParalel(src); return; }
     const t = new Date().toISOString(), p = j === 'template' ? templateDari(src) : clone(src); delete p._v; Object.assign(p, { id: idBaru(), dibuat: t, diubah: t }); jadikanMilik(p, S.saya, { dari: src.pemilik.nama, program: src.program.nama, jenis: j, tanggal: t });
     await Store.save(p); S.cur = p; S.view = 'laporan'; S.page = j === 'template' ? 'program' : 'beranda'; toast('Kelas disalin menjadi milik Anda.'); render(); }
   else if (a === 'baru') { S.view = 'baru'; S.mode = 'kosong'; S.draft = profilBaru(); render(); }
@@ -2578,7 +2597,9 @@ document.addEventListener('click', async e => {
   else if (a === 'impMasuk') { const n = masukkanImpor(); if (n) { simpanNanti(); S.impor = null; await render(); toast(n + ' unit dimasukkan ke kurikulum.'); } else toast('Centang minimal satu unit.'); }
   else if (a === 'ketua') { S.cur.peserta.forEach((x, i) => x.ketua = i === +b.dataset.i); simpanNanti(); segarkan(); }
   else if (a === 'tempel') { const baru = bacaTempel($('#tempel').value); if (!baru.length) { toast('Tidak ada nama yang terbaca. Pastikan satu peserta per baris.'); return; } S.cur.peserta.push(...baru); if (!S.cur.peserta.some(x => x.ketua)) S.cur.peserta[0].ketua = true; simpanNanti(); await render(); toast(baru.length + ' peserta ditambahkan.'); }
-  else if (a === 'dup') { const p = angkatanBaru(cari()); await Store.save(p); toast('Salinan dibuat: ' + namaProg(p)); render(); }
+  else if (a === 'dup') { const src = cari(); const j = await pilihan('Duplikat kelas ' + (namaProg(src) || 'Tanpa nama'), [['paralel', 'Kelas paralel (rombel lain)', 'Untuk kelas kedua di gelombang yang sama. Tanggal, kurikulum, bahan, dan jurnal tetap sama. Peserta, instruktur, nilai, dan daftar hadir dikosongkan.'], ['angkatan', 'Angkatan baru', 'Untuk gelombang berikutnya. Program, personil, kurikulum, dan bahan disalin. Tanggal mulai, peserta, jurnal, dan nilai dikosongkan.']]); if (!j) return;
+    if (j === 'paralel') { await buatParalel(src); return; }
+    const p = angkatanBaru(src); await Store.save(p); toast('Salinan dibuat: ' + namaProg(p)); render(); }
   else if (a === 'unduh') unduh(cari());
   else if (a === 'unduhAktif') unduh(S.cur);
   else if (a === 'angkatan') { const p = angkatanBaru(S.cur); await Store.save(p); S.cur = p; S.page = 'program'; toast('Angkatan baru dibuat. Isi tanggal mulainya.'); render(); }
