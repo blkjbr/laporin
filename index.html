@@ -93,6 +93,7 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 .kopContoh{background:#fff;color:#000;border-radius:8px;padding:10px 12px;overflow:hidden}.kopContoh .kop{display:flex;align-items:center;justify-content:center;gap:5mm;border-bottom:3px double #000;padding-bottom:4px;font:8pt/1.25 Arial,sans-serif}.kopContoh .kop img{height:22mm;width:auto;flex:none}.kopContoh .kt{flex:0 1 auto;min-width:0;text-align:center}.kopContoh .ks{width:22mm;flex:none}
 .mgBaris{display:grid;grid-template-columns:72px repeat(4,minmax(0,1fr));gap:6px;align-items:end;margin-top:4px}.mgBaris b{font-size:13px;padding-bottom:9px}.mgIsi{font-size:11px}.mgIsi input{padding:6px 6px}
 .kopLogo{display:flex;flex-direction:column;gap:4px}.kopLogo b{font-size:13px}
+.kjL{display:flex;gap:10px;align-items:flex-start;cursor:pointer;line-height:1.4}.kjL input{width:auto;min-width:0;flex:none;margin:3px 0 0;padding:0;height:auto}
 </style>
 </head>
 <body>
@@ -130,7 +131,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.0', VERSI_TGL = '29 November 2026';
+const VERSI = '2.1', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1041,6 +1042,36 @@ function rekapInsJurnal(p, h, d) {
     <div style="overflow-x:auto"><table class="tb" style="min-width:620px"><thead><tr><th style="width:56px;text-align:center">I/P</th><th>Nama instruktur</th><th style="width:150px">Peran</th><th style="width:110px;text-align:center">JP hari ini</th><th style="width:110px;text-align:center">Hari mengajar</th><th style="width:160px;text-align:center">JP terisi</th><th style="width:90px;text-align:center">Porsi</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="7" class="mut" style="text-align:center">Belum ada instruktur di Personil.</td></tr>'}<tr style="background:var(--grs)"><td></td><td colspan="2"><b>Total</b></td><td style="text-align:center"><b>${totHari}</b></td><td style="text-align:center"><b>${hari.size}</b></td><td style="text-align:center"><b>${tot}</b></td><td style="text-align:center"><b>100%</b></td></tr></tbody></table></div></section>`;
 }
+
+/* ================= Kosongkan jurnal: semua, minggu tertentu, opsional sisakan materi penunjang ================= */
+function penunjangUid(p) { return new Set(p.kurikulum.penunjang.map(u => u.uid)); }
+function entriDikosongkan(p, o) { const pen = penunjangUid(p), hs = o.semua ? null : new Set(minggu(p).filter(w => o.minggu.includes(w.k)).flatMap(w => w.days)), h = new Set(hariPelatihan(p));
+  return p.jurnal.map((e, i) => i).filter(i => { const e = p.jurnal[i]; if (o.sisaPen && e.uid && pen.has(e.uid)) return false; return o.semua ? true : hs.has(e.tanggal) && h.has(e.tanggal); }); }
+function dialogKosongkan(p) {
+  return new Promise(res => {
+    const W = minggu(p), jpTgl = t => p.jurnal.filter(e => e.tanggal === t).reduce((a, e) => a + (+e.jp || 0), 0), adaPen = p.kurikulum.penunjang.length > 0;
+    const o = document.createElement('div'); o.className = 'ov';
+    o.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="kjJudul" style="max-width:560px;width:100%;max-height:88vh;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <b id="kjJudul" style="font-size:17px">Kosongkan jurnal harian</b>
+      <div class="mut" style="font-size:13px">Pilih bagian jurnal yang ingin diisi ulang dari awal. Data peserta, nilai, daftar hadir, dan bahan tidak ikut terhapus.</div>
+      <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend style="font-weight:600;margin-bottom:6px">Yang dikosongkan</legend>
+        <label class="kjL"><input type="radio" name="kjC" value="semua" checked> Semua tanggal</label>
+        <label class="kjL"><input type="radio" name="kjC" value="minggu"> Minggu tertentu</label></fieldset>
+      <div id="kjMg" style="display:none;flex-direction:column;gap:6px;overflow:auto;max-height:34vh;border:1px solid var(--ln);border-radius:10px;padding:10px">
+        ${W.map((w, i) => { const jp = w.days.reduce((a, t) => a + jpTgl(t), 0); return `<label class="kjL"><input type="checkbox" data-kjw="${w.k}"><span><b>Minggu ${i + 1}</b> <span class="mut">${tgl(w.days[0])} sampai ${tgl(w.days[w.days.length - 1])}, ${jp} JP terisi</span></span></label>`; }).join('')}</div>
+      ${adaPen ? '<label class="kjL"><input type="checkbox" id="kjPen"> Sisakan materi penunjang (hanya entri unit inti dan materi bebas yang dikosongkan)</label>' : ''}
+      <div id="kjInfo" class="card wa" style="padding:10px 14px"></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-r="0">Batal</button><button class="btn d" data-r="1">Kosongkan</button></div></div>`;
+    const baca = () => ({ semua: o.querySelector('[name=kjC]:checked').value === 'semua', minggu: [...o.querySelectorAll('[data-kjw]:checked')].map(x => x.dataset.kjw), sisaPen: !!(o.querySelector('#kjPen') || {}).checked });
+    const segar = () => { const v = baca(); o.querySelector('#kjMg').style.display = v.semua ? 'none' : 'flex'; const I = entriDikosongkan(p, v), jp = I.reduce((a, i) => a + (+p.jurnal[i].jp || 0), 0);
+      o.querySelector('#kjInfo').textContent = !v.semua && !v.minggu.length ? 'Centang minggu yang ingin dikosongkan.' : I.length ? `${I.length} entri (${jp} JP) akan dihapus. Setelah itu Anda bisa mengisi manual atau memakai Susun otomatis.` : 'Tidak ada entri yang akan dihapus dengan pilihan ini.';
+      o.querySelector('[data-r="1"]').disabled = !I.length; };
+    o.addEventListener('change', segar);
+    o.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { o.remove(); res(b.dataset.r === '1' ? baca() : null); } else if (e.target === o) { o.remove(); res(null); } };
+    o.onkeydown = e => { if (e.key === 'Escape') { o.remove(); res(null); } };
+    document.body.appendChild(o); segar(); o.querySelector('[name=kjC]').focus();
+  });
+}
 function vJurnal(p) {
   const h = hariPelatihan(p);
   if (!h.length) return kepala('Jurnal Harian', 'Isi tanggal mulai dan alokasi JP di Program Pelatihan terlebih dahulu.') + kaki('jurnal');
@@ -1057,7 +1088,9 @@ function vJurnal(p) {
     : slot < 0 ? `<div class="card er" style="padding:12px 16px">Hari ini kelebihan ${-slot} JP. Kurangi JP salah satu entri.</div>` : '<div class="card ok" style="padding:12px 16px">Hari ini sudah lengkap.</div>';
   const panel = itemList(p).map(x => { const bg = badgeSisa(p, x, slot), pk = terpakai(p, x.u.uid), tot = +x.u.jp || 0;
     return `<div><div class="row between" style="gap:6px;flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.judul)}">${esc((x.kode ? x.kode.split('.').slice(-2).join('.') + ' ' : '') + x.judul)}</span><span class="bd ${bg[0]}">${bg[1]}</span></div><div class="bar" style="height:6px;margin-top:5px"><i style="width:${tot ? Math.min(100, pk / tot * 100) : 0}%"></i></div><div class="mut" style="font-size:12px;margin-top:2px">${pk} dari ${tot} JP</div></div>`; }).join('');
-  return kepala('Jurnal Harian', RINGKAS.jurnal(p), '<button class="btn p" data-act="jSusun">Susun otomatis</button>')
+  const urung = S.jUrung && S.jUrung.id === p.id ? S.jUrung : null;
+  return kepala('Jurnal Harian', RINGKAS.jurnal(p), `${p.jurnal.length && !S.baca ? '<button class="btn d" data-act="jKosong">Kosongkan jurnal</button>' : ''}<button class="btn p" data-act="jSusun">Susun otomatis</button>`)
+    + (urung ? `<div class="card ok row between" style="padding:12px 16px"><span>${urung.n} entri jurnal (${urung.jp} JP) sudah dikosongkan.</span><div class="row"><button class="btn s" data-act="jUrung">Batalkan pengosongan</button><button class="btn s" data-act="jUrungTutup" aria-label="Tutup pemberitahuan">Tutup</button></div></div>` : '')
     + (luar.length ? `<div class="card wa row between" style="padding:12px 16px"><span>${luar.length} entri berada di luar tanggal pelatihan saat ini, karena tanggal mulai, JP, atau hari libur berubah.</span><button class="btn s" data-act="jHapusLuar">Hapus entri tersebut</button></div>` : '')
     + kalenderJurnal(p, h, d) + `<div class="jgrid j2">
       <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px"><div class="row between"><h2>${tgl(d, 1)}</h2><span class="mut">${terisi} dari ${K} JP terisi</span></div>
@@ -2321,6 +2354,12 @@ document.addEventListener('click', async e => {
   else if (a === 'jIsiSisa') { const n = isiSisaHari(S.cur, S.jd); simpanNanti(); await render(); toast(n ? n + ' entri ditambahkan untuk melengkapi hari ini.' : 'Tidak ada unit yang masih punya sisa JP.'); }
   else if (a === 'jIndustri') { const nm = b.dataset.n; entriHari(S.cur, S.jd).forEach(({ e }) => e.ins = nm); simpanNanti(); render(); }
   else if (a === 'jHapusLuar') { const h = new Set(hariPelatihan(S.cur)), n = S.cur.jurnal.filter(e => !h.has(e.tanggal)).length; if (!(await tanya(`Hapus ${n} entri di luar tanggal pelatihan?`, 'Hapus'))) return; S.cur.jurnal = S.cur.jurnal.filter(e => h.has(e.tanggal)); simpanNanti(); render(); }
+  else if (a === 'jKosong') { const p = S.cur, v = await dialogKosongkan(p); if (!v) return; const I = new Set(entriDikosongkan(p, v)); if (!I.size) return;
+    const lama = clone(p.jurnal), jp = [...I].reduce((x, i) => x + (+p.jurnal[i].jp || 0), 0); p.jurnal = p.jurnal.filter((e, i) => !I.has(i)); S.ej = null;
+    S.jUrung = { id: p.id, jurnal: lama, n: I.size, jp }; if (v.semua || !hariPelatihan(p).includes(S.jd) || isiHari(p, S.jd) >= kap(p, S.jd)) S.jd = (hariPelatihan(p).find(d => isiHari(p, d) < kap(p, d))) || S.jd;
+    simpanNanti(); render(); toast(I.size + ' entri jurnal dikosongkan.'); }
+  else if (a === 'jUrung') { const u = S.jUrung; if (!u || u.id !== S.cur.id) return; S.cur.jurnal = u.jurnal; S.jUrung = null; S.ej = null; simpanNanti(); render(); toast('Jurnal dikembalikan seperti sebelum dikosongkan.'); }
+  else if (a === 'jUrungTutup') { S.jUrung = null; render(); }
   else if (a === 'jSusun') { const kos = hariPelatihan(S.cur).reduce((x, d) => x + Math.max(0, kap(S.cur, d) - isiHari(S.cur, d)), 0); if (!kos) { toast('Semua tanggal sudah terisi.'); return; }
     if (!(await tanya(`Isi ${kos} JP yang masih kosong secara berurutan: materi penunjang dahulu, lalu unit inti sesuai urutan kurikulum, dibagi per elemen kompetensi. Entri yang sudah ada tidak diubah. Lanjutkan?`, 'Susun otomatis'))) return;
     const n = susunOtomatis(S.cur); simpanNanti(); await render(); toast(n + ' entri dibuat. Periksa dan ubah per tanggal sesuai kebutuhan.'); }
