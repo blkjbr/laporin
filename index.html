@@ -140,7 +140,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.16', VERSI_TGL = '29 November 2026';
+const VERSI = '2.17', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1449,7 +1449,9 @@ function slotEntri(p) { const out = []; let d = null, k = 1; entriTerurut(p).for
 function namaItem(p, e) { const it = itemDari(p, e.uid); return !it ? (e.materi || 'Materi bebas') : it.tipe === 'inti' ? (it.kode || it.judul) : UP(it.judul); }
 const judulKode = it => it.kode && it.judul && it.judul !== it.kode ? `${it.judul} (${it.kode})` : (it.judul || it.kode);
 function labelHadir(p, e) { const it = itemDari(p, e.uid); return it && it.tipe === 'inti' ? judulKode(it) : namaItem(p, e); }
-function labelJadwal(p, e) { const it = itemDari(p, e.uid); if (!it) return e.materi || '-'; if (it.tipe === 'inti') return judulKode(it); return (e.el && e.el.length && it.el[e.el[0]]) || UP(it.judul); }
+function labelJadwal(p, e) { const it = itemDari(p, e.uid); if (!it) return e.materi || '-'; if (it.tipe === 'inti') return judulKode(it);
+  /* Materi penunjang: isi "Materi yang dicetak" di entri jurnal; bila kosong, semua elemen yang dipilih. */
+  return (e.materi && e.materi.trim()) || materiDari(it, e.el || []) || UP(it.judul); }
 const keyE = e => (e.ins || '-') + '|' + (e.uid || 'bebas:' + e.materi);
 function bulanList(p) { return [...new Set(hariPelatihan(p).map(t => t.slice(0, 7)))]; }
 function minggu(p) { const w = []; let cur = null; hariPelatihan(p).forEach(t => { const d = new Date(t + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = iso(d); if (!cur || cur.k !== k) w.push(cur = { k, days: [] }); cur.days.push(t); }); return w; }
