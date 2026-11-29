@@ -131,7 +131,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.5', VERSI_TGL = '29 November 2026';
+const VERSI = '2.6', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1150,6 +1150,38 @@ function geserJurnal(p, m) {
   }
   p.hariAcuan = N; return g.kena.length;
 }
+
+/* ================= Ganti instruktur jurnal secara massal ================= */
+function tipeEntri(p, e) { const it = itemDari(p, e.uid); return it ? it.tipe : 'bebas'; }
+function entriGantiIns(p, o) { const hs = o.minggu ? new Set((minggu(p).find(w => w.k === o.minggu) || { days: [] }).days) : null;
+  return p.jurnal.map((e, i) => i).filter(i => { const e = p.jurnal[i]; if (o.jenis !== 'semua' && tipeEntri(p, e) !== o.jenis) return false; if (o.dari !== '*' && (e.ins || '') !== o.dari) return false; if (hs && !hs.has(e.tanggal)) return false; return (e.ins || '') !== o.ke; }); }
+function insAsing(p) { const I = new Set(p.personil.instruktur.map(i => i.nama).filter(Boolean)), h = new Set(hariPelatihan(p)); return p.jurnal.filter(e => h.has(e.tanggal) && (!e.ins || !I.has(e.ins))); }
+function dialogGantiIns(p) {
+  return new Promise(res => {
+    const I = p.personil.instruktur.filter(i => i.nama), adaN = new Set(I.map(i => i.nama)), dipakai = [...new Set(p.jurnal.map(e => e.ins || ''))].sort(), W = minggu(p);
+    const jenisAda = j => p.jurnal.some(e => tipeEntri(p, e) === j);
+    const asing = insAsing(p).length;
+    const o = document.createElement('div'); o.className = 'ov';
+    o.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="giJudul" style="max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <b id="giJudul" style="font-size:17px">Ganti instruktur di jurnal</b>
+      <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend style="font-weight:600;margin-bottom:6px">Entri yang diganti</legend>
+        ${[['inti', 'Semua unit inti'], ['penunjang', 'Semua materi penunjang'], ['bebas', 'Semua materi bebas'], ['semua', 'Semua entri']].filter(([v]) => v === 'semua' || jenisAda(v)).map(([v, l], i) => `<label class="kjL"><input type="radio" name="giJ" value="${v}" ${i ? '' : 'checked'}> ${l}</label>`).join('')}</fieldset>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="f">Instruktur saat ini<select id="giDari"><option value="*">Siapa saja</option>${dipakai.map(n => `<option value="${esc(n)}">${esc(n || '(kosong)')}${n && !adaN.has(n) ? ' (tidak ada di Personil)' : ''}</option>`).join('')}</select></label>
+        <label class="f">Tanggal<select id="giMg"><option value="">Semua minggu</option>${W.map((w, i) => `<option value="${w.k}">Minggu ${i + 1}: ${tgl(w.days[0])} sampai ${tgl(w.days[w.days.length - 1])}</option>`).join('')}</select></label></div>
+      <label class="f">Diganti menjadi<select id="giKe">${I.map(i => `<option value="${esc(i.nama)}">${esc(i.nama)} (${esc(i.peran || 'Inti')})</option>`).join('')}</select></label>
+      <div id="giInfo" class="card wa" style="padding:10px 14px"></div>
+      <div class="row between"><button class="btn" data-r="oto" title="Unit inti ke instruktur inti, materi penunjang ke instruktur penunjang">Sesuaikan otomatis dengan peran</button><div class="row"><button class="btn" data-r="0">Batal</button><button class="btn p" data-r="1">Ganti</button></div></div>
+      ${asing ? `<div class="mut" style="font-size:13px">${asing} entri memakai nama yang tidak ada di Personil.</div>` : ''}</div>`;
+    const baca = () => ({ jenis: o.querySelector('[name=giJ]:checked').value, dari: o.querySelector('#giDari').value, minggu: o.querySelector('#giMg').value, ke: o.querySelector('#giKe').value });
+    const segar = () => { const v = baca(), I2 = entriGantiIns(p, v), jp = I2.reduce((a, i) => a + (+p.jurnal[i].jp || 0), 0);
+      o.querySelector('#giInfo').textContent = I2.length ? `${I2.length} entri (${jp} JP) akan diganti menjadi ${v.ke}.` : 'Tidak ada entri yang perlu diganti dengan pilihan ini.'; o.querySelector('[data-r="1"]').disabled = !I2.length; };
+    o.addEventListener('change', segar);
+    o.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { o.remove(); res(b.dataset.r === '1' ? baca() : b.dataset.r === 'oto' ? { oto: true } : null); } else if (e.target === o) { o.remove(); res(null); } };
+    o.onkeydown = e => { if (e.key === 'Escape') { o.remove(); res(null); } };
+    document.body.appendChild(o); segar(); o.querySelector('[name=giJ]').focus();
+  });
+}
 function vJurnal(p) {
   const h = hariPelatihan(p);
   if (!h.length) return kepala('Jurnal Harian', 'Isi tanggal mulai dan alokasi JP di Program Pelatihan terlebih dahulu.') + kaki('jurnal');
@@ -1167,7 +1199,8 @@ function vJurnal(p) {
   const panel = itemList(p).map(x => { const bg = badgeSisa(p, x, slot), pk = terpakai(p, x.u.uid), tot = +x.u.jp || 0;
     return `<div><div class="row between" style="gap:6px;flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.judul)}">${esc((x.kode ? x.kode.split('.').slice(-2).join('.') + ' ' : '') + x.judul)}</span><span class="bd ${bg[0]}">${bg[1]}</span></div><div class="bar" style="height:6px;margin-top:5px"><i style="width:${tot ? Math.min(100, pk / tot * 100) : 0}%"></i></div><div class="mut" style="font-size:12px;margin-top:2px">${pk} dari ${tot} JP</div></div>`; }).join('');
   const urung = S.jUrung && S.jUrung.id === p.id ? S.jUrung : null;
-  return kepala('Jurnal Harian', RINGKAS.jurnal(p), `${p.jurnal.length && !S.baca ? '<button class="btn d" data-act="jKosong">Kosongkan jurnal</button>' : ''}<button class="btn p" data-act="jSusun">Susun otomatis</button>`)
+  return kepala('Jurnal Harian', RINGKAS.jurnal(p), `${p.jurnal.length && !S.baca ? '<button class="btn" data-act="jGantiIns">Ganti instruktur</button><button class="btn d" data-act="jKosong">Kosongkan jurnal</button>' : ''}<button class="btn p" data-act="jSusun">Susun otomatis</button>`)
+    + (!S.baca && p.personil.instruktur.some(i => i.nama) && insAsing(p).length ? `<div class="card wa row between" style="padding:12px 16px"><span>${insAsing(p).length} entri jurnal memakai nama instruktur yang tidak ada di Personil atau masih kosong.</span><button class="btn s" data-act="jGantiIns">Ganti instruktur</button></div>` : '')
     + (urung ? `<div class="card ok row between" style="padding:12px 16px"><span>${esc(urung.teks)}</span><div class="row"><button class="btn s" data-act="jUrung">${esc(urung.tombol)}</button><button class="btn s" data-act="jUrungTutup" aria-label="Tutup pemberitahuan">Tutup</button></div></div>` : '')
     + (luar.length ? `<div class="card wa row between" style="padding:12px 16px"><span>${luar.length} entri berada di luar tanggal pelatihan saat ini, karena tanggal mulai, JP, atau hari libur berubah.</span><button class="btn s" data-act="jHapusLuar">Hapus entri tersebut</button></div>` : '')
     + kalenderJurnal(p, h, d) + `<div class="jgrid j2">
@@ -2433,6 +2466,12 @@ document.addEventListener('click', async e => {
   else if (a === 'jIsiSisa') { const n = isiSisaHari(S.cur, S.jd); simpanNanti(); await render(); toast(n ? n + ' entri ditambahkan untuk melengkapi hari ini.' : 'Tidak ada unit yang masih punya sisa JP.'); }
   else if (a === 'jIndustri') { const nm = b.dataset.n; entriHari(S.cur, S.jd).forEach(({ e }) => e.ins = nm); simpanNanti(); render(); }
   else if (a === 'jHapusLuar') { const h = new Set(hariPelatihan(S.cur)), n = S.cur.jurnal.filter(e => !h.has(e.tanggal)).length; if (!(await tanya(`Hapus ${n} entri di luar tanggal pelatihan?`, 'Hapus'))) return; S.cur.jurnal = S.cur.jurnal.filter(e => h.has(e.tanggal)); simpanNanti(); render(); }
+  else if (a === 'jGantiIns') { const p = S.cur; if (!p.personil.instruktur.some(i => i.nama)) { toast('Isi nama instruktur di Personil terlebih dahulu.'); return; }
+    const v = await dialogGantiIns(p); if (!v) return; const lama = clone(p.jurnal); let n = 0;
+    if (v.oto) p.jurnal.forEach(e => { const t = tipeEntri(p, e), nm = insDefault(p, t === 'penunjang' ? 'penunjang' : 'inti'); if (nm && e.ins !== nm) { e.ins = nm; n++; } });
+    else { const I2 = entriGantiIns(p, v); I2.forEach(i => p.jurnal[i].ins = v.ke); n = I2.length; }
+    if (!n) { toast('Tidak ada entri yang berubah.'); return; }
+    S.jUrung = { id: p.id, jurnal: lama, teks: `Instruktur pada ${n} entri jurnal sudah diganti.`, tombol: 'Batalkan penggantian' }; simpanNanti(); render(); toast(n + ' entri jurnal diperbarui.'); }
   else if (a === 'jKosong') { const p = S.cur, v = await dialogKosongkan(p); if (!v) return; const I = new Set(entriDikosongkan(p, v)); if (!I.size) return;
     const lama = clone(p.jurnal), jp = [...I].reduce((x, i) => x + (+p.jurnal[i].jp || 0), 0); p.jurnal = p.jurnal.filter((e, i) => !I.has(i)); S.ej = null;
     S.jUrung = { id: p.id, jurnal: lama, teks: `${I.size} entri jurnal (${jp} JP) sudah dikosongkan.`, tombol: 'Batalkan pengosongan' }; if (v.semua || !hariPelatihan(p).includes(S.jd) || isiHari(p, S.jd) >= kap(p, S.jd)) S.jd = (hariPelatihan(p).find(d => isiHari(p, d) < kap(p, d))) || S.jd;
