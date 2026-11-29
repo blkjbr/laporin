@@ -96,6 +96,7 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 .kjL{display:flex;gap:10px;align-items:flex-start;cursor:pointer;line-height:1.4}.kjL input{width:auto;min-width:0;flex:none;margin:3px 0 0;padding:0;height:auto}
 .hkPil{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.hkC{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ln);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer}.hkC.on{background:var(--prs);border-color:var(--pr)}.hkC input{width:auto;min-width:0;margin:0;padding:0;height:auto}
 .tb.lengket thead th{position:sticky;top:0;z-index:2;background:var(--grs);box-shadow:inset 0 -1px 0 var(--ln)}
+.pg.nilai.kes td.k3{font-size:6.5pt;padding:0;overflow:hidden}.pg.nilai.kes .main td{height:4.1mm}.pg.nilai.kes th.k3h{font-size:6pt;padding:0;height:3mm;line-height:3mm}.tb .kesOff{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--grs) 6px 8px)}.tb.kesT input.nk{width:56px}
 </style>
 </head>
 <body>
@@ -133,7 +134,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.11', VERSI_TGL = '29 November 2026';
+const VERSI = '2.12', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -555,7 +556,7 @@ async function unduh(p) {
 }
 function angkatanBaru(sumber) {
   const p = clone(sumber); delete p._v; const t = new Date().toISOString();
-  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], jurnal: [], nilai: {}, angka: {}, hadir: {} }); if (p.bahan) p.bahan.pakai = {};
+  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], jurnal: [], nilai: {}, angka: {}, nilaiK: {}, hadir: {} }); if (p.bahan) p.bahan.pakai = {};
   p.program.tglMulai = ''; p.program.nama = p.program.nama + ' (angkatan baru)'; if (S.saya) jadikanMilik(p, S.saya, sumber.pemilik && sumber.pemilik.id !== S.saya.id ? { dari: sumber.pemilik.nama, program: sumber.program.nama, jenis: 'salinan', tanggal: t } : sumber.asal); return p;
 }
 
@@ -581,7 +582,7 @@ function rombelBerikut(r) { r = String(r || '').trim(); if (!r) return 'B'; cons
   const c = r.slice(-1); return /[a-yA-Y]/.test(c) ? r.slice(0, -1) + String.fromCharCode(c.charCodeAt(0) + 1) : r + ' 2'; }
 function kelasParalel(src, rombel) {
   const p = clone(src); delete p._v; const t = new Date().toISOString();
-  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], nilai: {}, angka: {}, hadir: {} }); p.program.rombel = rombel;
+  Object.assign(p, { id: idBaru(), dibuat: t, diubah: t, peserta: [], nilai: {}, angka: {}, nilaiK: {}, hadir: {} }); p.program.rombel = rombel;
   p.personil.instruktur = []; if (S.saya) { jadikanMilik(p, S.saya, src.pemilik && src.pemilik.id !== S.saya.id ? { dari: src.pemilik.nama, program: namaProg(src), jenis: 'paralel', tanggal: t } : src.asal); isiInstrukturAwal(p, S.saya); }
   const inti = (p.personil.instruktur[0] || {}).nama || ''; p.jurnal.forEach(e => { e.id = idBaru(); e.ins = inti; });
   return p;
@@ -1254,7 +1255,26 @@ function vEntri() {
 /* Penilaian: metode per kelas. ltl = L/TL berdasarkan aspek kritis; angka = nilai angka dengan passing grade per unit. */
 const metodeNilai = p => (p.nilaiCfg && p.nilaiCfg.metode) === 'angka' ? 'angka' : 'ltl';
 const pgUnit = (p, u) => u.pg !== '' && u.pg != null && !isNaN(+u.pg) ? +u.pg : +((p.nilaiCfg && p.nilaiCfg.pg) ?? 70);
-const nilaiSel = (p, s, u) => { if (metodeNilai(p) === 'angka') { const v = ((p.angka || {})[s.id] || {})[u.uid]; return v === '' || v == null ? '' : +v; } return (p.nilai[s.id] || {})[u.uid] || ''; };
+/* Penilaian dengan 3 kesempatan (Permenaker 6/2025 Pasal 33 ayat 3). p.nilaiK[metode][idPeserta][uidUnit] = [k1, k2, k3].
+   Kesempatan berikutnya hanya dipakai bila kesempatan sebelumnya belum lulus. Nilai rekap = nilai kesempatan terakhir yang berlaku. */
+const kesOn = p => !!(p.nilaiCfg && p.nilaiCfg.kes);
+const lulusNilai = (p, u, v, M) => (M || metodeNilai(p)) === 'angka' ? v !== '' && v != null && +v >= pgUnit(p, u) : v === 'L';
+function kesArr(p, sid, uid, buat, M) { M = M || metodeNilai(p); const K = p.nilaiK || (p.nilaiK = {}), T = K[M] || (K[M] = {});
+  if (!buat) return [0, 1, 2].map(k => { const v = ((T[sid] || {})[uid] || [])[k]; return v == null ? '' : v; });
+  const r = T[sid] || (T[sid] = {}); return r[uid] || (r[uid] = ['', '', '']); }
+function kesRantai(p, s, u, M) { M = M || metodeNilai(p); const a = kesArr(p, s.id, u.uid, false, M), out = [];
+  for (let k = 0; k < 3; k++) { const v = a[k]; if (v === '' || v == null) break; out.push(M === 'angka' ? +v : v); if (lulusNilai(p, u, v, M)) break; } return out; }
+function kesAktif(p, s, u) { const r = kesRantai(p, s, u); if (r.length && lulusNilai(p, u, r[r.length - 1])) return -1; return r.length < 3 ? r.length : -1; }
+function setKes(p, sid, uid, k, v) { const a = kesArr(p, sid, uid, true), u = p.kurikulum.inti.find(x => x.uid === uid); a[k] = v; if (v === '' || lulusNilai(p, u, v)) for (let j = k + 1; j < 3; j++) a[j] = ''; }
+/* Menyalakan: nilai yang sudah ada menjadi kesempatan ke-1. Mematikan: nilai akhir disalin ke penilaian biasa. */
+function aturKes(p, on) {
+  ['ltl', 'angka'].forEach(M => { const simp = M === 'angka' ? (p.angka = p.angka || {}) : p.nilai;
+    p.peserta.forEach(s => p.kurikulum.inti.forEach(u => {
+      if (on) { const a = kesArr(p, s.id, u.uid, false, M); const v = (simp[s.id] || {})[u.uid]; if (a.every(x => x === '') && v !== '' && v != null) { const K = p.nilaiK || (p.nilaiK = {}), T = K[M] || (K[M] = {}), r = T[s.id] || (T[s.id] = {}); r[u.uid] = [v, '', '']; } }
+      else { const r = kesRantai(p, s, u, M), o = simp[s.id] = simp[s.id] || {}; if (r.length) o[u.uid] = r[r.length - 1]; else delete o[u.uid]; } })); });
+  p.nilaiCfg.kes = on;
+}
+const nilaiSel = (p, s, u) => { if (kesOn(p)) { const r = kesRantai(p, s, u); return r.length ? r[r.length - 1] : ''; } if (metodeNilai(p) === 'angka') { const v = ((p.angka || {})[s.id] || {})[u.uid]; return v === '' || v == null ? '' : +v; } return (p.nilai[s.id] || {})[u.uid] || ''; };
 const statusSel = (p, s, u) => { const v = nilaiSel(p, s, u); if (v === '') return ''; if (metodeNilai(p) === 'angka') return v >= pgUnit(p, u) ? 'L' : 'TL'; return v; };
 function ringkasBaris(p, s) { const U = p.kurikulum.inti, tl = U.filter(u => statusSel(p, s, u) === 'TL').length, l = U.filter(u => statusSel(p, s, u) === 'L').length; return l === U.length ? '<span class="bd ok">Lulus semua</span>' : tl ? `<span class="bd er">${tl} TL</span>` : `<span class="bd gr">${U.length - l} belum</span>`; }
 /* Status akhir peserta (Permenaker 6/2025 Pasal 33): gabungan hasil penilaian per unit dan presensi >= 80%. */
@@ -1387,16 +1407,26 @@ function vPenilaian(p) {
   const selAngka = (s, u) => { const v = nilaiSel(p, s, u); return `<input type="number" min="0" max="100" step="any" class="na${v !== '' && v < pgUnit(p, u) ? ' bawah' : ''}" data-na="${s.id}.${u.uid}" value="${v === '' ? '' : v}" aria-label="Nilai ${esc(s.nama)} untuk ${esc(u.kode || u.judul)}">`; };
   const rows = P.map((s, i) => `<tr><td>${i + 1}</td><td style="position:sticky;left:0;background:var(--sf);min-width:200px"><b>${esc(s.nama)}</b>${s.ketua ? ' <span class="bd bl">Ketua</span>' : ''}<div><button class="btn s" data-act="nilaiBaris" data-s="${s.id}" style="font-size:11px;margin-top:4px">${A ? 'Isi kosong' : 'Semua L'}</button></div></td>${U.map(u => `<td style="text-align:center">${A ? selAngka(s, u) : `<button class="btn s" data-act="nilai" data-s="${s.id}" data-u="${u.uid}" aria-label="Nilai ${esc(s.nama)} untuk ${esc(u.kode || u.judul)}: ${nilaiSel(p, s, u) || 'belum dinilai'}" style="border:0;background:none;padding:4px">${sel(nilaiSel(p, s, u))}</button>`}</td>`).join('')}<td style="text-align:center" data-hsl="${s.id}">${ringkasBaris(p, s)}</td></tr>`).join('');
   const foot = `<tr style="background:var(--grs)"><td></td><td style="position:sticky;left:0;background:var(--grs)"><b>Jumlah lulus</b></td>${U.map(u => `<td style="text-align:center;font-weight:700" data-jl="${u.uid}">${P.filter(s => statusSel(p, s, u) === 'L').length}/${P.length}</td>`).join('')}<td></td></tr>`;
-  const cfg = `<section class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><label class="f">Metode penilaian<select data-pth="nilaiCfg.metode" data-rr><option value="ltl" ${!A ? 'selected' : ''}>L/TL, berdasarkan aspek kritis</option><option value="angka" ${A ? 'selected' : ''}>Angka, dengan passing grade</option></select></label>${A ? `<label class="f">Passing grade bawaan (semua unit)<input type="number" min="0" max="100" step="any" data-pth="nilaiCfg.pg" data-n data-rr value="${esc(p.nilaiCfg.pg)}"></label>` : ''}</div>
-    <div class="mut" style="font-size:13px">${A ? 'Isi nilai 0 sampai 100. Passing grade tiap unit bisa diubah di kepala kolom (PG); bila kosong memakai passing grade bawaan. Nilai di bawah passing grade ditandai merah. Laporan hanya menampilkan angka, dengan baris passing grade per unit.' : 'Klik sel untuk bergantian: kosong, L (Lulus), TL (Tidak Lulus). Standar kelulusan berdasarkan capaian aspek kritis per unit kompetensi; lihat acuan di bawah tabel.'} Nilai L/TL dan nilai angka disimpan terpisah, jadi berganti metode tidak menghapus nilai yang sudah diisi.</div></section>`;
+  const cfg = `<section class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><label class="f">Metode penilaian<select data-pth="nilaiCfg.metode" data-rr><option value="ltl" ${!A ? 'selected' : ''}>L/TL, berdasarkan aspek kritis</option><option value="angka" ${A ? 'selected' : ''}>Angka, dengan passing grade</option></select></label><label class="kjL" style="align-self:end;padding-bottom:8px"><input type="checkbox" data-kes ${kesOn(p) ? 'checked' : ''}> <span><b>Penilaian dengan 3 kesempatan</b><br><span class="mut" style="font-size:12px">Permenaker 6/2025 Pasal 33 ayat 3. Rekap penilaian terisi otomatis dari kesempatan terakhir.</span></span></label>${A ? `<label class="f">Passing grade bawaan (semua unit)<input type="number" min="0" max="100" step="any" data-pth="nilaiCfg.pg" data-n data-rr value="${esc(p.nilaiCfg.pg)}"></label>` : ''}</div>
+    <div class="mut" style="font-size:13px">${A ? 'Isi nilai 0 sampai 100. Passing grade tiap unit bisa diubah di kepala kolom (PG); bila kosong memakai passing grade bawaan. Nilai di bawah passing grade ditandai merah. Laporan hanya menampilkan angka, dengan baris passing grade per unit.' : 'Klik sel untuk bergantian: kosong, L (Lulus), TL (Tidak Lulus). Standar kelulusan berdasarkan capaian aspek kritis per unit kompetensi; lihat acuan di bawah tabel.'} Nilai L/TL dan nilai angka disimpan terpisah, jadi berganti metode tidak menghapus nilai yang sudah diisi.${kesOn(p) ? ' <b>3 kesempatan aktif:</b> kolom 1, 2, 3 di bawah tiap unit adalah kesempatan penilaian. Kesempatan ke-2 dan ke-3 hanya terbuka bila kesempatan sebelumnya belum lulus. Rekap penilaian memakai hasil kesempatan terakhir.' : ''}</div></section>`;
   const acuan = `<details class="card" style="padding:14px 16px" ${U.some(u => (u.ak || []).length) ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">Acuan penilaian: aspek kritis per unit (SKKNI)</summary>
     <div class="row" style="margin-top:8px"><button class="btn s" data-act="akUnggah">Ambil aspek kritis dan peralatan dari PDF SKKNI</button><span class="mut" style="font-size:12px">Dicocokkan berdasarkan kode unit. Bisa juga ditulis atau diperbaiki manual, satu aspek per baris.</span></div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:12px">${U.map((u, i) => `<div style="border-top:1px solid var(--ln);padding-top:10px"><div><b>${esc(kodePendek(u))}</b> <span class="mut">${esc(u.kode)}</span> ${esc(u.judul)}${A ? ` <span class="bd bl">PG ${esc(pgUnit(p, u))}</span>` : ''}</div>
       ${(u.ak || []).length ? `<ol style="margin:6px 0 0;padding-left:20px">${u.ak.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '<div class="mut" style="font-size:13px;margin-top:4px">Aspek kritis belum ada.</div>'}
       <details style="margin-top:4px"><summary class="mut" style="cursor:pointer;font-size:12px">Ubah aspek kritis</summary><textarea data-pth="kurikulum.inti.${i}.ak" data-arr rows="3" style="width:100%;margin-top:4px" aria-label="Aspek kritis ${esc(u.kode || u.judul)}, satu per baris">${esc((u.ak || []).join('\n'))}</textarea></details></div>`).join('')}</div></details>`;
+  const KS = kesOn(p);
+  const kesSel = (s, u) => { const r = kesRantai(p, s, u), ak = kesAktif(p, s, u), a = kesArr(p, s.id, u.uid);
+    return [0, 1, 2].map(k => { const isi = k < r.length, buka = isi || k === ak, v = isi ? r[k] : '', lbl = `Nilai ${esc(s.nama)} untuk ${esc(u.kode || u.judul)}, kesempatan ${k + 1}`;
+      if (!buka) return `<td class="kesOff" title="${r.length && lulusNilai(p, u, r[r.length - 1]) ? 'Sudah lulus, tidak perlu diisi' : 'Isi kesempatan sebelumnya dulu'}"></td>`;
+      return `<td style="text-align:center;padding:4px 2px">${A ? `<input type="number" min="0" max="100" step="any" class="na nk${v !== '' && v < pgUnit(p, u) ? ' bawah' : ''}" data-nk="${s.id}.${u.uid}.${k}" value="${isi ? v : (a[k] === '' ? '' : a[k])}" aria-label="${lbl}">` : `<button class="btn s" data-act="nilaiK" data-s="${s.id}" data-u="${u.uid}" data-k="${k}" aria-label="${lbl}: ${v || 'belum dinilai'}" style="border:0;background:none;padding:2px">${sel(v)}</button>`}</td>`; }).join(''); };
+  const tabelKes = () => { const hd = U.map((u, i) => `<th colspan="3" style="text-align:center;border-left:2px solid var(--ln)" title="${akTitle(u)}">${esc(kodePendek(u))}${A ? `<label style="display:block;margin-top:6px;font-weight:400;font-size:11px">PG<input type="number" min="0" max="100" step="any" data-pgu="${i}" value="${u.pg === '' || u.pg == null ? '' : esc(u.pg)}" placeholder="${esc(p.nilaiCfg.pg)}" aria-label="Passing grade ${esc(u.kode || u.judul)}" style="width:62px;margin-left:4px;padding:2px 6px"></label>` : ''}<div style="margin-top:6px"><button class="btn s" data-act="nilaiKolom" data-u="${u.uid}" title="Isi L pada kesempatan berikutnya bagi peserta yang belum lulus unit ini" style="font-size:11px">${A ? 'Isi kosong' : 'Isi L'}</button></div></th>`).join('');
+    const sub = U.map(() => [1, 2, 3].map((k, j) => `<th style="text-align:center;font-size:11px;padding:3px;${j ? '' : 'border-left:2px solid var(--ln)'}" title="Kesempatan ke-${k}">${k}</th>`).join('')).join('');
+    const rw = P.map((s, i) => `<tr><td>${i + 1}</td><td style="position:sticky;left:0;background:var(--sf);min-width:200px"><b>${esc(s.nama)}</b>${s.ketua ? ' <span class="bd bl">Ketua</span>' : ''}<div><button class="btn s" data-act="nilaiBaris" data-s="${s.id}" style="font-size:11px;margin-top:4px">${A ? 'Isi kosong' : 'Isi L'}</button></div></td>${U.map(u => kesSel(s, u)).join('')}<td style="text-align:center" data-hsl="${s.id}">${ringkasBaris(p, s)}</td></tr>`).join('');
+    const ft = `<tr style="background:var(--grs)"><td></td><td style="position:sticky;left:0;background:var(--grs)"><b>Jumlah lulus</b></td>${U.map(u => `<td colspan="3" style="text-align:center;font-weight:700" data-jl="${u.uid}">${P.filter(s => statusSel(p, s, u) === 'L').length}/${P.length}</td>`).join('')}<td></td></tr>`;
+    return `<div class="card" style="overflow:auto" data-gulir="nilaiT"><table class="tb kesT" style="min-width:${300 + U.length * (A ? 200 : 140)}px"><thead><tr><th rowspan="2" style="width:44px">No</th><th rowspan="2" style="position:sticky;left:0;background:var(--grs)">Nama peserta</th>${hd}<th rowspan="2" style="text-align:center;width:120px">Hasil</th></tr><tr>${sub}</tr></thead><tbody>${rw}${ft}</tbody></table></div>`; };
   return kepala('Penilaian', RINGKAS.penilaian(p), `<button class="btn" data-act="nilaiKosong">Kosongkan semua</button><button class="btn p" data-act="nilaiSemua">${A ? 'Isi semua nilai kosong' : 'Semua peserta Lulus (semua unit)'}</button>`)
     + cfg
-    + `<div class="card" style="overflow:auto"><table class="tb" style="min-width:${300 + U.length * (A ? 100 : 90)}px"><thead><tr><th style="width:44px">No</th><th style="position:sticky;left:0;background:var(--grs)">Nama peserta</th>${head}<th style="text-align:center;width:120px">Hasil</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`
+    + (KS ? tabelKes() : `<div class="card" style="overflow:auto" data-gulir="nilaiT"><table class="tb" style="min-width:${300 + U.length * (A ? 100 : 90)}px"><thead><tr><th style="width:44px">No</th><th style="position:sticky;left:0;background:var(--grs)">Nama peserta</th>${head}<th style="text-align:center;width:120px">Hasil</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`)
     + (kosong.length ? `<div class="card wa" style="padding:12px 16px" id="nilaiKosongInfo">${kosong.length} nilai belum diisi${kosong.length <= 6 ? ': ' + kosong.map(([s, u]) => `${esc(s.nama)} (${esc(kodePendek(u))})`).join(', ') : ''}.</div>` : '<div class="card ok" style="padding:12px 16px">Semua nilai sudah terisi.</div>')
     + acuan + kaki('penilaian');
 }
@@ -1565,9 +1595,9 @@ function pgJadwal(p, w, no) {
    Tinggi: jumlah baris peserta per halaman dihitung dari ruang tersisa; bila tidak muat, dipecah ke halaman berikutnya. */
 const NL = { lebar: 285, no: 8, nama: 58, kolMin: 5.2, tinggi: 198, tetap: 100, baris: 4.3 };
 function kodeWrap(k) { return esc(k).replace(/([.\-\/])/g, '$1<wbr>'); }
-function pgNilai(p) {
+function pgNilai(p, kes) {
   const U = p.kurikulum.inti, h = hariPelatihan(p), I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}, lastM = h.length ? namaBulan(h[h.length - 1]) + ' ' + h[h.length - 1].slice(0, 4) : '';
-  const ruang = NL.lebar - NL.no - NL.nama, maksU = Math.max(1, Math.floor(ruang / NL.kolMin)), nGrup = Math.max(1, Math.ceil(U.length / maksU)), perGrup = Math.ceil(U.length / nGrup) || 1;
+  const ruang = NL.lebar - NL.no - NL.nama, maksU = Math.max(1, Math.floor(ruang / (kes ? 10.5 : NL.kolMin))), nGrup = Math.max(1, Math.ceil(U.length / maksU)), perGrup = Math.ceil(U.length / nGrup) || 1;
   const grupU = []; for (let g = 0; g < nGrup; g++) grupU.push(U.slice(g * perGrup, (g + 1) * perGrup));
   const out = [];
   grupU.forEach((G, gi) => {
@@ -1582,13 +1612,14 @@ function pgNilai(p) {
     if (Ps.length > nb) { const nh = Math.ceil(Ps.length / nb); nb = Math.ceil(Ps.length / nh); }
     for (let r = 0; r < Ps.length; r += nb) { const x = buatHal(r, Ps.slice(r, r + nb)); out.push({ G, gi, r, html: x.html }); }
     function buatHal(r, S2) {
-      const rows = S2.map((s, i) => s ? `<tr><td class="c">${r + i + 1}</td><td class="nm">${esc(UP(s.nama))}</td>${G.map(u => { const v = nilaiSel(p, s, u); return `<td class="c">${esc(v === '' ? '' : typeof v === 'number' ? fmtN(v) : v)}</td>`; }).join('')}</tr>` : `<tr><td>&nbsp;</td><td></td>${G.map(() => '<td></td>').join('')}</tr>`).join('');
-      return { html: (tot, no) => `<section class="pg ls nilai">${kop(p)}<div class="jd">REKAP PENILAIAN PELATIHAN BERBASIS KOMPETENSI</div><table class="info"><tr><td style="width:40mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td><td rowspan="4" style="text-align:right;vertical-align:bottom;font-weight:400">${tot > 1 ? `Halaman ${no} dari ${tot}${nGrup > 1 ? `<br>Unit ${U.indexOf(G[0]) + 1} sampai ${U.indexOf(G[G.length - 1]) + 1} dari ${U.length}` : ''}` : ''}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td></tr><tr><td>Tanggal Pelaksanaan</td><td>: ${h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'}</td></tr></table>
-    <table class="main tetap"><colgroup><col style="width:${NL.no}mm"><col style="width:${NL.nama}mm">${G.map(() => `<col style="width:${kw.toFixed(2)}mm">`).join('')}</colgroup><thead><tr><th rowspan="2">NO</th><th rowspan="2">NAMA PESERTA PELATIHAN</th><th colspan="${Math.max(1, G.length)}">UNIT KOMPETENSI</th></tr><tr>${G.map(u => `<th class="ku" style="height:${H.toFixed(1)}mm;font-size:${fs}pt">${datar ? `<span>${kodeWrap(label(u))}</span>` : `<span class="vt2" style="max-height:${(H - 2).toFixed(1)}mm">${kodeWrap(label(u))}</span>`}</th>`).join('') || '<th></th>'}</tr></thead><tbody>${metodeNilai(p) === 'angka' ? `<tr class="pgrow"><td colspan="2" class="c"><b>PASSING GRADE</b></td>${G.map(u => `<td class="c"><b>${esc(fmtN(pgUnit(p, u)))}</b></td>`).join('')}</tr>` : ''}${rows}</tbody></table>
-    <div class="ket ketnilai ketRingkas"><b>Keterangan:</b> *) Diisi angka atau L/TL (Lulus/Tidak Lulus); *) Untuk pengisian angka <i>passing grade</i> atau standar kelulusan per unit kompetensi; dan *) Untuk pengisian L/TL standar kelulusan berdasarkan capaian aspek kritis kompetensi per unit kompetensi.</div><div class="ttds rapat">${ttd('Mengetahui/Menyetujui:', pj(p, 'kaupt').jabatan || 'Kepala Balai', pj(p, 'kaupt'))}${ttd(tempatTgl(p, h[h.length - 1]), 'Instruktur', I)}</div></section>` };
+      const fv = v => esc(v === '' || v == null ? '' : typeof v === 'number' ? fmtN(v) : v), nK = kes ? 3 : 1;
+      const rows = S2.map((s, i) => s ? `<tr><td class="c">${r + i + 1}</td><td class="nm">${esc(UP(s.nama))}</td>${G.map(u => { if (!kes) return `<td class="c">${fv(nilaiSel(p, s, u))}</td>`; const rr = kesRantai(p, s, u); return [0, 1, 2].map(k => `<td class="c k3">${fv(rr[k])}</td>`).join(''); }).join('')}</tr>` : `<tr><td>&nbsp;</td><td></td>${G.map(() => '<td></td>'.repeat(nK)).join('')}</tr>`).join('');
+      return { html: (tot, no) => `<section class="pg ls nilai${kes ? ' kes' : ''}">${kop(p)}<div class="jd">${kes ? 'PENILAIAN' : 'REKAP PENILAIAN'} PELATIHAN BERBASIS KOMPETENSI</div><table class="info"><tr><td style="width:40mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td><td rowspan="4" style="text-align:right;vertical-align:bottom;font-weight:400">${tot > 1 ? `Halaman ${no} dari ${tot}${nGrup > 1 ? `<br>Unit ${U.indexOf(G[0]) + 1} sampai ${U.indexOf(G[G.length - 1]) + 1} dari ${U.length}` : ''}` : ''}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td></tr><tr><td>Tanggal Pelaksanaan</td><td>: ${h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'}</td></tr></table>
+    <table class="main tetap"${kes ? ` style="width:${NL.lebar}mm"` : ''}><colgroup><col style="width:${NL.no}mm"><col style="width:${NL.nama}mm">${G.map(() => kes ? [0, 1, 2].map(() => `<col style="width:${(kw / 3).toFixed(2)}mm">`).join('') : `<col style="width:${kw.toFixed(2)}mm">`).join('')}</colgroup><thead><tr><th rowspan="${kes ? 3 : 2}">NO</th><th rowspan="${kes ? 3 : 2}">NAMA PESERTA PELATIHAN</th><th colspan="${Math.max(1, G.length) * (kes ? 3 : 1)}">UNIT KOMPETENSI</th></tr><tr>${G.map(u => `<th class="ku"${kes ? ' colspan="3"' : ''} style="height:${H.toFixed(1)}mm;font-size:${fs}pt">${datar ? `<span>${kodeWrap(label(u))}</span>` : `<span class="vt2" style="max-height:${(H - 2).toFixed(1)}mm">${kodeWrap(label(u))}</span>`}</th>`).join('') || '<th></th>'}</tr>${kes ? `<tr>${G.map(() => '<th class="k3h">1</th><th class="k3h">2</th><th class="k3h">3</th>').join('')}</tr>` : ''}</thead><tbody>${metodeNilai(p) === 'angka' ? `<tr class="pgrow"><td colspan="2" class="c"><b>PASSING GRADE</b></td>${G.map(u => `<td class="c"${kes ? ' colspan="3"' : ''}><b>${esc(fmtN(pgUnit(p, u)))}</b></td>`).join('')}</tr>` : ''}${rows}</tbody></table>
+    <div class="ket ketnilai ketRingkas"><b>Keterangan:</b> ${kes ? '1, 2, 3 = kesempatan penilaian ke-1 s.d. ke-3, diisi berikutnya hanya bila belum lulus (Permenaker 6/2025 Pasal 33 ayat 3); *) Diisi angka atau L/TL; *) Angka: <i>passing grade</i> per unit kompetensi; *) L/TL: capaian aspek kritis per unit kompetensi.' : `*) Diisi angka atau L/TL (Lulus/Tidak Lulus); *) Untuk pengisian angka <i>passing grade</i> atau standar kelulusan per unit kompetensi; dan *) Untuk pengisian L/TL standar kelulusan berdasarkan capaian aspek kritis kompetensi per unit kompetensi.`}</div><div class="ttds rapat">${ttd('Mengetahui/Menyetujui:', pj(p, 'kaupt').jabatan || 'Kepala Balai', pj(p, 'kaupt'))}${ttd(tempatTgl(p, h[h.length - 1]), 'Instruktur', I)}</div></section>` };
     }
   });
-  return out.map((x, k) => ({ nama: 'Rekap Penilaian' + (out.length > 1 ? ' ' + (k + 1) : ''), html: x.html(out.length, k + 1) }));
+  return out.map((x, k) => ({ nama: (kes ? 'Penilaian' : 'Rekap Penilaian') + (out.length > 1 ? ' ' + (k + 1) : ''), html: x.html(out.length, k + 1) }));
 }
 /* ================= Bahan pelatihan =================
    p.bahan.daftar: bahan dari bon pengambilan (nama, spek, satuan, jumlah, ket).
@@ -1881,6 +1912,7 @@ const LAPORAN = [
   { id: 'rekap', judul: 'Rekap DJMI', ket: 'Satu halaman per bulan, landscape', pages: p => bulanList(p).map(ym => ({ nama: 'Rekap ' + namaBulan(ym).slice(0, 3) + ym.slice(2, 4), html: pgRekap(p, ym) })) },
   { id: 'hadir', judul: 'Daftar hadir instruktur', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Hadir M' + (i + 1), html: pgHadir(p, w, i + 1) })) },
   { id: 'jadwal', judul: 'Jadwal pelatihan', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Jadwal M' + (i + 1), html: pgJadwal(p, w, i + 1) })) },
+  { id: 'nilaiK', judul: 'Penilaian per kesempatan', ket: 'Landscape, kolom 1, 2, 3 per unit kompetensi. Muncul bila penilaian 3 kesempatan aktif', pages: p => kesOn(p) ? pgNilai(p, true) : [] },
   { id: 'nilai', judul: 'Rekap penilaian', ket: 'Landscape, otomatis dipecah bila unit atau peserta terlalu banyak', pages: p => pgNilai(p) },
   { id: 'status', judul: 'Rekap status akhir peserta', ket: '1 halaman, landscape. Gabungan nilai dan presensi', pages: p => p.peserta.length ? [{ nama: 'Status Akhir', html: pgStatus(p) }] : [] },
   { id: 'bahan', judul: 'Pemakaian bahan pelatihan', ket: 'Satu halaman per minggu, portrait', pages: p => minggu(p).map((w, i) => ({ nama: 'Bahan M' + (i + 1), html: pgBahan(p, w, i + 1) })) },
@@ -2334,6 +2366,8 @@ document.addEventListener('input', e => {
     if (f === 'pilih') { r.pilih = t.checked; const tr = t.closest('tr'); tr.querySelectorAll('input[type=number]').forEach(x => x.disabled = !t.checked); if (t.checked) { const pr = tr.querySelector('[data-pb$=".praktek"]'); if (pr) pr.focus(); } } else r[f] = t.value === '' ? 0 : Math.max(0, +t.value || 0);
     segarPilihBaris(bid); return; }
   if (t.dataset.ib && S.imporBahan) { const [i, k] = t.dataset.ib.split('.'), r = S.imporBahan.rows[+i]; r[k] = k === 'pilih' ? t.checked : k === 'jumlah' ? (t.value === '' ? NaN : +t.value) : t.value; if (k === 'pilih') t.closest('tr').classList.toggle('off', !t.checked); if (k === 'jumlah') t.style.borderColor = isNaN(r.jumlah) ? 'var(--er)' : ''; return; }
+  if (t.dataset.nk && S.cur) { const [sid, uid, k] = t.dataset.nk.split('.'), raw = t.value.trim(), a = kesArr(S.cur, sid, uid, true); if (raw === '') a[+k] = ''; else { let v = +raw; if (isNaN(v)) return; a[+k] = Math.max(0, Math.min(100, v)); }
+    const u = S.cur.kurikulum.inti.find(x => x.uid === uid); t.classList.toggle('bawah', raw !== '' && a[+k] < pgUnit(S.cur, u)); simpanNanti(); return; }
   if (t.dataset.na && S.cur) { const [sid, uid] = t.dataset.na.split('.'), r = S.cur.angka[sid] = S.cur.angka[sid] || {}, raw = t.value.trim();
     if (raw === '') delete r[uid]; else { let v = +raw; if (isNaN(v)) return; v = Math.max(0, Math.min(100, v)); r[uid] = v; }
     const u = S.cur.kurikulum.inti.find(x => x.uid === uid), s = S.cur.peserta.find(x => x.id === sid); t.classList.toggle('bawah', raw !== '' && r[uid] < pgUnit(S.cur, u));
@@ -2382,6 +2416,10 @@ document.addEventListener('change', async e => {
     if (e.target.dataset.hk) { const v = e.target.value; if (v === 'pilih') S.hkSendiri = p.id; else { S.hkSendiri = null; g.hariKerja = HK_PRESET.find(x => x[0] === v)[1].slice(); } }
     else { const d = +e.target.dataset.hkd, H = new Set(hariKerja(p)); e.target.checked ? H.add(d) : H.delete(d); if (!H.size) { toast('Pilih minimal satu hari masuk.'); render(); return; } g.hariKerja = URUT_HK.filter(x => H.has(x)); S.hkSendiri = p.id; }
     g.hariMinggu = hariKerja(p).length; if (S.view === 'laporan') simpanNanti(); render(); return; }
+  if (e.target.dataset.pgu != null && S.cur && kesOn(S.cur)) { await render(); return; }
+  if (e.target.dataset.kes != null && S.cur) { aturKes(S.cur, e.target.checked); simpanNanti(); render(); toast(e.target.checked ? 'Penilaian 3 kesempatan aktif. Nilai yang sudah ada menjadi kesempatan ke-1.' : 'Penilaian 3 kesempatan dimatikan. Nilai akhir tetap tersimpan.'); return; }
+  if (e.target.dataset.nk && S.cur) { const [sid, uid, k] = e.target.dataset.nk.split('.'), a = kesArr(S.cur, sid, uid, true); setKes(S.cur, sid, uid, +k, a[+k]); simpanNanti();
+    setTimeout(async () => { const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.nk : null; await render(); if (f) document.querySelector(`[data-nk="${f}"]`)?.focus({ preventScroll: true }); }, 0); return; }
   if (e.target.id === 'refKj') { S.refKj = e.target.value; render(); return; }
   if (e.target.dataset.refinduk) { try { await RefStore.ubah(e.target.dataset.refinduk, null, e.target.value); toast('Kejuruan program diperbarui.'); } catch (x) { toast(x.message); } render(); return; }
   if (e.target.dataset.bhurut && S.cur) { S.cur.bahan.urut = e.target.value; simpanNanti(); render(); return; }
@@ -2535,16 +2573,23 @@ document.addEventListener('click', async e => {
     if (!(E.materi || '').trim() && !it) { toast('Tulis materinya.'); return; }
     const v = { id: E.id || idBaru(), tanggal: E.tanggal, uid: E.uid, el: E.el, materi: (E.materi || '').trim() || materiDari(it, E.el), manual: E.manual, jp, ins: E.ins };
     E.idx >= 0 ? p.jurnal[E.idx] = v : p.jurnal.push(v); S.ej = null; simpanNanti(); render(); }
+  else if (a === 'nilaiK') { const p = S.cur, v = kesArr(p, b.dataset.s, b.dataset.u)[+b.dataset.k]; setKes(p, b.dataset.s, b.dataset.u, +b.dataset.k, v === 'L' ? 'TL' : v === 'TL' ? '' : 'L'); simpanNanti(); await render(); document.querySelector(`[data-act="nilaiK"][data-s="${b.dataset.s}"][data-u="${b.dataset.u}"][data-k="${b.dataset.k}"]`)?.focus({ preventScroll: true }); }
   else if (a === 'nilai') { const n = S.cur.nilai, r = n[b.dataset.s] = n[b.dataset.s] || {}, v = r[b.dataset.u]; r[b.dataset.u] = v === 'L' ? 'TL' : v === 'TL' ? '' : 'L'; if (!r[b.dataset.u]) delete r[b.dataset.u]; simpanNanti(); render(); }
   else if (a === 'nilaiKolom' || a === 'nilaiBaris' || a === 'nilaiSemua') { const n = S.cur.nilai, U = S.cur.kurikulum.inti, Ps = S.cur.peserta;
     const target = a === 'nilaiKolom' ? Ps.map(s => [s, U.filter(u => u.uid === b.dataset.u)]) : a === 'nilaiBaris' ? Ps.filter(s => s.id === b.dataset.s).map(s => [s, U]) : Ps.map(s => [s, U]);
+    if (kesOn(S.cur)) { const p = S.cur;
+      if (metodeNilai(p) === 'angka') { const kos = target.reduce((x, [s, us]) => x + us.filter(u => !kesRantai(p, s, u).length).length, 0); if (!kos) { toast('Tidak ada nilai kosong di sini.'); return; }
+        const t = await tanyaTeks(`Isi ${kos} nilai kesempatan ke-1 yang masih kosong dengan angka (0 sampai 100). Nilai yang sudah terisi tidak berubah.`, 'Isi'); if (t == null || t === '') return; const v = +String(t).replace(',', '.'); if (isNaN(v) || v < 0 || v > 100) { toast('Masukkan angka 0 sampai 100.'); return; }
+        target.forEach(([s, us]) => us.forEach(u => { if (!kesRantai(p, s, u).length) setKes(p, s.id, u.uid, 0, v); })); simpanNanti(); render(); return; }
+      let c = 0, ke = 0; target.forEach(([s, us]) => us.forEach(u => { const k = kesAktif(p, s, u); if (k >= 0) { setKes(p, s.id, u.uid, k, 'L'); c++; if (k) ke++; } }));
+      if (!c) { toast('Semua sudah lulus atau kesempatan sudah habis.'); return; } simpanNanti(); render(); toast(`${c} nilai diisi L${ke ? `, ${ke} di antaranya pada kesempatan ke-2 atau ke-3` : ''}.`); return; }
     if (metodeNilai(S.cur) === 'angka') { const kos = target.reduce((x, [s, us]) => x + us.filter(u => nilaiSel(S.cur, s, u) === '').length, 0); if (!kos) { toast('Tidak ada nilai kosong di sini.'); return; }
       const t = await tanyaTeks(`Isi ${kos} nilai yang masih kosong dengan angka (0 sampai 100). Nilai yang sudah terisi tidak berubah.`, 'Isi'); if (t == null || t === '') return; const v = +String(t).replace(',', '.'); if (isNaN(v) || v < 0 || v > 100) { toast('Masukkan angka 0 sampai 100.'); return; }
       target.forEach(([s, us]) => { const r = S.cur.angka[s.id] = S.cur.angka[s.id] || {}; us.forEach(u => { if (r[u.uid] === '' || r[u.uid] == null) r[u.uid] = v; }); }); simpanNanti(); render(); return; }
     const bl = target.reduce((x, [s, us]) => x + us.filter(u => (n[s.id] || {})[u.uid] === 'TL').length, 0);
     if (bl && !(await tanya(`${bl} nilai Tidak Lulus juga akan diubah menjadi Lulus. Lanjutkan?`, 'Ubah menjadi L'))) return;
     target.forEach(([s, us]) => { const r = n[s.id] = n[s.id] || {}; us.forEach(u => r[u.uid] = 'L'); }); simpanNanti(); render(); }
-  else if (a === 'nilaiKosong') { const A = metodeNilai(S.cur) === 'angka'; if (!(await tanya(`Kosongkan semua nilai ${A ? 'angka' : 'L/TL'} peserta?`, 'Kosongkan'))) return; if (A) S.cur.angka = {}; else S.cur.nilai = {}; simpanNanti(); render(); }
+  else if (a === 'nilaiKosong') { const A = metodeNilai(S.cur) === 'angka'; if (!(await tanya(`Kosongkan semua nilai ${A ? 'angka' : 'L/TL'} peserta?`, 'Kosongkan'))) return; if (A) S.cur.angka = {}; else S.cur.nilai = {}; if (S.cur.nilaiK) S.cur.nilaiK[A ? 'angka' : 'ltl'] = {}; simpanNanti(); render(); }
   else if (a === 'akUnggah') { const n = await isiDariBank(S.cur); if (n) { simpanNanti(); render(); toast(`Diambil dari bank SKKNI: ${n} unit terisi aspek kritis dan/atau peralatan.`); } if (S.cur.kurikulum.inti.some(u => !(u.ak || []).length || !(u.alat || []).length)) { if (n) toast(`${n} unit terisi dari bank. Sisanya belum ada di bank; pilih PDF SKKNI-nya.`); $('#fileAk').click(); } else if (!n) toast('Semua unit sudah memiliki aspek kritis dan peralatan.'); }
   else if (a === 'tema') { const t = b.dataset.t; try { if (lsOK) localStorage.setItem(KEY_TEMA, t); } catch (x) { } terapkanTema(t); render(); }
   else if (a === 'geser') { const L = ambil(S.cur, b.dataset.l), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; simpanNanti(); render(); const t = document.querySelector(`[data-act="geser"][data-l="${b.dataset.l}"][data-i="${j}"][data-d="${b.dataset.d}"]`); (t && !t.disabled ? t : document.querySelector(`[data-act="geser"][data-l="${b.dataset.l}"][data-i="${j}"]:not([disabled])`))?.focus(); }
