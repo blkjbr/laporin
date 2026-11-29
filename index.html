@@ -102,6 +102,7 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 .pg.nunit .main tbody td{height:3.7mm;padding:0 1mm;font-size:7pt;line-height:1.05}.pg.nunit .main th{font-size:6.5pt;padding:.2mm .5mm;line-height:1.1}.pg.nunit .ttd .sp{height:12mm}.pg.nunit .ttds.rapat{margin-top:4px}.pg.nunit td.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg.nunit td.cat{font-size:6.5pt;line-height:1.1}
 .pg .main2{border-collapse:collapse}.pg .main2 td,.pg .main2 th{border:1px solid #000}.pg .main2 th{background:var(--kh,#e9e9e9);text-align:center;font-weight:700}.pg .main2 .c{text-align:center}
 .catB{min-width:26px;padding:2px 6px!important;font-size:12px}.catB.ada{background:var(--prs);border-color:var(--pr)}.pg .ttds.tiga .ttd{min-width:55mm}
+#sibuk{position:fixed;inset:0;z-index:9999;display:none;align-items:flex-start;justify-content:center;padding-top:18vh;background:rgba(15,23,42,.18);cursor:progress}#sibuk.on{display:flex}#sibuk .sbK{display:flex;gap:12px;align-items:center;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:14px 20px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-weight:600}#sibuk .sbP{width:20px;height:20px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--pr);animation:sbPutar .8s linear infinite}@keyframes sbPutar{to{transform:rotate(360deg)}}@media print{#sibuk{display:none!important}}
 </style>
 </head>
 <body>
@@ -120,9 +121,9 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 /* ================= Sambungan database =================
    Isi dua baris di bawah setelah server Apps Script dipasang (lihat PANDUAN-PASANG).
    Bila kosong, LAPORIN berjalan tanpa database: semua data hanya tersimpan di browser ini. */
-const LAPORIN_API = 'https://script.google.com/macros/s/AKfycbyg3WtQKhmbtnKjSn_uWkXqAHYOEyYoUiX2mRW0XG3wWgql3F0rtBeZOvLDSojxEFu60A/exec';        // URL aplikasi web Apps Script, berakhiran /exec
-const LAPORIN_CLIENT_ID = '719371143423-v2bvbg62r4q6qsn9rtgmm4dhdheasb9t.apps.googleusercontent.com';  // OAuth Client ID, berakhiran .apps.googleusercontent.com
-const LAPORIN_ADMIN_EMAIL = 'instruktur.blkjember@gmail.com'; // email administrator untuk tombol Hubungi admin (boleh lebih dari satu, pisahkan dengan koma)
+const LAPORIN_API = '';        // URL aplikasi web Apps Script, berakhiran /exec
+const LAPORIN_CLIENT_ID = '';  // OAuth Client ID, berakhiran .apps.googleusercontent.com
+const LAPORIN_ADMIN_EMAIL = ''; // email administrator untuk tombol Hubungi admin (boleh lebih dari satu, pisahkan dengan koma)
 const CFG = Object.assign({ api: LAPORIN_API, clientId: LAPORIN_CLIENT_ID, adminEmail: LAPORIN_ADMIN_EMAIL }, window.LAPORIN_CONFIG || {});
 const CLOUD = !!(CFG.api && CFG.clientId);
 /* ================= Penyimpanan ================= */
@@ -139,7 +140,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.14', VERSI_TGL = '29 November 2026';
+const VERSI = '2.15', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -645,6 +646,7 @@ const KEY_TEMA = 'silapela_tema';
 function temaAktif() { try { return (lsOK && localStorage.getItem(KEY_TEMA)) || 'light'; } catch (e) { return 'light'; } }
 function terapkanTema(t) { const r = document.documentElement; t === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', t); }
 async function render() {
+  if (S.cur && S.cur.cetak && S.cur.cetak.kopGambar) dimGambar(S.cur.cetak.kopGambar);
   const gulir = {}; document.querySelectorAll('[data-gulir]').forEach(el => gulir[el.dataset.gulir] = [el.scrollTop, el.scrollLeft]);
   S.semua = (await Store.list()).sort((a, b) => b.diubah.localeCompare(a.diubah)); S.semua.forEach(normal); normal(S.cur);
   S.saya = IStore.aktif();
@@ -2032,7 +2034,19 @@ function pecahHtml(html) {
   const hasil = potong.map(([a, b, k, pertama]) => { const c = bangun(pertama, a, b, k); c.querySelectorAll('[data-potong]').forEach(x => x.removeAttribute('data-potong')); c.querySelectorAll('[data-belah]').forEach(x => x.removeAttribute('data-belah')); bersihKop(c); return c.outerHTML.replace(/ style=""/g, ''); });
   return selesai(hasil);
 }
-LAPORAN.forEach(l => { const asli = l.pages; l.pages = p => { if (typeof document !== 'undefined' && document.head) gayaHalaman(p); const P = asli(p).flatMap(pecahHalaman), kh = warnaKepala(p); return P.map((x, i) => ({ ...x, html: x.html.replace('<section class="pg', `<section style="--kh:${kh}" class="pg`).replace(/<\/section>\s*$/, `<div class="halno">Laporin - ${i + 1} / ${P.length}</div></section>`) })); }; });
+/* Hasil laporan disimpan sementara: selama data kelas, margin, dan ukuran kop tidak berubah, halaman tidak disusun ulang. */
+const PG_MEMO = new Map();
+function hashTeks(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length; }
+LAPORAN.forEach(l => { const asli = l.pages; l.pages = p => { if (typeof document !== 'undefined' && document.head) gayaHalaman(p);
+  let sig = null; try { sig = l.id + '|' + AREA.sig + '|' + [...DIM_GB.values()].filter(Boolean).length + '|' + new Date().toDateString() + '|' + hashTeks(JSON.stringify(p)); } catch (e) { }
+  if (sig && PG_MEMO.has(sig)) return PG_MEMO.get(sig);
+  const P = asli(p).flatMap(pecahHalaman), kh = warnaKepala(p), out = P.map((x, i) => ({ ...x, html: x.html.replace('<section class="pg', `<section style="--kh:${kh}" class="pg`).replace(/<\/section>\s*$/, `<div class="halno">Laporin - ${i + 1} / ${P.length}</div></section>`) }));
+  if (sig) { if (PG_MEMO.size > 60) PG_MEMO.clear(); PG_MEMO.set(sig, out); } return out; }; });
+/* Pemberitahuan "sedang menyiapkan" untuk pekerjaan yang berat, digambar dulu sebelum pekerjaan dimulai. */
+function sibuk(teks) { let el = document.getElementById('sibuk'); if (!el) { el = document.createElement('div'); el.id = 'sibuk'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  el.innerHTML = `<div class="sbK"><span class="sbP" aria-hidden="true"></span><span>${esc(teks)}</span></div>`; el.classList.add('on'); return () => el.classList.remove('on'); }
+const jeda = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+async function denganSibuk(teks, fn) { const t = sibuk(teks); try { await jeda(); return await fn(); } finally { t(); } }
 /* Warna latar judul kolom tabel laporan. Semua warna muda agar tulisan hitam tetap jelas dibaca, juga saat dicetak hitam putih. */
 const WARNA_KEPALA = [['#E9E9E9', 'Abu-abu (bawaan)'], ['#FFFFFF', 'Tanpa warna'], ['#D9E7F7', 'Biru muda'], ['#D5EFEF', 'Toska muda'], ['#DDEFD9', 'Hijau muda'], ['#FFF2CC', 'Kuning muda'], ['#FCE4D6', 'Oranye muda'], ['#F8DCDC', 'Merah muda'], ['#E6E0F2', 'Ungu muda']];
 /* Margin halaman per orientasi (cm). Bawaan: ruang jilid 2,5 cm di kiri untuk portrait dan di atas untuk landscape. */
@@ -2557,7 +2571,7 @@ document.addEventListener('click', async e => {
     S.draft.diubah = new Date().toISOString(); if (!S.draft.pemilik || S.mode === 'kosong') jadikanMilik(S.draft, S.saya, S.draft.asal); isiInstrukturAwal(S.draft, S.saya); await Store.save(S.draft); S.cur = S.draft; S.view = 'laporan'; S.page = 'personil'; toast('Kelas disimpan. Lanjutkan ke Personil.'); render();
   }
   else if (a === 'buka') { const p = cari(); if (!aksesSaya(p, S.saya)) { toast('Anda tidak punya akses ke kelas ini.'); return; } S.cur = p; S.view = 'laporan'; S.page = 'beranda'; render(); }
-  else if (a === 'nav') { if (S.urung && S.urung.page !== b.dataset.p) S.urung = null; S.page = b.dataset.p; S.menu = false; await render(); window.scrollTo(0, 0); }
+  else if (a === 'nav') { if (S.urung && S.urung.page !== b.dataset.p) S.urung = null; S.page = b.dataset.p; S.menu = false; if (S.page === 'hasil') await denganSibuk('Menyiapkan laporan, mohon tunggu...', () => render()); else await render(); window.scrollTo(0, 0); }
   else if (a === 'tambahBaris') { const l = b.dataset.l, arr = ambil(S.cur, l); arr.push(BARU[l]()); if (l === 'peserta' && arr.length === 1) arr[0].ketua = true; simpanNanti(); await render(); const el = document.querySelector(`[data-pth^="${l}.${arr.length - 1}."]`); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
   else if (a === 'hapusBaris') { const arr = ambil(S.cur, b.dataset.l), r = arr[+b.dataset.i]; if ((r.nama || r.judul || r.kode || r.ket) && !(await tanya(`Hapus "${r.nama || r.judul || r.kode || r.ket}"?`, 'Hapus'))) return; arr.splice(+b.dataset.i, 1); if (b.dataset.l === 'peserta' && arr.length && !arr.some(x => x.ketua)) arr[0].ketua = true; simpanNanti(); render(); }
   else if (a === 'lnToggle') { const n = S.cur.liburNonaktif, t = b.dataset.t; b.checked ? n.splice(n.indexOf(t), 1) : n.push(t); simpanNanti(); render(); }
@@ -2751,11 +2765,11 @@ document.addEventListener('click', async e => {
     if (!(await tanya(`Hapus kop "${k.nama}" dari bank kop? Laporan yang sudah memakai kop ini tetap menyimpan salinannya.`, 'Hapus kop'))) return; KopStore.remove(k.id); render(); toast('Kop dihapus dari bank.'); }
   else if (a === 'logoPilih') $(b.dataset.sisi === 'kanan' ? '#fileLogoKanan' : '#fileLogo').click();
   else if (a === 'logoHapus') { const kn = b.dataset.sisi === 'kanan'; if (!(await tanya(`Hapus logo ${kn ? 'kanan' : 'kiri'} dari kop surat?`, 'Hapus logo'))) return; if (kn) { S.cur.cetak.logoKanan = ''; try { if (lsOK) localStorage.removeItem(KEY_LOGO_KANAN); } catch (x) { } } else { S.cur.cetak.logo = ''; try { if (lsOK) localStorage.removeItem(KEY_LOGO); } catch (x) { } } simpanNanti(); render(); }
-  else if (a === 'prev') { S.prev = b.dataset.l; render(); }
-  else if (a === 'cetak') cetakLaporan(S.cur, [b.dataset.l]);
-  else if (a === 'cetakSemua') cetakLaporan(S.cur, LAPORAN.map(l => l.id));
+  else if (a === 'prev') { S.prev = b.dataset.l; await denganSibuk('Menyiapkan pratinjau...', () => render()); }
+  else if (a === 'cetak') await denganSibuk('Menyiapkan PDF...', () => cetakLaporan(S.cur, [b.dataset.l]));
+  else if (a === 'cetakSemua') await denganSibuk('Menyiapkan semua laporan untuk PDF, mohon tunggu...', () => cetakLaporan(S.cur, LAPORAN.map(l => l.id)));
   else if (a === 'excel') excelLaporan(S.cur, b.dataset.l);
-  else if (a === 'word') wordLaporan(S.cur, b.dataset.l);
+  else if (a === 'word') await denganSibuk('Menyiapkan file Word...', () => wordLaporan(S.cur, b.dataset.l));
   else if (a === 'unggahSk') $('#fileSk').click();
   else if (a === 'unggahKur') $('#fileKur').click();
   else if (a === 'impBatal') { S.impor = null; render(); }
