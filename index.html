@@ -131,7 +131,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.1', VERSI_TGL = '29 November 2026';
+const VERSI = '2.2', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -893,6 +893,7 @@ function vLaporan() {
   else if (S.page === 'hasil') isi = vHasil(p);
   else if (HAL[S.page]) isi = HAL[S.page](p);
   else isi = `<h1>${MENU.find(m => m[0] === S.page)[1]}</h1><div class="card" style="padding:24px"><b>Halaman ini dibangun di tahap berikutnya.</b><p class="mut" style="margin:6px 0 0">Isinya: ${SEGERA[S.page]}.</p></div>`;
+  isi = bannerGeser(p) + isi;
   return `<div class="shell"><nav class="side ${S.menu ? 'buka' : ''}" id="side" aria-label="Menu laporan"><button class="menuToggle" data-act="menuToggle" aria-expanded="${!!S.menu}"><span>&#9776; Menu</span><b>${esc((MENU.find(m => m[0] === S.page) || [, 'Beranda'])[1] || 'Beranda')}</b><span aria-hidden="true">${S.menu ? '&#9650;' : '&#9660;'}</span></button><button class="nav" data-act="daftar">Kembali ke daftar kelas</button>${vSide()}<div class="sideKaki">Tim IT BLK Jember</div></nav><main>${!S.baca && perluCadangan(p) && !(S.tundaCad || {})[p.id] ? `<div class="card wa" role="status" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1"><b>Belum ada cadangan terbaru.</b> ${p.cadangan ? 'Cadangan terakhir ' + waktu(p.cadangan) + ',' : 'Kelas ini belum pernah dicadangkan,'} padahal sudah ada perubahan. Data di browser bisa hilang bila riwayat browser dibersihkan.</span><button class="btn s p" data-act="cadangKini">Unduh cadangan (.laporin lengkap)</button><button class="btn s" data-act="cadangTunda">Nanti saja</button></div>` : ''}${S.baca ? `<div class="card wa" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">Mode lihat. Kelas ini milik <b>${esc(p.pemilik.nama)}</b>; perubahan tidak disimpan.</span><button class="btn s" data-act="salinKe" data-id="${p.id}">Salin ke kelas saya</button>${(p.akses || []).some(x => x.id === S.saya.id && x.minta) ? '<span class="bd wa">Permintaan ikut mengisi terkirim</span>' : `<button class="btn s" data-act="mintaAkses" data-id="${p.id}">Minta ikut mengisi</button>`}</div>` : aksesSaya(p, S.saya) === 'edit' ? `<div class="card" style="padding:10px 16px;margin-bottom:14px;background:var(--prs);border-color:transparent">Kelas milik <b>${esc(p.pemilik.nama)}</b>. Anda ikut mengisi atas persetujuan pemilik.</div>` : ''}${S.urung && S.urung.id === p.id && S.urung.page === S.page ? `<div class="card wa" role="status" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">${esc(S.urung.label)}</span><button class="btn s" data-act="urungkan">Urungkan</button><button class="btn s" data-act="urungTutup" aria-label="Tutup pemberitahuan">Tutup</button></div>` : ''}${isi}</main></div>` + vImpor() + vEntri() + vImporBahan() + vPilihBahan() + vDistBahan() + vPrevSurat();
 }
 
@@ -1072,6 +1073,62 @@ function dialogKosongkan(p) {
     document.body.appendChild(o); segar(); o.querySelector('[name=kjC]').focus();
   });
 }
+
+/* ================= Jadwal bergeser karena hari pelatihan berubah (libur tambahan, libur dibatalkan, tanggal mulai, JP per hari) =================
+   p.hariAcuan menyimpan daftar hari pelatihan terakhir yang menjadi dasar jurnal. Bila hari pelatihan berubah dan ada entri jurnal
+   yang tanggalnya ikut terdampak, instruktur diberi pemberitahuan dan pilihan cara menggeser jurnal. */
+function cekGeser(p) {
+  const N = hariPelatihan(p); if (!N.length) return null;
+  const O = p.hariAcuan; if (!O || !O.length) { p.hariAcuan = N; return null; }
+  if (O.length === N.length && O.every((d, i) => d === N[i])) return null;
+  let s = 0; while (s < O.length && s < N.length && O[s] === N[s]) s++;
+  const iO = new Map(O.map((d, i) => [d, i])), Ns = new Set(N);
+  const kena = p.jurnal.filter(e => { const k = iO.get(e.tanggal); return k != null && k >= s && N[k] !== e.tanggal; });
+  if (!kena.length) { p.hariAcuan = N; return null; }
+  const libur = O.slice(s).filter(d => !Ns.has(d)), baru = N.slice(s).filter(d => !iO.has(d));
+  return { O, N, s, kena, libur, baru, jp: kena.reduce((a, e) => a + (+e.jp || 0), 0), liburIsi: libur.filter(d => p.jurnal.some(e => e.tanggal === d)) };
+}
+function bannerGeser(p) {
+  const g = cekGeser(p); if (!g) return '';
+  const daftar = L => L.slice(0, 4).map(d => tgl(d)).join(', ') + (L.length > 4 ? ` dan ${L.length - 4} tanggal lain` : '');
+  const akhir = g.N[g.N.length - 1] !== g.O[g.O.length - 1] ? ` Tanggal selesai pelatihan berubah dari ${tgl(g.O[g.O.length - 1])} menjadi ${tgl(g.N[g.N.length - 1])}.` : '';
+  const sebab = (g.libur.length ? `Ada hari libur baru: ${daftar(g.libur)}.` : g.O.length > g.N.length || g.N.slice(g.s, -1).some(d => !g.O.includes(d)) ? 'Ada libur yang dibatalkan atau susunan hari pelatihan berubah.' : 'Susunan hari pelatihan berubah.') + akhir;
+  const opsi = S.baca ? '' : `<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+      <button class="card opt" data-act="jGeser" data-m="1" style="text-align:left;padding:12px 14px;cursor:pointer;display:block"><b>1. Geser, urutan unit tetap</b><span class="mut" style="display:block;font-size:13px;margin-top:2px">Semua jurnal mulai ${tgl(g.O[g.s])} bergeser mengikuti hari pelatihan yang baru. Urutan unit sama seperti semula.</span></button>
+      <button class="card opt" data-act="jGeser" data-m="2" style="text-align:left;padding:12px 14px;cursor:pointer;display:block" ${g.liburIsi.length ? '' : 'disabled'}><b>2. Unit yang terkena libur pindah ke akhir</b><span class="mut" style="display:block;font-size:13px;margin-top:2px">Jurnal lain tetap di tanggalnya. Unit pada tanggal libur dipindah ke hari terakhir pelatihan.</span></button>
+      <button class="card opt" data-act="jGeser" data-m="3" style="text-align:left;padding:12px 14px;cursor:pointer;display:block" ${g.liburIsi.length ? '' : 'disabled'}><b>3. Unit yang terkena libur diganti materi bebas</b><span class="mut" style="display:block;font-size:13px;margin-top:2px">Jurnal lain tetap di tanggalnya. Isi tanggal libur dipindah ke hari terakhir sebagai materi bebas yang bisa Anda ubah.</span></button></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn s" data-act="jGeserAbaikan">Atur sendiri nanti</button></div>`;
+  return `<div class="card wa" role="alert" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px"><b>Jurnal harian perlu disesuaikan</b>
+    <div>${sebab} ${g.kena.length} entri jurnal (${g.jp} JP) tidak lagi berada di tanggal semula. ${S.baca ? 'Pemilik kelas perlu menyesuaikan jurnal.' : 'Pilih cara menggeser jadwal. JP setiap unit tidak berkurang kecuali pada pilihan 3.'}</div>${opsi}</div>`;
+}
+function pisahEntri(e, jp) { const a = { ...e, el: [...(e.el || [])], jp }, b = { ...e, el: [...(e.el || [])], id: idBaru(), jp: (+e.jp || 0) - jp }; return [a, b]; }
+/* Isi daftar entri ke hari-hari D sesuai sisa kapasitas; entri dipecah bila melewati batas hari. Sisa yang tidak muat masuk ke hari terakhir. */
+function kemasEntri(p, list, D) { let i = 0; const q = list.map(e => ({ ...e }));
+  while (q.length) { const e = q.shift(); while (i < D.length && kap(p, D[i]) - isiHari(p, D[i]) <= 0) i++;
+    if (i >= D.length) { e.tanggal = D[D.length - 1]; p.jurnal.push(e); continue; }
+    const free = kap(p, D[i]) - isiHari(p, D[i]); if ((+e.jp || 0) > free) { const [a, b] = pisahEntri(e, free); a.tanggal = D[i]; p.jurnal.push(a); q.unshift(b); } else { e.tanggal = D[i]; p.jurnal.push(e); } } }
+function geserJurnal(p, m) {
+  const g = cekGeser(p); if (!g) return 0; const { O, N, s } = g, iO = new Map(O.map((d, i) => [d, i])), Ns = new Set(N);
+  const G = O.map(() => []), tetap = [];
+  p.jurnal.forEach(e => { const k = iO.get(e.tanggal); if (k != null && k >= s) G[k].push(e); else tetap.push(e); });
+  p.jurnal = tetap;
+  if (m === 1) { const D = N.slice(s);
+    /* hari ke-k lama menjadi hari ke-k baru; kelebihan JP pada suatu hari diteruskan ke hari berikutnya */
+    let bawa = [];
+    D.forEach((d, j) => { const list = [...bawa, ...(G[s + j] || [])]; bawa = []; let isi = isiHari(p, d);
+      list.forEach(e => { const free = kap(p, d) - isi; if (free <= 0) { bawa.push(e); return; } if ((+e.jp || 0) > free) { const [a, b] = pisahEntri(e, free); a.tanggal = d; p.jurnal.push(a); isi += free; bawa.push(b); } else { e.tanggal = d; p.jurnal.push(e); isi += +e.jp || 0; } }); });
+    const sisa = [...bawa, ...G.slice(s + D.length).flat()]; if (sisa.length) kemasEntri(p, sisa, N);
+  } else {
+    const pindah = [];
+    G.forEach((L, k) => { if (k < s) return; if (Ns.has(O[k])) L.forEach(e => p.jurnal.push(e)); else pindah.push(...L); });
+    let list = pindah;
+    if (m === 3) list = pindah.map(e => { const it = itemDari(p, e.uid); return { ...e, uid: '', el: [], manual: true, materi: (it ? 'Pengganti ' + (it.kode || it.judul) + ': ' : '') + teksMateri(p, e) }; });
+    /* hari terakhir yang sudah berisi, lalu hari sesudahnya; bila belum cukup, celah kosong mana pun mulai hari terdampak */
+    const akhir = Math.max(s, ...N.map((d, i) => p.jurnal.some(e => e.tanggal === d) ? i + 1 : 0));
+    const D = [...N.slice(akhir), ...N.slice(s, akhir)]; kemasEntri(p, list, D.length ? D : N);
+  }
+  p.hariAcuan = N; return g.kena.length;
+}
 function vJurnal(p) {
   const h = hariPelatihan(p);
   if (!h.length) return kepala('Jurnal Harian', 'Isi tanggal mulai dan alokasi JP di Program Pelatihan terlebih dahulu.') + kaki('jurnal');
@@ -1090,7 +1147,7 @@ function vJurnal(p) {
     return `<div><div class="row between" style="gap:6px;flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.judul)}">${esc((x.kode ? x.kode.split('.').slice(-2).join('.') + ' ' : '') + x.judul)}</span><span class="bd ${bg[0]}">${bg[1]}</span></div><div class="bar" style="height:6px;margin-top:5px"><i style="width:${tot ? Math.min(100, pk / tot * 100) : 0}%"></i></div><div class="mut" style="font-size:12px;margin-top:2px">${pk} dari ${tot} JP</div></div>`; }).join('');
   const urung = S.jUrung && S.jUrung.id === p.id ? S.jUrung : null;
   return kepala('Jurnal Harian', RINGKAS.jurnal(p), `${p.jurnal.length && !S.baca ? '<button class="btn d" data-act="jKosong">Kosongkan jurnal</button>' : ''}<button class="btn p" data-act="jSusun">Susun otomatis</button>`)
-    + (urung ? `<div class="card ok row between" style="padding:12px 16px"><span>${urung.n} entri jurnal (${urung.jp} JP) sudah dikosongkan.</span><div class="row"><button class="btn s" data-act="jUrung">Batalkan pengosongan</button><button class="btn s" data-act="jUrungTutup" aria-label="Tutup pemberitahuan">Tutup</button></div></div>` : '')
+    + (urung ? `<div class="card ok row between" style="padding:12px 16px"><span>${esc(urung.teks)}</span><div class="row"><button class="btn s" data-act="jUrung">${esc(urung.tombol)}</button><button class="btn s" data-act="jUrungTutup" aria-label="Tutup pemberitahuan">Tutup</button></div></div>` : '')
     + (luar.length ? `<div class="card wa row between" style="padding:12px 16px"><span>${luar.length} entri berada di luar tanggal pelatihan saat ini, karena tanggal mulai, JP, atau hari libur berubah.</span><button class="btn s" data-act="jHapusLuar">Hapus entri tersebut</button></div>` : '')
     + kalenderJurnal(p, h, d) + `<div class="jgrid j2">
       <section class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px"><div class="row between"><h2>${tgl(d, 1)}</h2><span class="mut">${terisi} dari ${K} JP terisi</span></div>
@@ -2356,9 +2413,15 @@ document.addEventListener('click', async e => {
   else if (a === 'jHapusLuar') { const h = new Set(hariPelatihan(S.cur)), n = S.cur.jurnal.filter(e => !h.has(e.tanggal)).length; if (!(await tanya(`Hapus ${n} entri di luar tanggal pelatihan?`, 'Hapus'))) return; S.cur.jurnal = S.cur.jurnal.filter(e => h.has(e.tanggal)); simpanNanti(); render(); }
   else if (a === 'jKosong') { const p = S.cur, v = await dialogKosongkan(p); if (!v) return; const I = new Set(entriDikosongkan(p, v)); if (!I.size) return;
     const lama = clone(p.jurnal), jp = [...I].reduce((x, i) => x + (+p.jurnal[i].jp || 0), 0); p.jurnal = p.jurnal.filter((e, i) => !I.has(i)); S.ej = null;
-    S.jUrung = { id: p.id, jurnal: lama, n: I.size, jp }; if (v.semua || !hariPelatihan(p).includes(S.jd) || isiHari(p, S.jd) >= kap(p, S.jd)) S.jd = (hariPelatihan(p).find(d => isiHari(p, d) < kap(p, d))) || S.jd;
+    S.jUrung = { id: p.id, jurnal: lama, teks: `${I.size} entri jurnal (${jp} JP) sudah dikosongkan.`, tombol: 'Batalkan pengosongan' }; if (v.semua || !hariPelatihan(p).includes(S.jd) || isiHari(p, S.jd) >= kap(p, S.jd)) S.jd = (hariPelatihan(p).find(d => isiHari(p, d) < kap(p, d))) || S.jd;
     simpanNanti(); render(); toast(I.size + ' entri jurnal dikosongkan.'); }
-  else if (a === 'jUrung') { const u = S.jUrung; if (!u || u.id !== S.cur.id) return; S.cur.jurnal = u.jurnal; S.jUrung = null; S.ej = null; simpanNanti(); render(); toast('Jurnal dikembalikan seperti sebelum dikosongkan.'); }
+  else if (a === 'jUrung') { const u = S.jUrung; if (!u || u.id !== S.cur.id) return; S.cur.jurnal = u.jurnal; if (u.acuan) S.cur.hariAcuan = u.acuan; S.jUrung = null; S.ej = null; simpanNanti(); render(); toast('Jurnal dikembalikan seperti semula.'); }
+  else if (a === 'jGeser') { const p = S.cur, m = +b.dataset.m, lama = clone(p.jurnal), acuan = [...(p.hariAcuan || [])];
+    const nm = { 1: 'urutan unit tetap', 2: 'unit yang terkena libur dipindah ke akhir', 3: 'unit yang terkena libur diganti materi bebas' }[m];
+    if (!(await tanya(`Geser jurnal harian dengan pilihan: ${nm}? Anda bisa membatalkannya setelah ini.`, 'Geser jurnal'))) return;
+    const n = geserJurnal(p, m); S.ej = null; S.page = 'jurnal'; S.jd = p.hariAcuan[0]; S.jUrung = { id: p.id, jurnal: lama, acuan, teks: `Jurnal sudah digeser (${nm}). Periksa kembali per tanggal.`, tombol: 'Batalkan penggeseran' };
+    simpanNanti(); render(); toast(n + ' entri jurnal digeser.'); }
+  else if (a === 'jGeserAbaikan') { if (!(await tanya('Biarkan jurnal seperti sekarang? Entri di tanggal libur akan muncul sebagai entri di luar tanggal pelatihan dan bisa Anda pindahkan atau hapus sendiri.', 'Ya, atur sendiri'))) return; S.cur.hariAcuan = hariPelatihan(S.cur); simpanNanti(); render(); }
   else if (a === 'jUrungTutup') { S.jUrung = null; render(); }
   else if (a === 'jSusun') { const kos = hariPelatihan(S.cur).reduce((x, d) => x + Math.max(0, kap(S.cur, d) - isiHari(S.cur, d)), 0); if (!kos) { toast('Semua tanggal sudah terisi.'); return; }
     if (!(await tanya(`Isi ${kos} JP yang masih kosong secara berurutan: materi penunjang dahulu, lalu unit inti sesuai urutan kurikulum, dibagi per elemen kompetensi. Entri yang sudah ada tidak diubah. Lanjutkan?`, 'Susun otomatis'))) return;
