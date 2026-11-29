@@ -131,7 +131,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.2', VERSI_TGL = '29 November 2026';
+const VERSI = '2.3', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -252,7 +252,7 @@ const Awan = {
     const p = lsGet(KEY, []).find(x => x.id === id); if (!p) { this.lepas('kelas', id); return; }
     const kirim = clone(p); delete kirim._v;
     let r; try { r = await this.api('simpanKelas', { data: kirim, v: p._v || 0, paksa: !!this.paksa[id] }); }
-    catch (e) { if (!this.bolehLewat(e)) throw e; toast(`Perubahan kelas "${p.program.nama || 'Tanpa nama'}" tidak terkirim: ${e.message}`); this.lepas('kelas', id); if (e.kode === 'ARSIP') this.buangLokal(id); return; }
+    catch (e) { if (!this.bolehLewat(e)) throw e; toast(`Perubahan kelas "${namaProg(p) || 'Tanpa nama'}" tidak terkirim: ${e.message}`); this.lepas('kelas', id); if (e.kode === 'ARSIP') this.buangLokal(id); return; }
     delete this.paksa[id];
     if (r.konflik) return dalam < 3 ? this.bentrok(p, r, dalam) : undefined;
     const habis = this.antre.kelas[id] === t;
@@ -262,7 +262,7 @@ const Awan = {
   buangLokal(id) { lsSet(KEY, lsGet(KEY, []).filter(x => x.id !== id)); if (S.cur && S.cur.id === id) { S.cur = null; if (S.view === 'laporan') S.view = 'daftar'; } setTimeout(render, 0); },
   pasang(id, data, v) { data._v = v; data = ringkasKopKelas(data); const a = lsGet(KEY, []), i = a.findIndex(x => x.id === id); i < 0 ? a.push(data) : a[i] = data; lsSet(KEY, a); if (S.cur && S.cur.id === id) S.cur = normal(clone(data)); },
   async bentrok(p, r, dalam) {
-    const id = p.id, nm = p.program.nama || 'Tanpa nama', B = lsGet(AW.base, {})[id], saya = clone(p); delete saya._v;
+    const id = p.id, nm = namaProg(p) || 'Tanpa nama', B = lsGet(AW.base, {})[id], saya = clone(p); delete saya._v;
     const dia = r.data, hit = { n: 0 }, hasil = B ? gabung3(B, saya, dia, 'saya', hit) : null;
     const pakai = (h) => { this.pasang(id, h, r.v); const BB = lsGet(AW.base, {}); BB[id] = dia; lsSet(AW.base, BB); this.segarTampilan(); };
     if (B && !hit.n) { pakai(hasil); toast(`Isian ${r.oleh || 'rekan'} di kelas "${nm}" digabungkan dengan isian Anda.`); return this.dorongKelas(id, this.antre.kelas[id], dalam + 1); }
@@ -473,6 +473,9 @@ function profilBaru() {
     personil: { instruktur: [], pejabat: {} }, libur: [], peserta: [], kurikulum: { inti: [], penunjang: [] }, jurnal: [], nilai: {} };
 }
 const totalJP = p => (+p.program.jpInti || 0) + (+p.program.jpPenunjang || 0);
+/* Nama program untuk tampilan dan laporan: "Practical Office (Kelas A)". Isian Kelas/Rombel boleh "A", "1", atau "Kelas A". */
+function rombelTeks(g) { const r = String((g && g.rombel) || '').trim().replace(/^\(|\)$/g, '').trim(); return r ? (/^(kelas|rombel)\b/i.test(r) ? r.replace(/^\w/, c => c.toUpperCase()) : 'Kelas ' + r) : ''; }
+function namaProg(p) { const g = (p && p.program) || {}, r = rombelTeks(g); return (g.nama || '') + (g.nama && r ? ` (${r})` : ''); }
 function hariPelatihan(p) {
   const g = p.program, n = Math.ceil(totalJP(p) / (+g.jpHari || 10));
   if (!g.tglMulai || !n) return [];
@@ -538,7 +541,7 @@ async function unduh(p) {
   if (!j) return; const isi = j === 'template' ? templateDari(p) : clone(p); delete isi.akses; delete isi._v; hidrasiKop(isi); if (isi.cetak) delete isi.cetak.kopRef;
   const blob = new Blob([JSON.stringify({ app: 'LAPORIN', format: 2, jenis: j, diekspor: new Date().toISOString(), dari: S.saya ? S.saya.nama : '', profil: isi }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = ((p.program.nama || 'Laporan').replace(/[^\w-]+/g, '_') + '_' + p.program.tahun + (j === 'template' ? '_template' : '') + '.laporin');
+  a.download = ((namaProg(p) || 'Laporan').replace(/[^\w-]+/g, '_') + '_' + p.program.tahun + (j === 'template' ? '_template' : '') + '.laporin');
   if (j === 'lengkap') { p.cadangan = new Date().toISOString(); if (S.cur && S.cur.id === p.id) S.cur.cadangan = p.cadangan; Store.save(S.cur && S.cur.id === p.id ? S.cur : p); setTimeout(render, 0); }
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -713,7 +716,7 @@ function vPindah() {
   const P = S.pindah = S.pindah || { kelas: L.kelas.map(p => p.id), kop: true, sk: true };
   const nmP = id => { const r = L.profil.find(x => x.id === id); return r ? r.nama : '-'; };
   return `<div class="wrap" style="max-width:860px"><div class="row between"><div><h1>Unggah data lama</h1><div class="mut">Data berikut tersimpan di browser ini dari LAPORIN sebelum memakai database. Pilih yang ingin dipindahkan ke akun ${esc(S.saya.email)}.</div></div><button class="btn" data-act="daftar">Nanti saja</button></div>
-    ${L.kelas.length ? `<div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th style="width:40px"></th><th>Kelas</th><th>Profil lama</th><th>Disimpan</th></tr></thead><tbody>${L.kelas.map(p => `<tr><td><input type="checkbox" data-pd="${p.id}" ${P.kelas.includes(p.id) ? 'checked' : ''} aria-label="Pilih ${esc(p.program && p.program.nama)}" style="width:auto"></td><td><b>${esc((p.program && p.program.nama) || 'Tanpa nama')}</b><div class="mut" style="font-size:12px">${esc(p.program && p.program.sumberDana)} ${esc(p.program && p.program.tahun)}</div></td><td>${esc(p.pemilik ? p.pemilik.nama : nmP(''))}</td><td>${p.diubah ? waktu(p.diubah) : '-'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${L.kelas.length ? `<div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th style="width:40px"></th><th>Kelas</th><th>Profil lama</th><th>Disimpan</th></tr></thead><tbody>${L.kelas.map(p => `<tr><td><input type="checkbox" data-pd="${p.id}" ${P.kelas.includes(p.id) ? 'checked' : ''} aria-label="Pilih ${esc(p.program && namaProg(p))}" style="width:auto"></td><td><b>${esc((p.program && namaProg(p)) || 'Tanpa nama')}</b><div class="mut" style="font-size:12px">${esc(p.program && p.program.sumberDana)} ${esc(p.program && p.program.tahun)}</div></td><td>${esc(p.pemilik ? p.pemilik.nama : nmP(''))}</td><td>${p.diubah ? waktu(p.diubah) : '-'}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px">${L.kop.length ? `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-pd="__kop" ${P.kop ? 'checked' : ''} style="width:auto"> Bank kop surat (${L.kop.length} kop). Kop dengan nama yang sudah ada di database dilewati.</label>` : ''}${L.sk.length ? `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-pd="__sk" ${P.sk ? 'checked' : ''} style="width:auto"> Bank SKKNI (${L.sk.length} SKKNI). SKKNI yang sudah ada di database dilewati.</label>` : ''}
       <div class="mut" style="font-size:12px">Kelas yang diunggah menjadi milik akun Anda. Pembagian ke profil lain di browser ini tidak ikut, jadi bagikan ulang lewat menu Berbagi kelas. Data lama di browser tidak dihapus.</div></div>
     <div class="row"><button class="btn p" data-act="awPindahKirim">Unggah yang dipilih</button><button class="btn" data-act="awPindahLewati">Jangan tampilkan lagi</button></div></div>`;
@@ -744,7 +747,7 @@ function vDaftar() {
   const milik = S.semua.filter(p => aksesSaya(p, S.saya) === 'pemilik'), bagi = S.semua.filter(p => { const a = aksesSaya(p, S.saya); return a && a !== 'pemilik'; });
   const kartu = L => L.map(p => { const s = status(p), h = hariPelatihan(p), ak = aksesSaya(p, S.saya), minta = (p.akses || []).filter(x => x.minta).length, mintaSaya = (p.akses || []).some(x => x.id === S.saya.id && x.minta);
     return `<article class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px">
-      <div class="row between"><h2>${esc(p.program.nama || 'Tanpa nama')}</h2><span class="bd ${s.fase[0]}">${s.fase[1]}</span></div>${ak === 'pemilik' && perluCadangan(p) ? '<div><span class="bd wa">Belum dicadangkan</span></div>' : ''}${CLOUD && Awan.antre.kelas[p.id] ? '<div><span class="bd wa">Belum terkirim ke server</span></div>' : ''}
+      <div class="row between"><h2>${esc(namaProg(p) || 'Tanpa nama')}</h2><span class="bd ${s.fase[0]}">${s.fase[1]}</span></div>${ak === 'pemilik' && perluCadangan(p) ? '<div><span class="bd wa">Belum dicadangkan</span></div>' : ''}${CLOUD && Awan.antre.kelas[p.id] ? '<div><span class="bd wa">Belum terkirim ke server</span></div>' : ''}
       ${ak !== 'pemilik' ? `<div class="mut">Milik ${esc(p.pemilik.nama)}. Akses Anda: <b>${mintaSaya ? 'Lihat dan salin, menunggu persetujuan ikut mengisi' : AKSES_L[ak]}</b></div>` : ''}${p.asal && p.asal.dari && ak === 'pemilik' ? `<div class="mut" style="font-size:12px">Disalin dari ${p.asal.jenis === 'template' ? 'template ' : ''}kelas milik ${esc(p.asal.dari)}</div>` : ''}${ak === 'pemilik' && (p.akses || []).length ? `<div class="mut" style="font-size:12px">Dibagikan ke ${p.akses.filter(x => !x.minta).map(x => esc(x.nama)).join(', ') || '-'}${minta ? ` <span class="bd wa">${minta} permintaan akses</span>` : ''}</div>` : ''}
       <div class="mut">${esc(p.program.sumberDana)}, ${esc(p.program.tahun)}${h.length ? `. ${tgl(h[0])} sampai ${tgl(h[h.length - 1])}` : ''}</div>
       <div class="bar"><i style="width:${s.persen}%"></i></div>
@@ -818,6 +821,7 @@ function formProgram(p) {
     <label class="f">Program kegiatan${pilihRef('kegiatan', 'programKegiatan', g.programKegiatan)}</label>
     <label class="f">Kejuruan${pilihRef('kejuruan', 'kejuruan', g.kejuruan)}</label>
     <label class="f">Program pelatihan${pilihRef('program', 'nama', g.nama, indukProgram(p), g.kejuruan ? 'Pilih program pelatihan' : 'Pilih kejuruan dulu, atau pilih dari semua')}</label>
+    <label class="f">Kelas/Rombel<input data-f="rombel" value="${esc(g.rombel || '')}" maxlength="20" placeholder="Opsional, contoh: A, B, 1, 2" title="Isi bila program yang sama dibuka lebih dari satu kelas dalam satu gelombang. Di laporan tertulis: ${esc(g.nama || 'Practical Office')} (Kelas A)"></label>
     <label class="f">Sumber dana${pilihRef('sumberDana', 'sumberDana', g.sumberDana)}</label>
     <label class="f">Tahun anggaran<input type="number" data-f="tahun" data-n value="${esc(g.tahun)}"></label>
     <label class="f">Metode pelatihan${pilihRef('metode', 'metode', g.metode)}</label>
@@ -839,7 +843,7 @@ function formProgram(p) {
 }
 function vBaru() {
   const opt = (m, j, d) => `<label class="card opt ${S.mode === m ? 'on' : ''}"><input type="radio" name="mode" value="${m}" ${S.mode === m ? 'checked' : ''} data-act="mode"><span><b>${j}</b><span class="mut" style="display:block">${d}</span></span></label>`;
-  const salin = S.mode === 'salin' ? `<label class="f">Salin dari kelas<select id="salinDari"><option value="">Pilih kelas</option>${S.semua.filter(p => aksesSaya(p, S.saya)).map(p => `<option value="${p.id}">${esc(p.program.nama || 'Tanpa nama')} (${esc(p.program.tahun)})</option>`).join('')}</select></label>` : '';
+  const salin = S.mode === 'salin' ? `<label class="f">Salin dari kelas<select id="salinDari"><option value="">Pilih kelas</option>${S.semua.filter(p => aksesSaya(p, S.saya)).map(p => `<option value="${p.id}">${esc(namaProg(p) || 'Tanpa nama')} (${esc(p.program.tahun)})</option>`).join('')}</select></label>` : '';
   const langkah = ['Program Pelatihan', 'Personil', 'Hari Libur', 'Peserta', 'Kurikulum dan Materi'].map((l, i) => `<div class="step ${i ? '' : 'on'}"><b>${i + 1}</b>${l}</div>`).join('');
   return `<div class="wrap" style="max-width:1040px"><div class="row between"><h1>Kelas baru</h1><button class="btn" data-act="daftar">Batal</button></div>
     <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${opt('kosong', 'Mulai dari kosong', 'Isi semua bagian dari awal.')}${opt('salin', 'Salin dari kelas lain', 'Untuk angkatan baru. Peserta, jurnal, dan nilai dikosongkan.')}${opt('file', 'Muat file .laporin', 'Lanjutkan dari file yang pernah disimpan.')}</div>${salin}
@@ -879,7 +883,7 @@ function vLaporan() {
     const hariIni = h.includes(iso(new Date())) ? iso(new Date()) : null;
     const aksi = lanjut ? [`Lengkapi ${lanjut[1]}`, lanjut[0]] : hariIni ? [`Isi jurnal ${tgl(hariIni, 1)}`, 'jurnal'] : ['Buka Jurnal Harian', 'jurnal'];
     const fase = (j, ok, d) => `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:6px"><div class="mut" style="font-weight:600">${j}</div><b>${ok}</b><div class="mut">${d}</div></div>`;
-    isi = `<div class="row between"><div><h1>${esc(g.nama || 'Tanpa nama')}</h1><div class="mut">${h.length ? tgl(h[0]) + ' sampai ' + tgl(h[h.length - 1]) + ', ' : ''}${p.peserta.length} peserta, ${totalJP(p)} JP</div></div>
+    isi = `<div class="row between"><div><h1>${esc(namaProg(p) || 'Tanpa nama')}</h1><div class="mut">${h.length ? tgl(h[0]) + ' sampai ' + tgl(h[h.length - 1]) + ', ' : ''}${p.peserta.length} peserta, ${totalJP(p)} JP</div></div>
       <div class="row"><button class="btn" data-act="angkatan">Simpan sebagai angkatan baru</button>${S.baca ? '' : '<button class="btn" data-act="unduhAktif">Unduh file .laporin</button>'}</div></div>
       ${infoHariIni(p, h)}<div class="card row between" style="padding:18px;background:var(--prs);border-color:transparent"><b style="font-size:16px">Langkah berikutnya: ${aksi[0]}</b><button class="btn p" data-act="nav" data-p="${aksi[1]}">Buka</button></div>
       <div class="card" style="padding:16px"><div class="row between"><b>Kelengkapan laporan</b><b>${s.persen}%</b></div><div class="bar" style="margin-top:8px"><i style="width:${s.persen}%"></i></div></div>
@@ -1237,7 +1241,7 @@ async function buatSuratPernah(p, daftar) {
     wP('Nomor : ' + (s.nomorSK || '……………………………………'), { al: 'center', sa: 360 }),
     wP('Yang bertanda tangan di bawah ini:', { sa: 120 }), bar('Nama', K.nama), bar('NIP/NIK', K.nip), bar('Jabatan', K.jabatan), wP('', { sa: 120 }),
     wP('menerangkan bahwa:', { sa: 120 }), bar('Nama', UP(s.nama)), bar('NIK', s.nik), bar('Tempat, tanggal lahir', s.ttl), bar('Alamat', s.alamat), wP('', { sa: 120 }),
-    wP(`pernah mengikuti pelatihan PBK untuk program ${p.program.nama || '……'} yang dilaksanakan pada tanggal ${h.length ? tgl(h[0]) : '……'} s.d ${h.length ? tgl(h[h.length - 1]) : '……'} selama ${totalJP(p)} jam pelatihan.`, { al: 'both', sa: 240, line: 360 }),
+    wP(`pernah mengikuti pelatihan PBK untuk program ${namaProg(p) || '……'} yang dilaksanakan pada tanggal ${h.length ? tgl(h[0]) : '……'} s.d ${h.length ? tgl(h[h.length - 1]) : '……'} selama ${totalJP(p)} jam pelatihan.`, { al: 'both', sa: 240, line: 360 }),
     wP('Demikian surat keterangan ini dibuat untuk dipergunakan sebagaimana mestinya.', { al: 'both', sa: 480, line: 360 }),
     wP(tempatTglTeks(p, h[h.length - 1]), { ind: [4536, 0] }), wP(K.jabatan || 'Kepala/Pimpinan Lembaga Pelatihan Vokasi', { ind: [4536, 0], sa: 1200 }),
     wP({ t: K.nama || '(………………………………)', b: true, u: !!K.nama }, { ind: [4536, 0] }), K.nip ? wP('NIP. ' + K.nip, { ind: [4536, 0] }) : ''].join('');
@@ -1251,14 +1255,14 @@ async function buatSuratPernah(p, daftar) {
   return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
 async function unduhSuratPernah(p, daftar) { if (!daftar.length) return; try { const blob = await buatSuratPernah(p, daftar), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'SK_Pernah_Mengikuti_' + (daftar.length === 1 ? UP(daftar[0].nama).replace(/[^\w]+/g, '_') : (p.program.nama || 'Pelatihan').replace(/[^\w-]+/g, '_')) + '.docx';
+  a.href = URL.createObjectURL(blob); a.download = 'SK_Pernah_Mengikuti_' + (daftar.length === 1 ? UP(daftar[0].nama).replace(/[^\w]+/g, '_') : (namaProg(p) || 'Pelatihan').replace(/[^\w-]+/g, '_')) + '.docx';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast(daftar.length + ' surat keterangan dibuat.'); } catch (e) { toast('Gagal membuat file Word: ' + (e.message || e)); } }
 function htmlSuratPernah(p, s) { const h = hariPelatihan(p), K = pj(p, 'kaupt'), tt = x => x ? esc(x) : '<span class="tt">…………………………………………</span>';
   const bar = (l, v) => `<tr><td style="width:44mm">${l}</td><td style="width:4mm">:</td><td>${v}</td></tr>`;
   return `<div class="pg pt surat">${kop(p)}<div class="sk-judul">SURAT KETERANGAN PERNAH MENGIKUTI PELATIHAN</div><div class="sk-nomor">Nomor : ${tt(s.nomorSK)}</div>
     <p>Yang bertanda tangan di bawah ini:</p><table class="sk-tb">${bar('Nama', tt(K.nama))}${bar('NIP/NIK', tt(K.nip))}${bar('Jabatan', tt(K.jabatan))}</table>
     <p>menerangkan bahwa:</p><table class="sk-tb">${bar('Nama', esc(UP(s.nama)))}${bar('NIK', tt(s.nik))}${bar('Tempat, tanggal lahir', tt(s.ttl))}${bar('Alamat', tt(s.alamat))}</table>
-    <p class="sk-isi">pernah mengikuti pelatihan PBK untuk program ${esc(p.program.nama || '……')} yang dilaksanakan pada tanggal ${h.length ? tgl(h[0]) : '……'} s.d ${h.length ? tgl(h[h.length - 1]) : '……'} selama ${totalJP(p)} jam pelatihan.</p>
+    <p class="sk-isi">pernah mengikuti pelatihan PBK untuk program ${esc(namaProg(p) || '……')} yang dilaksanakan pada tanggal ${h.length ? tgl(h[0]) : '……'} s.d ${h.length ? tgl(h[h.length - 1]) : '……'} selama ${totalJP(p)} jam pelatihan.</p>
     <p class="sk-isi">Demikian surat keterangan ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
     <div class="sk-ttd"><div style="white-space:pre">${esc(tempatTglTeks(p, h[h.length - 1]))}</div><div>${esc(K.jabatan || 'Kepala/Pimpinan Lembaga Pelatihan Vokasi')}</div><div style="height:24mm"></div><div><b${K.nama ? ' style="text-decoration:underline"' : ''}>${esc(K.nama || '(………………………………)')}</b></div>${K.nip ? `<div>NIP. ${esc(K.nip)}</div>` : ''}</div></div>`; }
 function vPrevSurat() { const X = S.skPrev, p = S.cur; if (!X || !p) return ''; const L = X.ids.map(id => p.peserta.find(s => s.id === id)).filter(Boolean); if (!L.length) return ''; const i = Math.min(X.i, L.length - 1), s = L[i];
@@ -1280,7 +1284,7 @@ function pgStatus(p) {
   const P = p.peserta, h = hariPelatihan(p), I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}, n = h.length;
   const rows = P.map((s, i) => { const a = statusAkhir(p, s), x = (p.hadir || {})[s.id] || {}; return `<tr><td class="c">${i + 1}</td><td>${esc(UP(s.nama))}</td><td class="c">${esc(s.jk || '')}</td><td class="c">${a.l}</td><td class="c">${a.tl}</td><td class="c">${a.pr.hadir}</td><td class="c">${String(a.pr.persen).replace('.', ',')}%</td><td class="c"><b>${a.kode === 'belum' ? '-' : a.label}</b></td><td class="dok">${a.kode === 'belum' ? '' : esc(a.dok)}</td><td>${esc(x.ket || '')}</td></tr>`; }).join('');
   const hit = k => P.filter(s => statusAkhir(p, s).kode === k).length;
-  return `<section class="pg ls stat">${kop(p)}<div class="jd">REKAPITULASI STATUS AKHIR PESERTA PELATIHAN</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', p.program.nama], ['Tanggal Pelaksanaan', h.length ? tgl(h[0]) + ' s/d ' + tgl(h[n - 1]) : '-']], [['Jumlah Unit', p.kurikulum.inti.length + ' Unit Kompetensi'], ['Jumlah Hari Pelatihan', n + ' Hari'], ['Jumlah JP', totalJP(p) + ' JP'], ['Jumlah Peserta', P.length + ' Orang']])}
+  return `<section class="pg ls stat">${kop(p)}<div class="jd">REKAPITULASI STATUS AKHIR PESERTA PELATIHAN</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)], ['Tanggal Pelaksanaan', h.length ? tgl(h[0]) + ' s/d ' + tgl(h[n - 1]) : '-']], [['Jumlah Unit', p.kurikulum.inti.length + ' Unit Kompetensi'], ['Jumlah Hari Pelatihan', n + ' Hari'], ['Jumlah JP', totalJP(p) + ' JP'], ['Jumlah Peserta', P.length + ' Orang']])}
     <table class="main"><thead><tr><th rowspan="2" style="width:8mm">NO</th><th rowspan="2">NAMA PESERTA</th><th rowspan="2" style="width:9mm">L/P</th><th colspan="2">UNIT KOMPETENSI</th><th colspan="2">PRESENSI</th><th rowspan="2" style="width:24mm">STATUS AKHIR</th><th rowspan="2" style="width:110mm">DOKUMEN YANG DITERIMA</th><th rowspan="2" style="width:30mm">KETERANGAN</th></tr><tr><th style="width:13mm">LULUS</th><th style="width:13mm">TIDAK LULUS</th><th style="width:14mm">HADIR (HARI)</th><th style="width:14mm">PERSEN</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="ket ketnilai"><div>Keterangan (Permenaker 6/2025 Pasal 33): lulus bila memenuhi ketercapaian aspek kritis/standar kelulusan seluruh unit kompetensi dan presensi &ge; ${BATAS_HADIR}%. Rekap: ${hit('lulus')} lulus, ${hit('selesai')} tidak lulus dengan presensi &ge; ${BATAS_HADIR}%, ${hit('pernah')} presensi &lt; ${BATAS_HADIR}%.</div></div>
     <div class="ttds">${ttd('Mengetahui,', pj(p, 'kasips').jabatan || 'Kasi Penyelenggara', pj(p, 'kasips'))}${ttd(tempatTgl(p, h[n - 1]), 'Instruktur', I)}</div></section>`;
@@ -1301,7 +1305,7 @@ function pgKurikulum(p) {
   const h = hariPelatihan(p), I = p.kurikulum.inti, Pn = p.kurikulum.penunjang, sum = (L, f) => L.reduce((a, u) => a + f(u), 0), T = u => teoriUnit(p, u), Pr = u => praktikUnit(p, u), J = u => +u.jp || 0;
   const baris = (L, n, kode) => L.map((u, i) => `<tr><td></td><td class="c" style="width:9mm">${n}.${i + 1}</td><td>${esc(kode ? u.judul || u.kode : u.nama)}</td><td class="c">${kode ? esc(u.kode || '') : ''}</td><td class="c">${T(u)}</td><td class="c">${Pr(u)}</td><td class="c">${J(u)}</td></tr>`).join('');
   const jml = (lbl, L, b) => `<tr><td colspan="4" style="text-align:right"><b>${lbl}</b></td><td class="c"><b>${sum(L, T)}</b></td><td class="c"><b>${sum(L, Pr)}</b></td><td class="c"><b>${sum(L, J)}</b></td></tr>`;
-  return `<section class="pg pt kur">${kop(p)}<div class="jd">KURIKULUM PELATIHAN BERBASIS KOMPETENSI</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', p.program.nama], ['Tahun', String(p.program.tahun || '')]], [])}
+  return `<section class="pg pt kur">${kop(p)}<div class="jd">KURIKULUM PELATIHAN BERBASIS KOMPETENSI</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)], ['Tahun', String(p.program.tahun || '')]], [])}
     <table class="main"><thead><tr><th rowspan="2" style="width:9mm">NO</th><th rowspan="2" colspan="2">MATERI LATIHAN</th><th rowspan="2" style="width:32mm">KODE UNIT</th><th colspan="3">PERKIRAAN WAKTU PELATIHAN (JP)</th></tr><tr><th style="width:16mm">TEORI</th><th style="width:16mm">PRAKTIK</th><th style="width:16mm">JUMLAH</th></tr></thead>
     <tbody><tr><td class="c"><b>I</b></td><td colspan="6"><b>KELOMPOK UNIT KOMPETENSI</b></td></tr>${baris(I, 1, true) || '<tr><td></td><td colspan="6" class="c">-</td></tr>'}${jml('Jumlah I', I)}
     <tr><td class="c"><b>II</b></td><td colspan="6"><b>KELOMPOK PILIHAN/PENUNJANG</b></td></tr>${baris(Pn, 2, false) || '<tr><td></td><td colspan="6" class="c">-</td></tr>'}${jml('Jumlah II', Pn)}${jml('Jumlah I s/d II', [...I, ...Pn])}
@@ -1437,7 +1441,7 @@ function pgDJMI(p, ym) {
     return `<tr><td class="c">${i + 1}</td><td>${esc(r.ins)}</td><td>${esc(r.lab)}</td>${per.map((v, k) => `<td class="c${hset.has(days[k]) ? '' : ' off'}">${v || ''}</td>`).join('')}<td class="c">${ini}</td><td class="c">${lalu}</td><td class="c">${tot}</td><td class="c">${tot - lalu - ini}</td></tr>`; }).join('');
   const jum = days.map(t => sm(E.filter(e => e.tanggal === t))), tIni = jum.reduce((a, b) => a + b, 0), tLalu = sm(E.filter(e => e.tanggal < awal)), tTot = totalJP(p), jTuntas = sm(E.filter(e => !kunci.has(keyE(e)) && e.tanggal < awal));
   const baris = (jTuntas ? `<tr><td></td><td colspan="2"><b>Jumlah JP selesai bulan sebelumnya</b></td>${days.map(t => `<td class="${hset.has(t) ? '' : 'off'}"></td>`).join('')}<td class="c">0</td><td class="c">${jTuntas}</td><td class="c">${jTuntas}</td><td class="c">0</td></tr>` : '') + rows;
-  return `<section class="pg ls">${kop(p)}<div class="jd">DAFTAR JAM MENGAJAR INSTRUKTUR</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', p.program.nama], ['Jumlah JP', totalJP(p) + ' JP']], [['Metode Pelatihan', p.program.metode], ['Jumlah Peserta', (p.peserta.length || p.program.jumlahPeserta) + ' Orang'], ['Lokasi Pelatihan', p.program.lokasi], ['Bulan', namaBulan(ym) + ' ' + y]])}
+  return `<section class="pg ls">${kop(p)}<div class="jd">DAFTAR JAM MENGAJAR INSTRUKTUR</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)], ['Jumlah JP', totalJP(p) + ' JP']], [['Metode Pelatihan', p.program.metode], ['Jumlah Peserta', (p.peserta.length || p.program.jumlahPeserta) + ' Orang'], ['Lokasi Pelatihan', p.program.lokasi], ['Bulan', namaBulan(ym) + ' ' + y]])}
     <table class="main"><thead><tr><th rowspan="2" style="width:6mm">NO.</th><th rowspan="2" style="width:34mm">NAMA INSTRUKTUR</th><th rowspan="2" style="width:30mm">MATA LATIHAN (KODE UNIT)</th><th colspan="${nd}">PELAKSANAAN JAM PELATIHAN</th><th colspan="4">JUMLAH JAM</th></tr>
     <tr>${days.map(t => { const d = new Date(t + 'T00:00'); return `<th class="${hset.has(t) ? '' : 'off'}" style="padding:1px">${d.getDate()}<br>${HR2[d.getDay()]}</th>`; }).join('')}<th>BLN INI</th><th>BLN LALU</th><th>TOT. JP</th><th>SISA</th></tr></thead>
     <tbody>${baris || `<tr><td colspan="${nd + 7}" class="c">Belum ada entri jurnal.</td></tr>`}<tr><th colspan="3">JUMLAH JAM</th>${jum.map((v, k) => `<th class="${hset.has(days[k]) ? '' : 'off'}">${v || ''}</th>`).join('')}<th>${tIni}</th><th>${tLalu}</th><th>${tTot}</th><th>${tTot - tLalu - tIni}</th></tr></tbody></table>${ttdStd(p, akhirBulan(p, ym))}</section>`;
@@ -1447,7 +1451,7 @@ function pgRekap(p, ym) {
   const rows = I.map((nm, i) => { const mine = E.filter(e => (e.ins || '-') === nm), per = days.map(t => sm(mine.filter(e => e.tanggal === t)));
     return `<tr><td class="c">${i + 1}</td><td>${esc(nm)}</td>${per.map((v, k) => `<td class="c${hset.has(days[k]) ? '' : ' off'}">${v || ''}</td>`).join('')}<td class="c">${per.reduce((a, b) => a + b, 0)}</td><td class="c">${sm(mine.filter(e => e.tanggal <= akhir))}</td></tr>`; }).join('');
   const jum = days.map(t => sm(E.filter(e => e.tanggal === t)));
-  return `<section class="pg ls">${kop(p)}<div class="jd">REKAPITULASI DAFTAR JAM MENGAJAR INSTRUKTUR</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', p.program.nama], ['Jumlah JP', totalJP(p) + ' JP']], [['Metode Pelatihan', p.program.metode], ['Jumlah Peserta', (p.peserta.length || p.program.jumlahPeserta) + ' Orang'], ['Lokasi Pelatihan', p.program.lokasi], ['Bulan', namaBulan(ym) + ' ' + y]])}
+  return `<section class="pg ls">${kop(p)}<div class="jd">REKAPITULASI DAFTAR JAM MENGAJAR INSTRUKTUR</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)], ['Jumlah JP', totalJP(p) + ' JP']], [['Metode Pelatihan', p.program.metode], ['Jumlah Peserta', (p.peserta.length || p.program.jumlahPeserta) + ' Orang'], ['Lokasi Pelatihan', p.program.lokasi], ['Bulan', namaBulan(ym) + ' ' + y]])}
     <table class="main"><thead><tr><th rowspan="2" style="width:6mm">NO.</th><th rowspan="2" style="width:44mm">NAMA INSTRUKTUR</th><th colspan="${nd}">PELAKSANAAN JAM PELATIHAN</th><th rowspan="2" style="width:14mm">TOTAL JP BLN INI</th><th rowspan="2" style="width:12mm">TOTAL JP</th></tr>
     <tr>${days.map(t => { const d = new Date(t + 'T00:00'); return `<th class="${hset.has(t) ? '' : 'off'}" style="padding:1px">${d.getDate()}<br>${HR2[d.getDay()]}</th>`; }).join('')}</tr></thead>
     <tbody>${rows || `<tr><td colspan="${nd + 4}" class="c">Belum ada entri jurnal.</td></tr>`}<tr><th colspan="2">JUMLAH JAM</th>${jum.map((v, k) => `<th class="${hset.has(days[k]) ? '' : 'off'}">${v || ''}</th>`).join('')}<th>${jum.reduce((a, b) => a + b, 0)}</th><th>${sm(E.filter(e => e.tanggal <= akhir))}</th></tr></tbody></table>${ttdStd(p, akhirBulan(p, ym))}</section>`;
@@ -1460,7 +1464,7 @@ function pgHadir(p, w, no) {
     if (!xs.length) return `<tr><td>${hd}</td><td colspan="6" class="c">Belum ada entri jurnal.</td></tr>`;
     return xs.map((x, k) => `<tr>${k ? '' : `<td rowspan="${xs.length}">${hd}</td>`}<td>${esc(labelHadir(p, x.e))}</td><td>${esc(teksMateri(p, x.e))}</td><td>${esc(x.e.ins || '-')}</td><td class="c">${x.a} s/d ${x.b}</td><td class="c">${x.e.jp}</td>${k && xs[k - 1].e.ins === x.e.ins ? '' : `<td style="min-width:24mm" rowspan="${(() => { let n = 1; while (k + n < xs.length && xs[k + n].e.ins === x.e.ins) n++; return n; })()}"></td>`}</tr>`).join(''); }).join('');
   const b = bulanWeek(w.days), y = w.days[0].slice(0, 4);
-  return `<section class="pg ls">${kop(p)}<div class="jd">DAFTAR HADIR INSTRUKTUR</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', p.program.nama]], [['Tanggal', rentangTgl(w.days)], ['Minggu Ke-', String(no)], ['Bulan', b], ['Tahun', y]])}
+  return `<section class="pg ls">${kop(p)}<div class="jd">DAFTAR HADIR INSTRUKTUR</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)]], [['Tanggal', rentangTgl(w.days)], ['Minggu Ke-', String(no)], ['Bulan', b], ['Tahun', y]])}
     <table class="main"><thead><tr><th style="width:30mm">HARI / TANGGAL</th><th style="width:46mm">MATA LATIHAN (KODE UNIT)</th><th>MATERI YANG DIBERIKAN</th><th style="width:38mm">NAMA PENGAJAR</th><th style="width:20mm">JAM KE S/D JAM KE</th><th style="width:13mm">JUMLAH JP</th><th style="width:28mm">TANDA TANGAN</th></tr></thead><tbody>${rows}</tbody></table>${ttdStd(p, w.days[w.days.length - 1])}</section>`;
 }
 const menitMulai = p => { const m = String((p && p.program.jamMulai) || '07:30').match(/^(\d{1,2})[:.](\d{2})/); return m ? +m[1] * 60 + +m[2] : 450; };
@@ -1486,7 +1490,7 @@ function pgJadwal(p, w, no) {
     if (brk(n)) { const [, e] = jamJP(n, p), nx = jamJP(n + 1, p)[0]; body += `<tr class="brk"><td></td><td class="c">${hhmm(e)} - ${hhmm(nx)}</td>${kol.filter(t => h.has(t)).map(() => `<td colspan="2" class="c">${n === 5 ? 'ISTIRAHAT' : 'REHAT'}</td>`).join('')}</tr>`; }
   }
   const jpIns = {}; S2.forEach(x => { if (x.e.ins) jpIns[x.e.ins] = (jpIns[x.e.ins] || 0) + (+x.e.jp || 0); }); const leg = [...ins].filter(Boolean).map(nm => ({ ...insData(p, nm), jp: jpIns[nm] || 0 })), b = bulanWeek(w.days), totJP = leg.reduce((a, i) => a + i.jp, 0);
-  return `<section class="pg ls">${kop(p)}<div class="jd">JADWAL PELATIHAN</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', p.program.nama], ['Metode Pelatihan', p.program.metode], ['Jumlah JP', totalJP(p) + ' JP'], ['Jumlah Peserta', (p.peserta.length || p.program.jumlahPeserta) + ' Orang']], [['Minggu Ke-', String(no)], ['Tanggal Pelaksanaan', rentangTgl(w.days)], ['Bulan', b], ['Tahun', w.days[0].slice(0, 4)]])}
+  return `<section class="pg ls">${kop(p)}<div class="jd">JADWAL PELATIHAN</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)], ['Metode Pelatihan', p.program.metode], ['Jumlah JP', totalJP(p) + ' JP'], ['Jumlah Peserta', (p.peserta.length || p.program.jumlahPeserta) + ' Orang']], [['Minggu Ke-', String(no)], ['Tanggal Pelaksanaan', rentangTgl(w.days)], ['Bulan', b], ['Tahun', w.days[0].slice(0, 4)]])}
     <table class="main tetap jdw"><colgroup><col style="width:9mm"><col style="width:22mm">${kol.map(() => `<col style="width:${((285 - 31) / nH - 8).toFixed(2)}mm"><col style="width:8mm">`).join('')}</colgroup><thead><tr><th rowspan="2">NO / JP</th><th rowspan="2">WAKTU</th>${kol.map(t => { const d = new Date(t + 'T00:00'); return `<th colspan="2" class="${h.has(t) ? '' : 'gelap'}">${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)} ${d.getFullYear()}</th>`; }).join('')}</tr>
     <tr>${kol.map(t => h.has(t) ? '<th>MATA LATIHAN (KODE UNIT)</th><th style="width:8mm">I/P</th>' : '<th colspan="2" class="gelap"></th>').join('')}</tr></thead><tbody>${body}</tbody></table>
     <div style="display:flex;gap:12mm;align-items:flex-start;margin-top:8px"><table class="main" style="width:86mm"><thead><tr><th style="width:10mm">I/P</th><th>NAMA INSTRUKTUR</th><th style="width:14mm">JP</th></tr></thead><tbody>${leg.map(i => `<tr><td class="c">${esc(i.inisial || '')}</td><td>${esc(i.nama)}</td><td class="c">${i.jp}</td></tr>`).join('') || '<tr><td colspan="3" class="c">-</td></tr>'}<tr><td colspan="2" class="c"><b>TOTAL</b></td><td class="c"><b>${totJP}</b></td></tr></tbody></table><div style="flex:1">${ttdStd(p, w.days[w.days.length - 1])}</div></div></section>`;
@@ -1509,7 +1513,7 @@ function pgNilai(p) {
     for (let r = 0; r < Ps.length; r += nb) {
       const S2 = Ps.slice(r, r + nb);
       const rows = S2.map((s, i) => s ? `<tr><td class="c">${r + i + 1}</td><td class="nm">${esc(UP(s.nama))}</td>${G.map(u => { const v = nilaiSel(p, s, u); return `<td class="c">${esc(v === '' ? '' : typeof v === 'number' ? fmtN(v) : v)}</td>`; }).join('')}</tr>` : `<tr><td>&nbsp;</td><td></td>${G.map(() => '<td></td>').join('')}</tr>`).join('');
-      out.push({ G, gi, r, html: (tot, no) => `<section class="pg ls nilai">${kop(p)}<div class="jd">REKAP PENILAIAN PELATIHAN BERBASIS KOMPETENSI</div><table class="info"><tr><td style="width:40mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td><td rowspan="4" style="text-align:right;vertical-align:bottom;font-weight:400">${tot > 1 ? `Halaman ${no} dari ${tot}${nGrup > 1 ? `<br>Unit ${U.indexOf(G[0]) + 1} sampai ${U.indexOf(G[G.length - 1]) + 1} dari ${U.length}` : ''}` : ''}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(p.program.nama)}</td></tr><tr><td>Tanggal Pelaksanaan</td><td>: ${h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'}</td></tr></table>
+      out.push({ G, gi, r, html: (tot, no) => `<section class="pg ls nilai">${kop(p)}<div class="jd">REKAP PENILAIAN PELATIHAN BERBASIS KOMPETENSI</div><table class="info"><tr><td style="width:40mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td><td rowspan="4" style="text-align:right;vertical-align:bottom;font-weight:400">${tot > 1 ? `Halaman ${no} dari ${tot}${nGrup > 1 ? `<br>Unit ${U.indexOf(G[0]) + 1} sampai ${U.indexOf(G[G.length - 1]) + 1} dari ${U.length}` : ''}` : ''}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td></tr><tr><td>Tanggal Pelaksanaan</td><td>: ${h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'}</td></tr></table>
     <table class="main tetap"><colgroup><col style="width:${NL.no}mm"><col style="width:${NL.nama}mm">${G.map(() => `<col style="width:${kw.toFixed(2)}mm">`).join('')}</colgroup><thead><tr><th rowspan="2">NO</th><th rowspan="2">NAMA PESERTA PELATIHAN</th><th colspan="${Math.max(1, G.length)}">UNIT KOMPETENSI</th></tr><tr>${G.map(u => `<th class="ku" style="height:${H.toFixed(1)}mm;font-size:${fs}pt">${datar ? `<span>${kodeWrap(label(u))}</span>` : `<span class="vt2" style="max-height:${(H - 2).toFixed(1)}mm">${kodeWrap(label(u))}</span>`}</th>`).join('') || '<th></th>'}</tr></thead><tbody>${metodeNilai(p) === 'angka' ? `<tr class="pgrow"><td colspan="2" class="c"><b>PASSING GRADE</b></td>${G.map(u => `<td class="c"><b>${esc(fmtN(pgUnit(p, u)))}</b></td>`).join('')}</tr>` : ''}${rows}</tbody></table>
     <div class="ket ketnilai"><div>Keterangan:</div><div>*) Diisi angka atau L/TL (Lulus/Tidak Lulus);</div><div>*) Untuk pengisian angka <i>passing grade</i> atau standar kelulusan per unit kompetensi; dan</div><div>*) Untuk pengisian L/TL standar kelulusan berdasarkan capaian aspek kritis kompetensi per unit kompetensi.</div></div><div class="ttds">${ttd('Mengetahui/Menyetujui:', pj(p, 'kaupt').jabatan || 'Kepala Balai', pj(p, 'kaupt'))}${ttd(tempatTgl(p, h[h.length - 1]), 'Instruktur', I)}</div></section>` });
     }
@@ -1785,7 +1789,7 @@ function pgBahan(p, w, no) {
   for (let i = 0; i < n; i++) { const s = P[i], r = R[i], bh = r && bahanDari(p, r.bid);
     rows += `<tr><td class="c">${!P.length || i < P.length ? i + 1 : ''}</td>${i ? '' : `<td rowspan="${n}" data-belah class="c" style="vertical-align:middle">${tg(a)}<br>s/d<br>${tg(b)}</td>`}<td>${s ? esc(UP(s.nama)) : ''}</td><td class="c">${U[i] ? esc(U[i]) : ''}</td><td>${bh ? esc(bh.nama) : ''}</td><td class="c">${bh ? fmtN(bh.jumlah) + ' ' + esc(bh.satuan) : ''}</td><td class="c">${r ? fmtN(r.teori) : ''}</td><td class="c">${r ? fmtN(r.praktek) : ''}</td><td class="c">${r ? fmtN((+r.teori || 0) + (+r.praktek || 0)) : ''}</td>${i ? '' : `<td rowspan="${n}" data-belah class="c" style="vertical-align:middle">Ketua Kelas,<br><br><br><br><b>${ketua ? esc(UP(ketua.nama)) : '..........................'}</b></td>`}</tr>`; }
   return `<section class="pg pt bahan">${kop(p)}<div class="jd">DAFTAR PENGGUNAAN BAHAN PELATIHAN</div>
-    <div class="duaInfo"><table class="info"><tr><td style="width:34mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(p.program.nama)}</td></tr></table>
+    <div class="duaInfo"><table class="info"><tr><td style="width:34mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td></tr></table>
     <table class="info"><tr><td style="width:30mm">Minggu Ke</td><td>: ${no}</td></tr><tr><td>Tanggal</td><td>: ${dd(a)}-${dd(b)}</td></tr><tr><td>Bulan</td><td>: ${bl.pendek}</td></tr><tr><td>Tahun Anggaran</td><td>: ${esc(p.program.tahun || a.getFullYear())}</td></tr></table></div>
     <table class="main"><thead><tr><th rowspan="2" style="width:7mm">NO.</th><th rowspan="2" style="width:20mm">HARI/ TANGGAL</th><th rowspan="2">NAMA PESERTA</th><th rowspan="2" style="width:24mm">UNIT KOMPETENSI</th><th rowspan="2" style="width:30mm">PEMAKAIAN BAHAN</th><th rowspan="2" style="width:15mm">SATUAN (PB)</th><th colspan="3">JUMLAH BAHAN LATIHAN</th><th rowspan="2" style="width:23mm">TANDA TANGAN</th></tr><tr><th style="width:10mm">TEORI</th><th style="width:11mm">PRAKTEK</th><th style="width:10mm">TOTAL</th></tr>
     <tr class="nomor">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${ttdStd(p, w.days[w.days.length - 1])}</section>`;
@@ -1795,7 +1799,7 @@ function pgSisaBahan(p) {
   const perM = (b, w) => (p.bahan.pakai[w.k] || []).filter(r => r.bid === b.id).reduce((a, r) => a + (+r.teori || 0) + (+r.praktek || 0), 0);
   const rows = D.map((b, i) => { const t = pakaiBahan(p, b.id), s = (+b.jumlah || 0) - t; return `<tr><td class="c">${i + 1}</td><td>${esc(b.nama)}</td><td>${esc(b.spek)}</td><td class="c">${esc(b.satuan)}</td><td class="c">${fmtN(b.jumlah)}</td>${W.map(w => { const v = perM(b, w); return `<td class="c">${v ? fmtN(v) : ''}</td>`; }).join('')}<td class="c">${fmtN(t)}</td><td class="c"><b>${fmtN(s)}</b></td><td>${esc(ketRekap(p, b))}</td></tr>`; }).join('');
   const I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {};
-  return `<section class="pg ls">${kop(p)}<div class="jd">REKAPITULASI PEMAKAIAN DAN SISA BAHAN PELATIHAN</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', p.program.nama]], [['Tanggal Pelaksanaan', h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'], ['Tahun Anggaran', String(p.program.tahun || '')]])}
+  return `<section class="pg ls">${kop(p)}<div class="jd">REKAPITULASI PEMAKAIAN DAN SISA BAHAN PELATIHAN</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)]], [['Tanggal Pelaksanaan', h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'], ['Tahun Anggaran', String(p.program.tahun || '')]])}
     <table class="main"><thead><tr><th rowspan="2" style="width:7mm">NO.</th><th rowspan="2" style="width:48mm">NAMA BARANG</th><th rowspan="2">SPESIFIKASI/MERK/TYPE/UKURAN</th><th rowspan="2" style="width:14mm">SATUAN</th><th rowspan="2" style="width:14mm">JUMLAH DITERIMA</th><th colspan="${Math.max(1, W.length)}">PEMAKAIAN MINGGU KE</th><th rowspan="2" style="width:15mm">TOTAL TERPAKAI</th><th rowspan="2" style="width:13mm">SISA</th><th rowspan="2" style="width:28mm">KET.</th></tr><tr>${W.map((w, i) => `<th style="width:8mm">${i + 1}</th>`).join('') || '<th></th>'}</tr></thead>
     <tbody>${rows || `<tr><td colspan="${W.length + 8}" class="c">Belum ada bahan.</td></tr>`}</tbody></table>
     <div class="ttds tiga">${ttd('Mengetahui,', pj(p, 'kasips').jabatan || 'Kasi Penyelenggara', pj(p, 'kasips'))}${ttd('', pj(p, 'barang').jabatan || 'Petugas Gudang/Pengurus Barang BMD', pj(p, 'barang'))}${ttd(tempatTgl(p, h[h.length - 1]), 'Instruktur', I)}</div></section>`;
@@ -1893,7 +1897,7 @@ function cekCetak(p) {
   const s = status(p), h = hariPelatihan(p), tanpaIns = entriTerurut(p).filter(e => !e.ins).length, used = [...new Set(entriTerurut(p).map(e => e.ins).filter(Boolean))].map(n => insData(p, n)).filter(i => !i.inisial);
   const HAL = { 'Program Pelatihan': 'program', 'Kurikulum dan Materi': 'kurikulum', 'Jurnal Harian': 'jurnal', 'Instruktur pada jurnal': 'jurnal', 'Inisial instruktur (jadwal)': 'personil', 'Penilaian': 'penilaian', 'Penanda tangan': 'personil', 'Kepala Balai': 'personil', 'NIP penanda tangan': 'personil', 'Kop surat': 'program', 'Status akhir peserta': 'status', 'Bahan pelatihan': 'bahan', 'Kepala Balai (surat keterangan)': 'personil' };
   const c = (ok, j, d, warn) => ({ c: ok ? 'ok' : warn ? 'wa' : 'er', t: ok ? 'Siap' : warn ? 'Cek' : 'Kurang', j, d, pg: HAL[j] });
-  return [c(s.program, 'Program Pelatihan', s.program ? `${p.program.nama}, ${totalJP(p)} JP.` : 'Lengkapi nama, tanggal mulai, dan JP.'),
+  return [c(s.program, 'Program Pelatihan', s.program ? `${namaProg(p)}, ${totalJP(p)} JP.` : 'Lengkapi nama, tanggal mulai, dan JP.'),
     c(s.kurikulum, 'Kurikulum dan Materi', s.kurikulum ? 'JP unit inti dan penunjang sesuai alokasi.' : RINGKAS.kurikulum(p)),
     c(s.jurnal.total && s.jurnal.lengkap === s.jurnal.total, 'Jurnal Harian', `${s.jurnal.lengkap} dari ${s.jurnal.total} hari lengkap.`),
     c(!tanpaIns, 'Instruktur pada jurnal', tanpaIns ? `${tanpaIns} entri belum memiliki instruktur.` : 'Semua entri memiliki instruktur.'),
@@ -1923,7 +1927,7 @@ function vHasil(p) {
       <div><b>Pratinjau: ${sel.judul}</b> <span class="mut">(${pages.length} halaman)</span></div><div class="rpwrap"><div class="rpzoom">${pages.map(x => x.html).join('') || '<div style="color:#fff">Belum ada halaman. Isi tanggal mulai dan jurnal terlebih dahulu.</div>'}</div></div></section></div>`;
 }
 function namaBerkas(p, ids) { const L = LAPORAN.filter(l => ids.includes(l.id)), h = hariPelatihan(p), bl = h.length ? BULAN[+h[0].slice(5, 7) - 1].slice(0, 3) + h[0].slice(0, 4) : '';
-  const j = L.length === 1 ? L[0].judul.replace(/^\w/, c => c.toUpperCase()) : 'Laporan pelatihan'; return [j, p.program.nama, p.program.programKegiatan, bl].filter(Boolean).join('_').replace(/[^\w-]+/g, '_').replace(/_+/g, '_').slice(0, 120); }
+  const j = L.length === 1 ? L[0].judul.replace(/^\w/, c => c.toUpperCase()) : 'Laporan pelatihan'; return [j, namaProg(p), p.program.programKegiatan, bl].filter(Boolean).join('_').replace(/[^\w-]+/g, '_').replace(/_+/g, '_').slice(0, 120); }
 function cetakLaporan(p, ids) {
   const html = LAPORAN.filter(l => ids.includes(l.id)).flatMap(l => l.pages(p)).map(x => x.html).join('');
   if (!html) { toast('Belum ada halaman untuk dicetak.'); return; }
@@ -2042,7 +2046,7 @@ async function excelLaporan(p, id) {
     let nm = pg.nama.slice(0, 31), k = 2; while (pakai.has(nm)) nm = (pg.nama.slice(0, 28) + ' ' + k++); pakai.add(nm);
     XLSX.utils.book_append_sheet(wb, ws, nm);
   });
-  XLSX.writeFile(wb, `${l.judul.replace(/\s+/g, '_')}_${(p.program.nama || 'Laporan').replace(/[^\w-]+/g, '_')}.xlsx`);
+  XLSX.writeFile(wb, `${l.judul.replace(/\s+/g, '_')}_${(namaProg(p) || 'Laporan').replace(/[^\w-]+/g, '_')}.xlsx`);
 }
 function segarkan() { $('#side').innerHTML = '<button class="nav" data-act="daftar">Kembali ke daftar kelas</button>' + vSide(); const r = $('#ringkas'); if (r && RINGKAS[S.page]) r.textContent = RINGKAS[S.page](S.cur); }
 function bacaTempel(t) {
@@ -2329,7 +2333,7 @@ $('#fileIn').addEventListener('change', async e => {
   try {
     const p = normal(bacaFile(await f.text())), bk = p._berkas || { jenis: 'lengkap', dari: '' }; delete p._berkas;
     p.id = idBaru(); p.diubah = new Date().toISOString(); delete p._v;
-    jadikanMilik(p, S.saya, { dari: bk.dari, program: p.program.nama, jenis: bk.jenis, tanggal: p.diubah, berkas: f.name });
+    jadikanMilik(p, S.saya, { dari: bk.dari, program: namaProg(p), jenis: bk.jenis, tanggal: p.diubah, berkas: f.name });
     if (modeImpor === 'wizard') { S.draft = p; S.mode = 'file'; toast('File dimuat. Periksa isian, lalu simpan.'); render(); return; }
     await Store.save(p); S.cur = p; S.view = 'laporan'; S.page = 'beranda'; toast('File dibuka sebagai kelas baru milik Anda.'); render();
   } catch (err) { toast('Gagal membuka file: ' + err.message); }
@@ -2575,13 +2579,13 @@ document.addEventListener('click', async e => {
   else if (a === 'impMasuk') { const n = masukkanImpor(); if (n) { simpanNanti(); S.impor = null; await render(); toast(n + ' unit dimasukkan ke kurikulum.'); } else toast('Centang minimal satu unit.'); }
   else if (a === 'ketua') { S.cur.peserta.forEach((x, i) => x.ketua = i === +b.dataset.i); simpanNanti(); segarkan(); }
   else if (a === 'tempel') { const baru = bacaTempel($('#tempel').value); if (!baru.length) { toast('Tidak ada nama yang terbaca. Pastikan satu peserta per baris.'); return; } S.cur.peserta.push(...baru); if (!S.cur.peserta.some(x => x.ketua)) S.cur.peserta[0].ketua = true; simpanNanti(); await render(); toast(baru.length + ' peserta ditambahkan.'); }
-  else if (a === 'dup') { const p = angkatanBaru(cari()); await Store.save(p); toast('Salinan dibuat: ' + p.program.nama); render(); }
+  else if (a === 'dup') { const p = angkatanBaru(cari()); await Store.save(p); toast('Salinan dibuat: ' + namaProg(p)); render(); }
   else if (a === 'unduh') unduh(cari());
   else if (a === 'unduhAktif') unduh(S.cur);
   else if (a === 'angkatan') { const p = angkatanBaru(S.cur); await Store.save(p); S.cur = p; S.page = 'program'; toast('Angkatan baru dibuat. Isi tanggal mulainya.'); render(); }
   else if (a === 'hapus') {
     const p = cari();
-    if (await tanya(`Hapus laporan "${p.program.nama || 'Tanpa nama'}"? Laporan yang dihapus tidak bisa dikembalikan, kecuali Anda punya file .laporin-nya.`, 'Hapus laporan')) { await Store.remove(id); toast('Laporan dihapus.'); render(); }
+    if (await tanya(`Hapus laporan "${namaProg(p) || 'Tanpa nama'}"? Laporan yang dihapus tidak bisa dikembalikan, kecuali Anda punya file .laporin-nya.`, 'Hapus laporan')) { await Store.remove(id); toast('Laporan dihapus.'); render(); }
   }
 });
 Gudang.muat().then(() => { if (CLOUD && Awan.sesi && !Awan.aktif()) { render(); Awan.periksa(); } else { render(); if (Awan.aktif()) Awan.tarik(); } });
