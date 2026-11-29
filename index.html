@@ -131,7 +131,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.3', VERSI_TGL = '29 November 2026';
+const VERSI = '2.4', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -473,9 +473,8 @@ function profilBaru() {
     personil: { instruktur: [], pejabat: {} }, libur: [], peserta: [], kurikulum: { inti: [], penunjang: [] }, jurnal: [], nilai: {} };
 }
 const totalJP = p => (+p.program.jpInti || 0) + (+p.program.jpPenunjang || 0);
-/* Nama program untuk tampilan dan laporan: "Practical Office (Kelas A)". Isian Kelas/Rombel boleh "A", "1", atau "Kelas A". */
-function rombelTeks(g) { const r = String((g && g.rombel) || '').trim().replace(/^\(|\)$/g, '').trim(); return r ? (/^(kelas|rombel)\b/i.test(r) ? r.replace(/^\w/, c => c.toUpperCase()) : 'Kelas ' + r) : ''; }
-function namaProg(p) { const g = (p && p.program) || {}, r = rombelTeks(g); return (g.nama || '') + (g.nama && r ? ` (${r})` : ''); }
+/* Nama program untuk tampilan dan laporan: nama program + spasi + Kelas/Rombel, contoh "Practical Office A". */
+function namaProg(p) { const g = (p && p.program) || {}, r = String(g.rombel || '').trim(); return (g.nama || '') + (g.nama && r ? ' ' + r : ''); }
 function hariPelatihan(p) {
   const g = p.program, n = Math.ceil(totalJP(p) / (+g.jpHari || 10));
   if (!g.tglMulai || !n) return [];
@@ -821,7 +820,7 @@ function formProgram(p) {
     <label class="f">Program kegiatan${pilihRef('kegiatan', 'programKegiatan', g.programKegiatan)}</label>
     <label class="f">Kejuruan${pilihRef('kejuruan', 'kejuruan', g.kejuruan)}</label>
     <label class="f">Program pelatihan${pilihRef('program', 'nama', g.nama, indukProgram(p), g.kejuruan ? 'Pilih program pelatihan' : 'Pilih kejuruan dulu, atau pilih dari semua')}</label>
-    <label class="f">Kelas/Rombel<input data-f="rombel" value="${esc(g.rombel || '')}" maxlength="20" placeholder="Opsional, contoh: A, B, 1, 2" title="Isi bila program yang sama dibuka lebih dari satu kelas dalam satu gelombang. Di laporan tertulis: ${esc(g.nama || 'Practical Office')} (Kelas A)"></label>
+    <label class="f">Kelas/Rombel<input data-f="rombel" value="${esc(g.rombel || '')}" maxlength="20" placeholder="Opsional, contoh: A, B, 1, 2" title="Isi bila program yang sama dibuka lebih dari satu kelas dalam satu gelombang. Di laporan tertulis: ${esc(g.nama || 'Practical Office')} A"></label>
     <label class="f">Sumber dana${pilihRef('sumberDana', 'sumberDana', g.sumberDana)}</label>
     <label class="f">Tahun anggaran<input type="number" data-f="tahun" data-n value="${esc(g.tahun)}"></label>
     <label class="f">Metode pelatihan${pilihRef('metode', 'metode', g.metode)}</label>
