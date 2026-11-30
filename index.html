@@ -144,7 +144,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.20', VERSI_TGL = '29 November 2026';
+const VERSI = '2.21', VERSI_TGL = '29 November 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -2047,12 +2047,12 @@ const LAPORAN = [
   { id: 'rekap', judul: 'Rekap DJMI', ket: 'Satu halaman per bulan, landscape', pages: p => bulanList(p).map(ym => ({ nama: 'Rekap ' + namaBulan(ym).slice(0, 3) + ym.slice(2, 4), html: pgRekap(p, ym) })) },
   { id: 'hadir', judul: 'Daftar hadir instruktur', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Hadir M' + (i + 1), html: pgHadir(p, w, i + 1) })) },
   { id: 'jadwal', judul: 'Jadwal pelatihan', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Jadwal M' + (i + 1), html: pgJadwal(p, w, i + 1) })) },
-  { id: 'dok', judul: 'Lampiran dokumentasi pelaksanaan', ket: 'Portrait A4. Foto dan nama kegiatan dari halaman Dokumentasi; di Word kotak yang kosong bisa diklik untuk memilih foto', pages: p => pgDok(p) },
   { id: 'nilaiK', judul: 'Penilaian per unit kompetensi', ket: '2 unit per halaman, landscape. Penilaian ke-1 sampai ke-3 dan aspek kritis; menjadi dasar Rekap penilaian', pages: p => pgNilaiUnit(p) },
   { id: 'nilai', judul: 'Rekap penilaian', ket: 'Landscape. Terisi otomatis dari hasil penilaian terakhir per unit', pages: p => pgNilai(p) },
   { id: 'status', judul: 'Rekap status akhir peserta', ket: '1 halaman, landscape. Gabungan nilai dan presensi', pages: p => p.peserta.length ? [{ nama: 'Status Akhir', html: pgStatus(p) }] : [] },
   { id: 'bahan', judul: 'Pemakaian bahan pelatihan', ket: 'Satu halaman per minggu, portrait', pages: p => minggu(p).map((w, i) => ({ nama: 'Bahan M' + (i + 1), html: pgBahan(p, w, i + 1) })) },
-  { id: 'sisa', judul: 'Rekap dan sisa bahan', ket: '1 halaman, landscape', pages: p => [{ nama: 'Sisa Bahan', html: pgSisaBahan(p) }] }
+  { id: 'sisa', judul: 'Rekap dan sisa bahan', ket: '1 halaman, landscape', pages: p => [{ nama: 'Sisa Bahan', html: pgSisaBahan(p) }] },
+  { id: 'dok', judul: 'Lampiran dokumentasi pelaksanaan', ket: 'Portrait A4. Foto dan nama kegiatan dari halaman Dokumentasi; di Word kotak yang kosong bisa diklik untuk memilih foto', pages: p => pgDok(p) }
 ];
 /* Nomor halaman per laporan di pojok kanan bawah: "Laporin - halaman / jumlah halaman". */
 /* Pemecah halaman: halaman yang lebih panjang dari satu lembar A4 dipecah sendiri (bukan oleh browser),
