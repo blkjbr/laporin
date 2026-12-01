@@ -1069,7 +1069,8 @@ const HAL = {
     + `<h2>Hari masuk tambahan</h2><p class="mut" style="margin:0">Hari kerja tetap: ${esc(teksHariKerja(p))}. Tambahkan tanggal di luar hari kerja tetap bila pelatihan tetap masuk, misalnya hari Minggu tertentu pada pelatihan swadana. Hari kerja per minggu diatur di Program Pelatihan.</p>`
     + tbl([['Tanggal', '190px'], ['Hari', '110px'], ['Keterangan'], ['Pengaruh', '200px'], ['', '90px']], (p.masuk || []).map((r, i) => { const b = `masuk.${i}.`, t = r.tanggal, HK = new Set(hariKerja(p)), ef = !t ? ['gr', 'Isi tanggal'] : HK.has(new Date(t + 'T00:00').getDay()) ? ['gr', 'Sudah hari kerja'] : ketLibur(p, t) ? ['er', 'Bertepatan dengan libur'] : ['ok', 'Menjadi hari pelatihan'];
       return `<tr><td>${inp(b + 'tanggal', t, 'type="date" data-rr aria-label="Tanggal masuk tambahan"')}</td><td>${t ? HARI[new Date(t + 'T00:00').getDay()] : '-'}</td><td>${inp(b + 'ket', r.ket, 'placeholder="Contoh: Praktik lapangan hari Minggu" aria-label="Keterangan"')}</td><td><span class="bd ${ef[0]}">${ef[1]}</span></td><td>${hapusBtn('masuk', i)}</td></tr>`; }), 'Belum ada hari masuk tambahan.') + tambahBawah('masuk', '+ Tambah hari masuk') + kaki('libur'); },
-  peserta: p => kepala('Peserta', RINGKAS.peserta(p))
+  peserta: p => kepala('Peserta', RINGKAS.peserta(p), p.peserta.length && !S.baca ? '<button class="btn d" data-act="pesKosong">Kosongkan daftar peserta</button>' : '')
+    + (S.pesUrung && S.pesUrung.id === p.id && !S.baca ? `<div class="card wa row between" style="padding:12px 16px" role="status"><span>Daftar ${S.pesUrung.data.length} peserta sudah dikosongkan.</span><div class="row" style="gap:6px"><button class="btn s" data-act="pesUrung">Batalkan</button><button class="btn s" data-act="pesUrungTutup">Tutup</button></div></div>` : '')
     + (S.baca ? '' : panelImpor(p))
     + tbl([['No', '60px'], ['Nama peserta'], ['Jenis kelamin', '150px'], ['Ketua kelas', '110px'], ['', '90px']], p.peserta.map((r, i) => { const b = `peserta.${i}.`; return `<tr><td>${i + 1}</td><td>${inp(b + 'nama', r.nama, `aria-label="Nama peserta ${i + 1}"`)}</td><td>${sel(b + 'jk', r.jk, ['L', 'P'])}</td><td><input type="radio" name="ketua" ${r.ketua ? 'checked' : ''} data-act="ketua" data-i="${i}" aria-label="Jadikan ketua kelas" style="width:auto"></td><td>${hapusBtn('peserta', i)}</td></tr>`; }), 'Belum ada peserta.') + tambahBawah('peserta', '+ Tambah peserta') + kaki('peserta'),
   kurikulum: p => kepala('Kurikulum dan Materi', RINGKAS.kurikulum(p), (p.kurikulum.inti.length || p.kurikulum.penunjang.length) && !S.baca ? '<button class="btn d" data-act="kurKosong">Kosongkan kurikulum</button>' : '')
@@ -1266,11 +1267,11 @@ const TESSJS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.m
 function panelImpor(p) {
   const I = S.imp; if (I && I.rows) { const ada = new Set(p.peserta.map(x => String(x.nama).trim().toLowerCase())), n = I.rows.filter(r => r.pilih).length, rg = I.rows.filter(r => r.ragu).length;
     const rows = I.rows.map((r, i) => `<tr class="${r.pilih ? '' : 'mati'}"><td><input type="checkbox" data-imp="${i}.pilih" ${r.pilih ? 'checked' : ''} aria-label="Pilih baris ${i + 1}" style="width:auto"></td><td>${i + 1}</td><td><input data-imp="${i}.nama" value="${esc(r.nama)}" aria-label="Nama baris ${i + 1}"></td><td><select data-imp="${i}.jk" aria-label="Jenis kelamin baris ${i + 1}"><option ${r.jk === 'L' ? 'selected' : ''}>L</option><option ${r.jk === 'P' ? 'selected' : ''}>P</option></select></td><td>${r.ragu ? '<span class="bd wa">Periksa L/P</span> ' : ''}${ada.has(String(r.nama).trim().toLowerCase()) ? '<span class="bd er">Sudah ada</span>' : ''}</td></tr>`).join('');
-    return `<section class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="row between"><b>Pratinjau impor (${I.rows.length} baris terbaca${I.sumber === 'gambar' ? ' dari gambar' : ''})</b><div class="row" style="gap:6px"><button class="btn s" data-act="impSemua" data-v="1">Pilih semua</button><button class="btn s" data-act="impSemua" data-v="0">Kosongkan pilihan</button></div></div>
+    return `<section class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="row between"><b>Pratinjau impor (${I.rows.length} baris terbaca${I.sumber === 'gambar' ? ' dari gambar' : ''})</b><div class="row" style="gap:6px"><button class="btn s" data-act="pimSemua" data-v="1">Pilih semua</button><button class="btn s" data-act="pimSemua" data-v="0">Kosongkan pilihan</button></div></div>
       <div class="mut" style="font-size:13px">${I.sumber === 'gambar' ? '<b>Hasil membaca gambar bisa keliru beberapa huruf.</b> Cocokkan setiap nama dengan gambar aslinya. ' : ''}Perbaiki nama atau jenis kelamin bila perlu, hilangkan centang baris yang bukan peserta.${rg ? ` ${rg} baris tanpa keterangan L/P diisi L sementara.` : ''}</div>
       ${I.gambar ? `<details><summary style="cursor:pointer">Lihat gambar asli</summary><img src="${I.gambar}" alt="Gambar daftar peserta" style="max-width:100%;border:1px solid var(--ln);border-radius:8px;margin-top:8px"></details>` : ''}
       <div style="overflow:auto;max-height:420px" data-gulir="imp"><table class="tb lengket"><thead><tr><th style="width:44px"></th><th style="width:50px">No</th><th>Nama peserta</th><th style="width:90px">L/P</th><th style="width:170px"></th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="impBatal">Batal</button>${p.peserta.length ? `<button class="btn" data-act="impSimpan" data-m="ganti">Ganti seluruh daftar (${n})</button>` : ''}<button class="btn p" data-act="impSimpan" data-m="tambah">Tambahkan ${n} peserta</button></div></section>`; }
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="pimBatal">Batal</button>${p.peserta.length ? `<button class="btn" data-act="impSimpan" data-m="ganti">Ganti seluruh daftar (${n})</button>` : ''}<button class="btn p" data-act="impSimpan" data-m="tambah">Tambahkan ${n} peserta</button></div></section>`; }
   const ocr = I && I.ocr;
   return `<details class="card" style="padding:14px 16px" ${I ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">Impor daftar peserta (Excel, tempel teks, atau gambar)</summary>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
@@ -1301,8 +1302,8 @@ async function bacaGambarPeserta(blob) {
     S.imp = { rows: rows.map(r => ({ ...r, pilih: true })), sumber: 'gambar', gambar: src }; render(); toast(rows.length + ' baris terbaca. Periksa sebelum menyimpan.');
   } catch (e) { S.imp = null; render(); toast('Gambar gagal dibaca: ' + (e.message || e) + '. Pastikan internet tersambung.'); }
 }
-async function bacaFilePeserta(f) { try { await muatSkrip(XLSXJS); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); const t = wb.SheetNames.flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false }).map(r => r.map(x => String(x == null ? '' : x).trim()).join('\t'))).join('\n');
-  const rows = bacaTempel(t); if (!rows.length) { toast('Tidak ada nama yang terbaca dari file.'); return; } S.imp = { rows: rows.map(r => ({ ...r, pilih: true })), sumber: 'file' }; render(); } catch (e) { toast('File gagal dibaca: ' + e.message); } }
+async function bacaFilePeserta(f) { try { await muatSkrip(XLSXJS); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }), lembar = wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }));
+  const tab = lembar.map(bacaTabelPeserta).filter(Boolean), rows = tab.length ? tab.flat() : bacaTempel(lembar.flatMap(A => A.map(r => r.map(x => String(x == null ? '' : x).trim()).join('\t'))).join('\n')); if (!rows.length) { toast('Tidak ada nama yang terbaca dari file.'); return; } S.imp = { rows: rows.map(r => ({ ...r, pilih: true })), sumber: 'file' }; render(); } catch (e) { toast('File gagal dibaca: ' + e.message); } }
 /* Pengingat: hari pelatihan yang sudah lewat (sebelum hari ini) tetapi jurnalnya belum lengkap. */
 function jurnalTertinggal(p) { const now = iso(new Date()); return hariPelatihan(p).filter(d => d < now && isiHari(p, d) < kap(p, d)); }
 function pengingatJurnal(p) { if (S.baca) return ''; const L = jurnalTertinggal(p); if (!L.length) return '';
@@ -2494,9 +2495,25 @@ function segarkan() { $('#side').innerHTML = '<button class="nav" data-act="daft
 /* Membaca daftar peserta dari teks: hasil salin Excel/Word (dipisah tab, titik koma, atau koma) maupun hasil OCR gambar (dipisah spasi).
    Yang diambil: nama dan jenis kelamin. Nomor urut, NIK, tanggal, dan angka lain diabaikan. Hasil: [{nama, jk, ragu}] */
 const JK_RE = /^(L|P|LK|PR|LAKI-LAKI|LAKI|LAKI2|PRIA|PEREMPUAN|WANITA)$/i, JK_P = /^(P|PR|PEREMPUAN|WANITA)$/i;
+/* Tabel dengan baris judul kolom (mis. data nominatif SIAPkerja: No, NIK, HP, Nama, JK, ...). Hanya kolom Nama dan JK yang dibaca.
+   Mengembalikan null bila tidak ada judul kolom nama di 20 baris pertama. */
+function bacaTabelPeserta(A) {
+  for (let h = 0; h < Math.min(A.length, 20); h++) { const r = (A[h] || []).map(x => String(x == null ? '' : x).trim().toLowerCase().replace(/\s+/g, ' '));
+    const iN = r.findIndex(x => /^nama( lengkap| peserta| siswa| calon peserta)?$/.test(x)); if (iN < 0) continue;
+    const iJ = r.findIndex(x => /^(jk|j\/k|l\s*\/\s*p|jenis kelamin|kelamin|gender|sex)$/.test(x)), out = [];
+    A.slice(h + 1).forEach(row => { const nama = String((row || [])[iN] == null ? '' : row[iN]).replace(/\s+/g, ' ').trim(); if (!/[A-Za-z]{2}/.test(nama) || /^nama\b/i.test(nama)) return;
+      const j = iJ >= 0 ? String(row[iJ] == null ? '' : row[iJ]).trim() : '', jk = JK_RE.test(j) ? (JK_P.test(j) ? 'P' : 'L') : ''; out.push({ nama, jk: jk || 'L', ragu: !jk }); });
+    return out; }
+  return null;
+}
 function bacaTempel(t) {
-  const out = [];
-  String(t || '').split(/\r?\n/).forEach(l => { l = l.replace(/[|_—–~()\[\]{}"“”]+/g, ' ').trim(); if (!l) return; let nama = '', jk = '';
+  const out = [], L = String(t || '').split(/\r?\n/);
+  /* Ada baris judul kolom bertab (Nama, JK, ...): baris bertab dibaca per kolom, baris lain dengan cara biasa. */
+  if (L.some(l => l.includes('\t'))) { const A = L.map(l => l.split('\t')), h = A.findIndex((r, i) => i < 20 && r.length > 1 && bacaTabelPeserta([r]) !== null);
+    if (h >= 0) { L.slice(h + 1).forEach((l, k) => { if (l.includes('\t')) { const T = bacaTabelPeserta([A[h], A[h + 1 + k]]); if (T && T.length) out.push(T[0]); } else baca1(l); }); return out; } }
+  L.forEach(baca1);
+  return out;
+  function baca1(l) { l = l.replace(/[|_—–~()\[\]{}"“”]+/g, ' ').trim(); if (!l) return; let nama = '', jk = '';
     if (/\t|;/.test(l) || (l.match(/,/g) || []).length >= 2) { const c = l.split(/\t|;|,/).map(x => x.trim().replace(/^\d+[.)]?\s*/, '')).filter(Boolean);
       const sisa = c.filter(x => { if (JK_RE.test(x)) { jk = JK_P.test(x) ? 'P' : 'L'; return false; } return /[A-Za-z]{2}/.test(x) && !/\d{4,}/.test(x); });
       nama = sisa.sort((a2, b2) => b2.length - a2.length)[0] || ''; }
@@ -2506,8 +2523,7 @@ function bacaTempel(t) {
       nama = nm.join(' '); }
     nama = nama.replace(/\s+/g, ' ').replace(/^[^A-Za-z']+|[^A-Za-z'.)]+$/g, '').trim();
     if (!nama || nama.length < 3 || /^(nama|no|nomor|jenis|daftar|peserta|program|pelatihan|l\/p|jk)\b/i.test(nama)) return;
-    out.push({ nama, jk: jk || 'L', ragu: !jk }); });
-  return out;
+    out.push({ nama, jk: jk || 'L', ragu: !jk }); }
 }
 
 /* ================= Tahap 2b: unggah SKKNI (PDF) & kurikulum (Excel/CSV) ================= */
@@ -3097,12 +3113,15 @@ document.addEventListener('click', async e => {
   else if (a === 'tempel') { const baru = bacaTempel($('#tempel').value); if (!baru.length) { toast('Tidak ada nama yang terbaca. Pastikan satu peserta per baris.'); return; } S.imp = { rows: baru.map(r => ({ ...r, pilih: true })), sumber: 'teks' }; render(); }
   else if (a === 'impFile') $('#filePes').click();
   else if (a === 'impGambar') $('#filePesImg').click();
-  else if (a === 'impBatal') { S.imp = null; render(); }
+  else if (a === 'pimBatal') { S.imp = null; render(); }
   else if (a === 'impSimpan') { const ganti = b.dataset.m === 'ganti', R0 = (S.imp.rows || []).filter(r => r.pilih && String(r.nama).trim()); if (!R0.length) { toast('Tidak ada baris yang dipilih.'); return; }
     if (ganti && S.cur.peserta.length && !(await tanya(`Ganti seluruh ${S.cur.peserta.length} peserta dengan ${R0.length} peserta hasil impor? Nilai dan catatan peserta lama tidak lagi tampil.`, 'Ganti daftar'))) return;
     const baru = R0.map(r => ({ id: idBaru(), nama: String(r.nama).trim(), jk: r.jk === 'P' ? 'P' : 'L', ketua: false })); if (ganti) S.cur.peserta = baru; else S.cur.peserta.push(...baru);
     if (!S.cur.peserta.some(x => x.ketua)) S.cur.peserta[0].ketua = true; S.imp = null; simpanNanti(); await render(); toast(baru.length + ' peserta ' + (ganti ? 'menggantikan daftar lama.' : 'ditambahkan.')); }
-  else if (a === 'impSemua') { S.imp.rows.forEach(r => r.pilih = b.dataset.v === '1'); render(); }
+  else if (a === 'pimSemua') { S.imp.rows.forEach(r => r.pilih = b.dataset.v === '1'); render(); }
+  else if (a === 'pesKosong') { const p = S.cur, n = p.peserta.length; if (!n || !(await tanya(`Kosongkan daftar peserta (${n} orang)? Nilai dan kehadiran yang sudah diisi untuk peserta ini ikut tidak terpakai. Bisa dibatalkan sesaat setelahnya.`, 'Kosongkan'))) return; S.pesUrung = { id: p.id, data: clone(p.peserta) }; p.peserta = []; simpanNanti(); render(); toast(`${n} peserta dikosongkan.`); }
+  else if (a === 'pesUrungTutup') { S.pesUrung = null; render(); }
+  else if (a === 'pesUrung') { const p = S.cur; if (S.pesUrung && S.pesUrung.id === p.id) { p.peserta = S.pesUrung.data.concat(p.peserta.filter(x => !S.pesUrung.data.some(y => y.id === x.id))); S.pesUrung = null; simpanNanti(); render(); toast('Daftar peserta dikembalikan.'); } }
   else if (a === 'dup') { const src = cari(); const j = await pilihan('Duplikat kelas ' + (namaProg(src) || 'Tanpa nama'), [['paralel', 'Kelas paralel (rombel lain)', 'Untuk kelas kedua di gelombang yang sama. Tanggal, kurikulum, bahan, dan jurnal tetap sama. Peserta, instruktur, nilai, dan daftar hadir dikosongkan.'], ['angkatan', 'Angkatan baru', 'Untuk gelombang berikutnya. Program, personil, kurikulum, dan bahan disalin. Tanggal mulai, peserta, jurnal, dan nilai dikosongkan.']]); if (!j) return;
     if (j === 'paralel') { await buatParalel(src); return; }
     const p = angkatanBaru(src); await Store.save(p); toast('Salinan dibuat: ' + namaProg(p)); render(); }
