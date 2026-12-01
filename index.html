@@ -147,7 +147,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.24', VERSI_TGL = '1 Desember 2026';
+const VERSI = '2.25', VERSI_TGL = '1 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -487,7 +487,7 @@ function infoHari(p) { const h = hariPelatihan(p), j = +p.program.jpHari || 10, 
 function profilBaru() {
   const t = new Date().toISOString();
   return { id: idBaru(), dibuat: t, diubah: t,
-    program: { nama: '', kejuruan: '', programKegiatan: '', sumberDana: 'APBN', tahun: new Date().getFullYear(), metode: 'Luring', lokasi: '', jumlahPeserta: 16, jpInti: 0, jpPenunjang: 0, jpHari: 10, hariMinggu: 6, tglMulai: '', jamMulai: '07:30', menitJP: 45 },
+    program: { nama: '', kejuruan: '', programKegiatan: '', sumberDana: 'APBN', tahun: new Date().getFullYear(), metode: 'Luring', metodeLat: '', lokasi: '', jumlahPeserta: 16, jpInti: 0, jpPenunjang: 0, jpHari: 10, hariMinggu: 6, tglMulai: '', jamMulai: '07:30', menitJP: 45 },
     personil: { instruktur: [], pejabat: {} }, libur: [], peserta: [], kurikulum: { inti: [], penunjang: [] }, jurnal: [], nilai: {} };
 }
 const totalJP = p => (+p.program.jpInti || 0) + (+p.program.jpPenunjang || 0);
@@ -841,20 +841,23 @@ function vDaftar() {
     ${milik.length ? `<div class="cards">${kartu(milik)}</div>` : '<div class="card" style="padding:32px;text-align:center"><h2>Belum ada kelas</h2><p class="mut">Buat kelas baru, atau buka file .laporin yang pernah disimpan atau dikirim rekan, termasuk file .silapela dan .simpel dari versi aplikasi sebelumnya.</p><button class="btn p" data-act="baru">+ Kelas baru</button></div>'}
     ${bagi.length ? `<div><h2>Dibagikan ke saya</h2><div class="mut">Kelas milik instruktur lain yang dibagikan kepada Anda.</div></div><div class="cards">${kartu(bagi)}</div>` : ''}</div>`;
 }
-/* ================= Referensi bersama: kejuruan, program pelatihan, program kegiatan, sumber dana, metode =================
+/* ================= Referensi bersama: kejuruan, program pelatihan, program kegiatan, sumber dana, tipe (metode) dan metode pelatihan (metodeLat) =================
    Pilihan di combobox. Pengguna boleh menambah pilihan baru; dalam mode database tambahan itu langsung dipakai bersama
    semua pengguna. Administrator dapat menambah, mengubah, dan menghapus semua pilihan. Program pelatihan dikelompokkan per kejuruan. */
 const REF_DEF = {
   kejuruan: ['Bahasa', 'Bisnis dan Manajemen', 'Elektronika', 'Fashion Technology', 'Industri Kreatif', 'Konstruksi', 'Las', 'Listrik', 'Manufaktur', 'Mekanisasi Pertanian', 'Otomotif', 'Pariwisata', 'Pelayanan Sosial dan Masyarakat', 'Perikanan', 'Pertambangan', 'Pertanian', 'Peternakan', 'Produktivitas', 'Refrigerasi', 'Tata Kecantikan', 'Teknologi Informasi dan Komunikasi', 'Teknologi Pelatihan', 'Teknologi Pengolahan Agroindustri'],
-  kegiatan: ['Institusional', 'Non Institusional'], sumberDana: ['APBN', 'APBD', 'Swadana'], metode: ['Luring', 'Daring', 'Blended'], program: []
+  kegiatan: ['Institusional', 'Non Institusional'], sumberDana: ['APBN', 'APBD', 'Swadana'], metode: ['Luring', 'Daring', 'Blended'], metodeLat: ['Boarding', 'Non Boarding'], program: []
 };
-const REF_JENIS = [['kejuruan', 'Kejuruan'], ['program', 'Program pelatihan'], ['kegiatan', 'Program kegiatan'], ['sumberDana', 'Sumber dana'], ['metode', 'Metode pelatihan']];
+const REF_JENIS = [['kejuruan', 'Kejuruan'], ['program', 'Program pelatihan'], ['kegiatan', 'Program kegiatan'], ['sumberDana', 'Sumber dana'], ['metode', 'Tipe pelatihan'], ['metodeLat', 'Metode pelatihan']];
 const KEY_REF = 'laporin_ref', KEY_REF_C = 'laporin_c_ref';
 const samaTeks = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 const RefStore = {
   semua() {
-    if (CLOUD) { const a = lsGet(KEY_REF_C, null); return a && a.length ? a : this.bawaan(); }
+    if (CLOUD) { const a = lsGet(KEY_REF_C, null); if (!a || !a.length) return this.bawaan();
+      /* Server lama (sebelum API 1.9) belum punya metode pelatihan: tampilkan pilihan bawaan. */
+      return a.some(r => r.jenis === 'metodeLat') ? a : a.concat(this.bawaan().filter(r => r.jenis === 'metodeLat')); }
     let a = lsGet(KEY_REF, null);
+    if (a && !a.some(r => r.jenis === 'metodeLat') && !lsGet('laporin_ref_ml', null)) { a = a.concat(this.bawaan().filter(r => r.jenis === 'metodeLat')); lsSet(KEY_REF, a); lsSet('laporin_ref_ml', 1); }
     if (!a) { a = this.bawaan(); sdTambahan.forEach(n => a.push({ id: 'R' + idBaru(), jenis: 'sumberDana', nama: n, induk: '' })); mtTambahan.forEach(n => a.push({ id: 'R' + idBaru(), jenis: 'metode', nama: n, induk: '' }));
       /* program pelatihan dari kelas yang sudah ada di browser ini */
       Gudang.get(KEY, []).forEach(p => { const g = p.program || {}; if (!g.nama) return; const kj = a.find(r => r.jenis === 'kejuruan' && samaTeks(r.nama, g.kejuruan));
@@ -886,7 +889,7 @@ function vRef() {
   const nmKj = id => (kj.find(k => k.id === id) || {}).nama || '-';
   const rows = L.map(r => `<tr><td>${esc(r.nama)}</td>${tab === 'program' ? `<td>${A ? `<select data-refinduk="${r.id}" aria-label="Kejuruan ${esc(r.nama)}"><option value="">Tanpa kejuruan</option>${kj.map(k => `<option value="${k.id}" ${r.induk === k.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>` : esc(nmKj(r.induk))}</td>` : ''}<td class="mut" style="font-size:12px">${esc(r.olehNama || (String(r.id).startsWith('D_') ? 'Bawaan' : r.oleh || ''))}</td>
     ${A ? `<td><div class="row" style="gap:4px"><button class="btn s" data-act="refUbah" data-id="${r.id}">Ubah</button><button class="btn s d" data-act="refHapus" data-id="${r.id}">Hapus</button></div></td>` : ''}</tr>`).join('');
-  return `<div class="wrap" style="max-width:980px"><div class="row between"><div><h1>Referensi pilihan</h1><div class="mut">Daftar pilihan untuk kejuruan, program pelatihan, program kegiatan, sumber dana, dan metode pelatihan.${CLOUD ? ' Dipakai bersama semua pengguna.' : ''} ${A ? 'Sebagai administrator Anda bisa menambah, mengubah, dan menghapus.' : 'Pengguna bisa menambah pilihan lewat combobox; mengubah dan menghapus hanya oleh administrator.'}</div></div><button class="btn" data-act="daftar">Kembali</button></div>
+  return `<div class="wrap" style="max-width:980px"><div class="row between"><div><h1>Referensi pilihan</h1><div class="mut">Daftar pilihan untuk kejuruan, program pelatihan, program kegiatan, sumber dana, tipe pelatihan, dan metode pelatihan.${CLOUD ? ' Dipakai bersama semua pengguna.' : ''} ${A ? 'Sebagai administrator Anda bisa menambah, mengubah, dan menghapus.' : 'Pengguna bisa menambah pilihan lewat combobox; mengubah dan menghapus hanya oleh administrator.'}</div></div><button class="btn" data-act="daftar">Kembali</button></div>
     <div class="tema" role="tablist" style="align-self:flex-start;flex-wrap:wrap">${REF_JENIS.map(([v, l]) => `<button role="tab" data-act="refTab" data-t="${v}" class="${tab === v ? 'on' : ''}" aria-selected="${tab === v}">${l} (${RefStore.list(v).length})</button>`).join('')}</div>
     <div class="row" style="align-items:flex-end">${tab === 'program' ? `<label class="f" style="min-width:260px">Tampilkan kejuruan<select id="refKj"><option value="">Semua kejuruan</option>${kj.map(k => `<option value="${k.id}" ${fk === k.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}<option value="-" ${fk === '-' ? 'selected' : ''}>Tanpa kejuruan</option></select></label>` : ''}<button class="btn p" data-act="refTambah">+ Tambah ${esc(((REF_JENIS.find(x => x[0] === tab) || [])[1] || '').toLowerCase())}</button></div>
     <div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th>Nama</th>${tab === 'program' ? '<th style="width:280px">Kejuruan</th>' : ''}<th style="width:180px">Ditambahkan oleh</th>${A ? '<th style="width:150px">Aksi</th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="4" class="mut" style="text-align:center;padding:20px">Belum ada pilihan.</td></tr>`}</tbody></table></div></div>`;
@@ -905,7 +908,8 @@ function formProgram(p) {
     <label class="f">Kelas/Rombel<input data-f="rombel" value="${esc(g.rombel || '')}" maxlength="20" placeholder="Opsional, contoh: A, B, 1, 2" title="Isi bila program yang sama dibuka lebih dari satu kelas dalam satu gelombang. Di laporan tertulis: ${esc(g.nama || 'Practical Office')} A"></label>
     <label class="f">Sumber dana${pilihRef('sumberDana', 'sumberDana', g.sumberDana)}</label>
     <label class="f">Tahun anggaran<input type="number" data-f="tahun" data-n value="${esc(g.tahun)}"></label>
-    <label class="f">Metode pelatihan${pilihRef('metode', 'metode', g.metode)}</label>
+    <label class="f">Tipe pelatihan${pilihRef('metode', 'metode', g.metode)}</label>
+    <label class="f">Metode pelatihan${pilihRef('metodeLat', 'metodeLat', g.metodeLat)}</label>
     <label class="f">Lokasi pelatihan<input data-f="lokasi" value="${esc(g.lokasi)}"></label>
     <label class="f">Jumlah peserta<input type="number" min="1" data-f="jumlahPeserta" data-n value="${esc(g.jumlahPeserta)}"></label></div></section>
   <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:14px"><h2>Alokasi JP dan waktu</h2><div class="fg">
@@ -2779,7 +2783,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.dataset.ref && e.target.value === '__ref') { const j = e.target.dataset.ref, f = e.target.dataset.f, p = S.view === 'baru' ? S.draft : S.cur, nm = (REF_JENIS.find(x => x[0] === j) || [])[1];
-    const contoh = { kejuruan: 'Contoh: Seni dan Budaya', program: 'Contoh: Teknisi Pendingin Komersial', kegiatan: 'Contoh: ABT III - APBN', sumberDana: 'Contoh: Dana Desa, CSR', metode: 'Contoh: Hybrid, Pemagangan' }[j];
+    const contoh = { kejuruan: 'Contoh: Seni dan Budaya', program: 'Contoh: Teknisi Pendingin Komersial', kegiatan: 'Contoh: ABT III - APBN', sumberDana: 'Contoh: Dana Desa, CSR', metode: 'Contoh: Hybrid, Pemagangan', metodeLat: 'Contoh: Semi Boarding' }[j];
     const nama = await tanyaTeks(`Nama ${nm.toLowerCase()} baru${j === 'program' && p.program.kejuruan ? ' untuk kejuruan ' + p.program.kejuruan : ''}. ${contoh}${CLOUD ? '. Pilihan baru dapat dipakai semua pengguna.' : ''}`);
     if (nama && nama.trim()) { try { const r = await RefStore.tambah(j, nama, j === 'program' ? (indukProgram(p) || '') : ''); p.program[f] = r ? r.nama : nama.trim(); hitungUlang(p); if (S.view === 'laporan') simpanNanti(); toast(`${nm} "${p.program[f]}" ditambahkan.`); } catch (x) { toast(x.message); } }
     render(); return; }
@@ -3136,7 +3140,7 @@ document.addEventListener('click', async e => {
 /* ================= Pemberitahuan versi baru =================
    Halaman ini (index.html di GitHub) diperiksa berkala. Bila nomor versinya lebih baru, muncul ajakan memuat ulang.
    Server juga diperiksa: administrator diberi tahu bila Code.gs belum diperbarui ke versi yang dibutuhkan aplikasi ini. */
-const API_PERLU = '1.8';
+const API_PERLU = '1.9';
 const lebihBaru = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 async function cekVersiBaru() {
   if (!/^https?:$/.test(location.protocol)) return;
