@@ -147,7 +147,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.26', VERSI_TGL = '1 Desember 2026';
+const VERSI = '2.27', VERSI_TGL = '1 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1288,7 +1288,7 @@ function panelImpor(p) {
       <div class="row"><button class="btn p" data-act="tempel">Baca teks</button></div></div></details>`;
 }
 /* Perbesar, abu-abu, hitam-putih (ambang Otsu), lalu hapus garis tabel panjang agar OCR lebih akurat. */
-async function praprosesGambar(src) { return new Promise((ok, ng) => { const im = new Image(); im.onload = () => { const sk = Math.min(2, Math.max(1, 1200 / im.naturalWidth)), W = Math.round(im.naturalWidth * sk), H = Math.round(im.naturalHeight * sk), c = document.createElement('canvas'); c.width = W; c.height = H;
+async function praprosesGambar(src) { return new Promise((ok, ng) => { const im = new Image(); im.onload = () => { const sk = Math.max(1, Math.min(2, 4000 / im.naturalWidth, Math.max(1.6, 1200 / im.naturalWidth))), W = Math.round(im.naturalWidth * sk), H = Math.round(im.naturalHeight * sk), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, H);
   const d = g.getImageData(0, 0, W, H), a = d.data, Y = new Uint8Array(W * H), hist = new Array(256).fill(0);
   for (let i = 0, j = 0; i < a.length; i += 4, j++) { const y = Math.round(.299 * a[i] + .587 * a[i + 1] + .114 * a[i + 2]); Y[j] = y; hist[y]++; }
@@ -1304,7 +1304,7 @@ async function bacaGambarPeserta(blob) {
   try { await muatSkrip(TESSJS); const bersih = await praprosesGambar(src);
     const w = await Tesseract.createWorker('ind', 1, { logger: m => { if (m.status === 'recognizing text' && S.imp && S.imp.ocr) { S.imp.ocr = `Membaca gambar... ${Math.round(m.progress * 100)}%`; const z = document.getElementById('tempelZona'); if (z) z.innerHTML = `<span class="sbP" aria-hidden="true"></span> ${S.imp.ocr}`; } } });
     await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); const hasil = await w.recognize(bersih); await w.terminate();
-    const rows = bacaTempel(hasil.data.text); if (!rows.length) { S.imp = null; render(); toast('Tidak ada nama yang terbaca dari gambar. Coba gambar yang lebih jelas, atau tempel teksnya.'); return; }
+    const rows = bacaOCR(hasil.data.text); if (!rows.length) { S.imp = null; render(); toast('Tidak ada nama yang terbaca dari gambar. Coba gambar yang lebih jelas, atau tempel teksnya.'); return; }
     S.imp = { rows: rows.map(r => ({ ...r, pilih: true })), sumber: 'gambar', gambar: src }; render(); toast(rows.length + ' baris terbaca. Periksa sebelum menyimpan.');
   } catch (e) { S.imp = null; render(); toast('Gambar gagal dibaca: ' + (e.message || e) + '. Pastikan internet tersambung.'); }
 }
@@ -2511,6 +2511,31 @@ function bacaTabelPeserta(A) {
       const j = iJ >= 0 ? String(row[iJ] == null ? '' : row[iJ]).trim() : '', jk = JK_RE.test(j) ? (JK_P.test(j) ? 'P' : 'L') : ''; out.push({ nama, jk: jk || 'L', ragu: !jk }); });
     return out; }
   return null;
+}
+/* Hasil OCR tangkapan layar daftar peserta (sering tabel lebar: NIK, HP, Nama, JK, email, alamat ...).
+   Baris judul kolom dilewati. Di tiap baris dicari rangkaian kata yang mirip nama (huruf saja, bukan kata umum seperti Tidak/SMK/Jawa Timur);
+   bila sebagian besar baris memuat nama berhuruf kapital, hanya rangkaian berhuruf kapital yang dipakai. L/P diambil dari kata setelah nama. */
+function bacaOCR(t) {
+  const KEPALA = /^(no|nomor|nik|hp|nama|jk|l\/p|email|e-mail|provinsi|kabupaten|kota|kecamatan|kelurahan|desa|rt|rw|alamat|pendidikan|disabilitas|tempat|tanggal|lahir|usia|umur|agama|status|telp|telepon|wali)$/i;
+  const HENTI = /^(tidak|ya|smk|sma|smp|sd|ma|man|mts|smu|stm|slta|sltp|paket|lulus|sudah|belum|jawa|timur|barat|tengah|kab|kota|gmail|email|com|id)$/i;
+  const L = String(t || '').split(/\r?\n/).map(l => l.replace(/[|_—–~()\[\]{}"“”‘’`]+/g, ' ').trim()).filter(Boolean);
+  const data = L.filter(l => l.split(/\s+/).filter(w => KEPALA.test(w.replace(/[^A-Za-z/-]/g, ''))).length < 3);
+  const bersih = w => w.replace(/^[^A-Za-z']+|[^A-Za-z'.]+$/g, '');
+  const runs = (l, hanyaKapital) => { const tok = l.split(/\s+/), R = []; let cur = null;
+    tok.forEach((w0, i) => { const w = bersih(w0), namaLike = w.length >= 1 && /^[A-Za-z][A-Za-z'.-]*$/.test(w) && !/@/.test(w0) && !/\d/.test(w0) && !HENTI.test(w) && !JK_RE.test(w) && (!hanyaKapital || w === w.toUpperCase());
+      if (namaLike) { if (!cur) { cur = { a: i, w: [] }; R.push(cur); } cur.w.push(w); } else cur = null; });
+    return { tok, R }; };
+  const kap = r => r.w.every(w => w.replace(/[^A-Za-z]/g, '').length >= 1 && w === w.toUpperCase());
+  let P = data.map(l => runs(l)); const modeKapital = P.filter(x => x.R.some(r => kap(r) && r.w.length >= 2)).length >= P.length * 0.5; if (modeKapital) P = data.map(l => runs(l, true));
+  const out = [];
+  P.forEach(({ tok, R }) => {
+    let C = R.filter(r => !r.w.every(w => w === w.toLowerCase())); if (!C.length) C = R.filter(r => r.w.length >= 2);
+    if (modeKapital) C = C.filter(kap);
+    const r = C.find(x => x.w.length >= 2 && x.w.join('').length >= 4) || C.filter(x => x.w.join('').length >= 4).sort((a, b) => b.w.join('').length - a.w.join('').length)[0];
+    if (!r) return; const nama = r.w.join(' ').replace(/\s+/g, ' ').trim(); if (nama.length < 3) return;
+    let jk = ''; for (let k = r.a + r.w.length; k < tok.length; k++) { const u = tok[k].replace(/[^A-Za-z-]/g, ''); if (JK_RE.test(u)) { jk = JK_P.test(u) ? 'P' : 'L'; break; } }
+    out.push({ nama, jk: jk || 'L', ragu: !jk }); });
+  return out;
 }
 function bacaTempel(t) {
   const out = [], L = String(t || '').split(/\r?\n/);
