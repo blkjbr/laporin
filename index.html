@@ -152,7 +152,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.40', VERSI_TGL = '2 Desember 2026';
+const VERSI = '2.41', VERSI_TGL = '2 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -991,7 +991,7 @@ function vLaporan() {
       <div class="card" style="padding:16px"><div class="row between"><b>Kelengkapan laporan</b><b>${s.persen}%</b></div><div class="bar" style="margin-top:8px"><i style="width:${s.persen}%"></i></div></div>
       ${aksesSaya(p, S.saya) === 'pemilik' ? kartuBagi(p) : ''}
       <div class="cards">${fase('Persiapan', [s.program, s.personil, s.peserta, s.kurikulum].filter(Boolean).length + ' dari 4 bagian lengkap', 'Program, personil, peserta, serta kurikulum dan materi. Hari libur bersifat opsional.')}${fase('Pelaksanaan', `Jurnal ${s.jurnal.lengkap} dari ${s.jurnal.total} hari`, 'Setiap hari pelatihan berisi ' + g.jpHari + ' JP.')}${fase('Penutupan', s.penilaian ? 'Penilaian lengkap' : 'Penilaian belum lengkap', 'Cetak tersedia setelah semua bagian lengkap.')}</div>`;
-  } else if (S.page === 'program') isi = `<h1 style="display:inline">Program Pelatihan</h1>${tipTombol()}${tipKotak()}${formProgram(p)}${kartuKop(p)}${kaki('program')}`;
+  } else if (S.page === 'program') isi = `<div><h1 style="display:inline">Program Pelatihan</h1>${tipTombol()}</div>${tipKotak()}${formProgram(p)}${kartuKop(p)}${kaki('program')}`;
   else if (S.page === 'jurnal') isi = vJurnal(p);
   else if (S.page === 'bahan') isi = vBahan(p);
   else if (S.page === 'penilaian') isi = vPenilaian(p);
