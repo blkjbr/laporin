@@ -17,7 +17,7 @@ p,li{color:var(--tx)}.mut{color:var(--mu);font-size:14px}a{color:var(--pr)}ul{pa
 <body>
 <main><div class="card">
 <h1>Kebijakan Privasi LAPORIN</h1>
-<p class="mut">LAPORIN (Laporan Instruktur) &middot; Berlaku sejak 27 November 2026, diperbarui 30 November 2026</p>
+<p class="mut">LAPORIN (Laporan Instruktur) &middot; Berlaku sejak 27 November 2026, diperbarui 3 Desember 2026</p>
 
 <p>LAPORIN adalah aplikasi web non-komersial untuk membantu instruktur pelatihan kerja menyusun laporan pelatihan (DJMI, jadwal, daftar hadir instruktur, penilaian, dan pemakaian bahan). Halaman ini menjelaskan data apa yang dipakai dan bagaimana data itu dijaga.</p>
 
@@ -27,18 +27,19 @@ p,li{color:var(--tx)}.mut{color:var(--mu);font-size:14px}a{color:var(--pr)}ul{pa
 <h2>Data yang Anda isi</h2>
 <ul>
 <li>Profil instruktur: nama, NIP atau NIK, instansi, serta foto profil atau warna avatar bila Anda memilihnya. Foto profil diperkecil di browser sebelum disimpan dan ditampilkan di samping nama Anda.</li>
-<li>Isi kelas pelatihan: program, kurikulum, jurnal, nama dan jenis kelamin peserta, nilai, kehadiran, dan pemakaian bahan.</li>
+<li>Isi kelas pelatihan: program, kurikulum, jurnal, data peserta (nama, jenis kelamin, serta NIK, tempat dan tanggal lahir, dan alamat bila diisi), nilai, kehadiran, dan pemakaian bahan.</li>
 <li>Foto dokumentasi pelaksanaan pelatihan yang Anda unggah. Foto diperkecil di browser (sisi terpanjang 1280 piksel) sebelum dikirim.</li>
 <li>Bank kop surat, bank SKKNI, dan bank kurikulum yang Anda simpan.</li>
 </ul>
+<p>Server juga mencatat aktivitas penting (misalnya masuk, membuat kelas, dan perubahan oleh administrator) beserta waktu dan email pelakunya, untuk keamanan dan penelusuran masalah.</p>
 
 <h2>Tempat penyimpanan</h2>
-<p>Data disimpan di Google Sheets dan Google Drive milik administrator LAPORIN, serta disalin ke browser Anda agar aplikasi tetap bisa dipakai saat internet terputus. Data tidak dijual, tidak dipakai untuk iklan, dan tidak dibagikan kepada pihak lain di luar pengguna LAPORIN.</p>
+<p>Data disimpan di Google Sheets dan Google Drive milik administrator LAPORIN, serta disalin ke browser Anda agar aplikasi tetap bisa dipakai saat internet terputus. Kelas yang sudah selesai lebih dari 6 bulan baru disalin ke perangkat saat Anda membukanya. Bila LAPORIN dipasang sebagai aplikasi di HP atau komputer, browser juga menyimpan salinan tampilan aplikasi (bukan data Anda) agar bisa dibuka tanpa internet. Data tidak dijual, tidak dipakai untuk iklan, dan tidak dibagikan kepada pihak lain di luar pengguna LAPORIN.</p>
 
 <h2>Fitur yang diproses di browser Anda</h2>
 <ul>
 <li><b>Impor peserta dari gambar.</b> Saat Anda menempel atau memilih tangkapan layar daftar peserta, teks dibaca (OCR) langsung di browser Anda. Gambarnya tidak dikirim ke server LAPORIN. Untuk itu, browser mengunduh program pembaca teks dari jsDelivr (cdn.jsdelivr.net) pada pemakaian pertama.</li>
-<li><b>Impor peserta dari Excel atau CSV</b> juga dibaca di browser. Hanya nama dan jenis kelamin yang Anda simpan yang masuk ke data kelas.</li>
+<li><b>Impor peserta dari Excel atau CSV</b> juga dibaca di browser. Hanya kolom yang Anda pilih dan simpan (nama, jenis kelamin, NIK, tempat dan tanggal lahir, alamat) yang masuk ke data kelas.</li>
 </ul>
 
 <h2>Kalender hari libur</h2>
@@ -57,12 +58,13 @@ p,li{color:var(--tx)}.mut{color:var(--mu);font-size:14px}a{color:var(--pr)}ul{pa
 <ul>
 <li>Foto dokumentasi dihapus otomatis setelah masa simpan yang diatur administrator (bawaan 365 hari setelah tanggal akhir pelatihan). Foto juga dihapus bila kelasnya dihapus. Foto yang dihapus atau diganti masuk ke Sampah Google Drive administrator dan hilang permanen setelah 30 hari.</li>
 <li>Foto dokumentasi tidak ikut dalam cadangan data.</li>
+<li>Catatan aktivitas disimpan 12 bulan di database utama, lalu dipindah ke arsip catatan milik administrator.</li>
 <li>Kurikulum yang Anda simpan ke bank bisa Anda hapus sendiri. Kelas yang sudah memakainya tidak berubah.</li>
 </ul>
 <p>Anda dapat menghapus kelas milik Anda kapan saja dari aplikasi. Untuk menghapus akun beserta datanya, hubungi administrator LAPORIN di instansi Anda. Saat keluar, Anda juga bisa memilih untuk menghapus salinan data dari browser.</p>
 
 <h2>Kontak</h2>
-<p>Pertanyaan tentang privasi dapat disampaikan kepada administrator LAPORIN di <a href="mailto:instruktur.blkjember@gmail.com">EMAIL_ADMIN</a>.</p>
+<p>Pertanyaan tentang privasi dapat disampaikan kepada administrator LAPORIN di <a href="mailto:EMAIL_ADMIN">EMAIL_ADMIN</a>.</p>
 </div></main>
 </body>
 </html>
