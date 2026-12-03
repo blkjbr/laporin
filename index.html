@@ -156,7 +156,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.43', VERSI_TGL = '3 Desember 2026';
+const VERSI = '2.44', VERSI_TGL = '3 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -503,8 +503,15 @@ function pilihan(msg, opsi, saring) {
       const awal = daftar.find(k => samaTeks(k, saring.awal || '')) || '';
       o.querySelector('.ps').innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="mut" style="font-size:13px">Kejuruan</label><select class="psk salinPilih" style="flex:1;min-width:180px" aria-label="Saring menurut kejuruan"><option value="">Semua kejuruan</option>${daftar.map(k => `<option${k === awal ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select><input class="psq" placeholder="Cari nama atau kode" aria-label="Cari" style="flex:1;min-width:160px"></div><div class="mut psn" style="font-size:12px;margin-top:6px"></div>`;
       const sel = o.querySelector('.psk'), q = o.querySelector('.psq'), info = o.querySelector('.psn');
-      const terap = () => { const k = sel.value, t = q.value.trim().toLowerCase(); let n = 0; B.forEach(b => { const ok = (!k || !b._kj.length || b._kj.some(x => samaTeks(x, k))) && (!t || b._t.includes(t)); b.style.display = ok ? '' : 'none'; n += ok; });
-        info.textContent = `${n} dari ${B.length} ditampilkan${k ? '. Yang belum diberi kejuruan selalu ikut tampil.' : '.'}`; };
+      /* Saat kejuruan dipilih: yang cocok tampil di atas, yang belum diberi kejuruan dikelompokkan di bawahnya. */
+      const po = o.querySelector('.po'), sek = document.createElement('div'); sek.className = 'mut'; sek.style.cssText = 'font-size:12px;font-weight:600;margin-top:6px;padding-top:8px;border-top:1px solid var(--ln)';
+      const terap = () => { const k = sel.value, t = q.value.trim().toLowerCase(), cocokT = b => !t || b._t.includes(t);
+        const C = B.filter(b => cocokT(b) && (!k || b._kj.some(x => samaTeks(x, k)))), N = k ? B.filter(b => cocokT(b) && !b._kj.length) : [];
+        B.forEach(b => b.style.display = 'none'); sek.remove();
+        if (!k) { B.forEach(b => { if (cocokT(b)) b.style.display = ''; po.appendChild(b); }); info.textContent = `${C.length} dari ${B.length} ditampilkan.`; return; }
+        C.forEach(b => { b.style.display = ''; po.appendChild(b); });
+        if (N.length) { sek.textContent = `Belum diberi kejuruan (${N.length})`; po.appendChild(sek); N.forEach(b => { b.style.display = ''; po.appendChild(b); }); }
+        info.textContent = C.length ? `${C.length} untuk kejuruan ${k}${N.length ? `, ditambah ${N.length} yang belum diberi kejuruan` : ''}.` : `Belum ada yang ditandai kejuruan ${k}.${N.length ? ` Di bawah ini ${N.length} yang belum diberi kejuruan.` : ''}`; };
       sel.onchange = terap; q.oninput = terap; terap(); }
     o.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { o.remove(); res(b.dataset.r || null); } else if (e.target === o) { o.remove(); res(null); } };
     document.body.appendChild(o); (o.querySelector('.po button:not([style*="display: none"])') || o.querySelector('[data-r=""]')).focus();
@@ -3475,7 +3482,10 @@ document.addEventListener('click', async e => {
   else if (a === 'pilihBank') { const B = BankSK.list().sort((x, y) => (x.status === 'tidak') - (y.status === 'tidak') || namaSK(x).localeCompare(namaSK(y), 'id'));
     if (!B.length) { toast('Bank SKKNI masih kosong. Unggah SKKNI (PDF) terlebih dahulu.'); return; }
     const id = await pilihan('Pilih SKKNI dari bank', B.map(r => [r.id, namaSK(r) + (r.status === 'tidak' ? ' (tidak berlaku)' : ''), `${r.unit.length} unit${(r.kejuruan || []).length ? ', kejuruan ' + r.kejuruan.join(', ') : ''}${r.oleh ? ', diunggah oleh ' + r.oleh : ''}`, r.kejuruan || []]), { awal: S.cur && S.cur.program.kejuruan }); if (!id) return;
-    const r = BankSK.list().find(x => x.id === id); if (r.status === 'tidak' && !(await tanya(`${namaSK(r)} ditandai tidak berlaku. Tetap dipakai?`, 'Tetap pakai'))) return; await bukaDariBank(r); render(); }
+    const r = BankSK.list().find(x => x.id === id); if (r.status === 'tidak' && !(await tanya(`${namaSK(r)} ditandai tidak berlaku. Tetap dipakai?`, 'Tetap pakai'))) return;
+    /* SKKNI yang belum diberi kejuruan otomatis ditandai dengan kejuruan kelas yang memakainya (bila pengguna berhak mengubahnya). */
+    const kj = S.cur && S.cur.program.kejuruan; if (kj && !(r.kejuruan || []).length && bolehSK(r)) { r.kejuruan = [kj]; BankSK.save(r); toast(`${namaSK(r)} kini ditandai untuk kejuruan ${kj}. Ubah lewat Atur kejuruan di Bank SKKNI bila perlu.`); }
+    await bukaDariBank(BankSK.list().find(x => x.id === id) || r); render(); }
   else if (a === 'skUbah') { if (!isAdmin()) return; const r = BankSK.list().find(x => x.id === b.dataset.id); if (!r) return;
     const bd = await tanyaTeks('Nama bidang SKKNI', 'Lanjut', r.bidang || ''); if (bd == null) return; const no = await tanyaTeks('Nomor Kepmenaker (kosongkan bila tidak ada)', 'Lanjut', r.nomor || ''); if (no == null) return; const th = await tanyaTeks('Tahun Kepmenaker', 'Simpan', r.tahun || ''); if (th == null) return;
     if (bd.trim()) r.bidang = bd.trim(); r.nomor = no.trim(); r.tahun = th.trim(); BankSK.save(r); render(); toast('Identitas SKKNI diperbarui.'); }
