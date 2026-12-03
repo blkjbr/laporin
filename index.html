@@ -156,7 +156,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.42', VERSI_TGL = '3 Desember 2026';
+const VERSI = '2.43', VERSI_TGL = '3 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -190,7 +190,7 @@ function ringkasKopKelas(p) { const c = p.cetak; if (!c || !c.kopGambar || !c.ko
   if (!k || k.gambar !== c.kopGambar) return p; return { ...p, cetak: { ...c, kopGambar: '', kopRef: 1 } }; }
 const Store = {
   async list() { return Gudang.get(KEY, []); },
-  async save(p) { if (p && p.dok && p.dok.s && Object.values(p.dok.s).some(x => x.id)) { try { const h = hariPelatihan(p); p.dok.selesai = h.length ? h[h.length - 1] : ''; } catch (e) { } } if (CLOUD) Awan.tandai('kelas', p.id); const a = await this.list(), q = ringkasKopKelas(p), i = a.findIndex(x => x.id === p.id); i < 0 ? a.push(q) : a[i] = q; this._w(a); },
+  async save(p) { if (!CLOUD) try { KurBank.otomatis(p); } catch (e) { } if (p && p.dok && p.dok.s && Object.values(p.dok.s).some(x => x.id)) { try { const h = hariPelatihan(p); p.dok.selesai = h.length ? h[h.length - 1] : ''; } catch (e) { } } if (CLOUD) Awan.tandai('kelas', p.id); const a = await this.list(), q = ringkasKopKelas(p), i = a.findIndex(x => x.id === p.id); i < 0 ? a.push(q) : a[i] = q; this._w(a); },
   async remove(id) { if (!CLOUD) { const q = (await this.list()).find(x => x.id === id); Object.values(((q || {}).dok || {}).s || {}).forEach(x => x.id && FotoDB.del('f_' + x.id)); } if (CLOUD) { const p = (await this.list()).find(x => x.id === id); if (p && p._v) Awan.tandai('kelas', id, 'hapus'); else Awan.lepas('kelas', id); } this._w((await this.list()).filter(x => x.id !== id)); },
   _w(a) { if (!Gudang.set(KEY, a)) toast('Penyimpanan browser penuh. Hapus kelas lama yang tidak dipakai.'); }
 };
@@ -284,6 +284,7 @@ const Awan = {
     catch (e) { if (!this.bolehLewat(e)) throw e; toast(`Perubahan kelas "${namaProg(p) || 'Tanpa nama'}" tidak terkirim: ${e.message}`); this.lepas('kelas', id); if (e.kode === 'ARSIP') this.buangLokal(id); return; }
     delete this.paksa[id];
     if (r.konflik) return dalam < 3 ? this.bentrok(p, r, dalam) : undefined;
+    if (r.bankKur === 'baru') toast(`Kelas "${namaProg(p) || 'Tanpa nama'}" sudah selesai: kurikulumnya otomatis masuk bank kurikulum.`);
     const habis = this.antre.kelas[id] === t;
     this.setelKelas(id, q => { q._v = r.v; if (habis) { q.pemilik = r.pemilik; q.akses = r.akses; } });
     if (!this.lepas('kelas', id, t)) { const B = lsGet(AW.base, {}); B[id] = kirim; lsSet(AW.base, B); }
@@ -490,14 +491,33 @@ function tanya(msg, ok = 'Ya, lanjutkan') {
   });
 }
 
-function pilihan(msg, opsi) {
+/* saring (opsional): { awal: 'nama kejuruan' } menampilkan combobox kejuruan dan kotak cari di atas pilihan.
+   Opsi ke-4 berisi daftar kejuruan opsi itu; opsi tanpa kejuruan selalu tampil (berlaku untuk semua kejuruan). */
+function pilihan(msg, opsi, saring) {
   return new Promise(res => {
     const o = document.createElement('div'); o.className = 'ov';
-    o.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:560px;width:100%;max-height:88vh;padding:20px;display:flex;flex-direction:column;gap:12px"><b class="pm"></b><div class="po" style="display:flex;flex-direction:column;gap:8px;overflow:auto"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-r="">Batal</button></div></div>`;
+    o.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:${saring ? 640 : 560}px;width:100%;max-height:88vh;padding:20px;display:flex;flex-direction:column;gap:12px"><b class="pm"></b><div class="ps"></div><div class="po" style="display:flex;flex-direction:column;gap:8px;overflow:auto"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-r="">Batal</button></div></div>`;
     o.querySelector('.pm').textContent = msg;
-    opsi.forEach(([v, l, d]) => { const b = document.createElement('button'); b.className = 'card opt'; b.dataset.r = v; b.style.cssText = 'text-align:left;cursor:pointer;padding:12px 14px;display:block'; b.innerHTML = '<b></b><span class="mut" style="display:block;font-size:13px"></span>'; b.querySelector('b').textContent = l; b.querySelector('span').textContent = d || ''; o.querySelector('.po').appendChild(b); });
+    opsi.forEach(([v, l, d, kj]) => { const b = document.createElement('button'); b.className = 'card opt'; b.dataset.r = v; b.style.cssText = 'text-align:left;cursor:pointer;padding:12px 14px;display:block'; b.innerHTML = '<b></b><span class="mut" style="display:block;font-size:13px"></span>'; b.querySelector('b').textContent = l; b.querySelector('span').textContent = d || ''; b._kj = (kj || []).filter(Boolean); b._t = (l + ' ' + (d || '')).toLowerCase(); o.querySelector('.po').appendChild(b); });
+    if (saring) { const B = [...o.querySelectorAll('.po button')], ada = new Set(B.flatMap(b => b._kj)), daftar = [...new Set([...RefStore.list('kejuruan').map(r => r.nama), ...ada])].sort((a, b) => a.localeCompare(b, 'id'));
+      const awal = daftar.find(k => samaTeks(k, saring.awal || '')) || '';
+      o.querySelector('.ps').innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="mut" style="font-size:13px">Kejuruan</label><select class="psk salinPilih" style="flex:1;min-width:180px" aria-label="Saring menurut kejuruan"><option value="">Semua kejuruan</option>${daftar.map(k => `<option${k === awal ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select><input class="psq" placeholder="Cari nama atau kode" aria-label="Cari" style="flex:1;min-width:160px"></div><div class="mut psn" style="font-size:12px;margin-top:6px"></div>`;
+      const sel = o.querySelector('.psk'), q = o.querySelector('.psq'), info = o.querySelector('.psn');
+      const terap = () => { const k = sel.value, t = q.value.trim().toLowerCase(); let n = 0; B.forEach(b => { const ok = (!k || !b._kj.length || b._kj.some(x => samaTeks(x, k))) && (!t || b._t.includes(t)); b.style.display = ok ? '' : 'none'; n += ok; });
+        info.textContent = `${n} dari ${B.length} ditampilkan${k ? '. Yang belum diberi kejuruan selalu ikut tampil.' : '.'}`; };
+      sel.onchange = terap; q.oninput = terap; terap(); }
     o.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { o.remove(); res(b.dataset.r || null); } else if (e.target === o) { o.remove(); res(null); } };
-    document.body.appendChild(o); o.querySelector('.po button').focus();
+    document.body.appendChild(o); (o.querySelector('.po button:not([style*="display: none"])') || o.querySelector('[data-r=""]')).focus();
+  });
+}
+/* Kotak centang banyak pilihan. Mengembalikan array terpilih, atau null bila batal. */
+function pilihBanyak(msg, items, terpilih) {
+  return new Promise(res => {
+    const o = document.createElement('div'), T = new Set(terpilih || []); o.className = 'ov';
+    o.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:480px;width:100%;max-height:88vh;padding:20px;display:flex;flex-direction:column;gap:12px"><b class="pm"></b><div style="display:flex;flex-direction:column;gap:6px;overflow:auto">${items.map((x, i) => `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-i="${i}"${T.has(x) ? ' checked' : ''}> ${esc(x)}</label>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-b="0">Batal</button><button class="btn p" data-b="1">Simpan</button></div></div>`;
+    o.querySelector('.pm').textContent = msg;
+    o.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { o.remove(); res(b.dataset.b === '1' ? [...o.querySelectorAll('input:checked')].map(c => items[+c.dataset.i]) : null); } else if (e.target === o) { o.remove(); res(null); } };
+    document.body.appendChild(o);
   });
 }
 function tanyaTeks(msg, ok = 'Simpan', awal = '') {
@@ -852,6 +872,7 @@ function vAdmin() {
   if (tab === 'log') isi = `<div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th style="width:150px">Waktu</th><th>Pengguna</th><th>Aktivitas</th><th>Keterangan</th></tr></thead><tbody>${D.log.map(r => `<tr><td>${tgs(r.waktu)}</td><td>${esc(r.email)}</td><td>${esc(r.aksi)}</td><td class="mut" style="font-size:12px">${esc([r.objek, r.ket].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div><div class="mut" style="font-size:12px">300 aktivitas terakhir. Log 12 bulan terakhir ada di sheet Log pada spreadsheet LAPORIN Database; yang lebih lama dipindah otomatis setiap minggu ke ${D.logArsip ? `<a href="${esc(D.logArsip.url)}" target="_blank" rel="noopener">LAPORIN Log Arsip</a> (terakhir ${tgs(D.logArsip.terakhir)})` : 'spreadsheet LAPORIN Log Arsip'}.</div>`;
   return `<div class="wrap"><div class="row between"><div><h1>Administrator</h1><div class="mut">Siapa pun dengan akun Gmail bisa memakai LAPORIN. Di sini administrator bisa memblokir atau menghapus akun, mengelola seluruh kelas, dan melihat riwayat aktivitas. Bank SKKNI dikelola di menu Bank SKKNI.</div></div><div class="row"><button class="btn" data-act="refBuka">Referensi pilihan</button><button class="btn" data-act="admMuat">Muat ulang</button><button class="btn" data-act="daftar">Kembali</button></div></div>
     ${(() => { const C = D.cadangan || {}; return `<div class="card ${C.terakhir ? '' : 'wa'}" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>Cadangan database</b><div class="mut" style="font-size:13px">${C.terakhir ? 'Terakhir: ' + waktu(C.terakhir) + '. ' : 'Belum pernah dicadangkan. '}${C.jadwal ? 'Cadangan otomatis setiap Minggu dini hari, 8 cadangan terakhir disimpan.' : 'Cadangan mingguan belum aktif: jalankan fungsi pasangCadangan sekali di editor Apps Script.'}</div></div>${C.folder ? `<a class="btn s" href="${esc(C.folder)}" target="_blank" rel="noopener">Buka folder cadangan</a>` : ''}<button class="btn s p" data-act="admAksi" data-j="cadangan">Cadangkan sekarang</button></div>`; })()}
+    <div class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>Bank kurikulum otomatis</b><div class="mut" style="font-size:13px">Kurikulum (unit inti) dari kelas yang sudah selesai otomatis masuk bank bila belum ada kurikulum dengan jumlah dan kode unit yang sama. Kelas baru diproses saat disimpan; kelas lama diproses tiap minggu. Tombol ini memproses kelas selesai yang belum diperiksa sekarang juga.</div></div><button class="btn s p" data-act="admAksi" data-j="kurOtomatis">Proses kelas selesai</button></div>
     ${(() => { const L = D.libur || {}; const ys = Object.keys(L.terbit || {}).sort(), dr = Object.keys(L.draf || {}); return `<div class="card ${dr.length || ys.some(y => !L.terbit[y].verif) ? 'wa' : ''}" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>Libur nasional</b><div class="mut" style="font-size:13px">${ys.length ? 'Tersedia: ' + ys.map(y => y + (L.terbit[y].verif ? '' : ' (belum diverifikasi)')).join(', ') + '.' : 'Memakai data bawaan aplikasi.'}${dr.length ? ` <b>Ada draf baru untuk ${dr.join(', ')}, mohon diperiksa.</b>` : ''} ${L.jadwal ? 'Pemeriksaan otomatis aktif setiap Senin.' : 'Pemeriksaan otomatis belum aktif: jalankan fungsi pasangCekLibur sekali di editor Apps Script.'}</div></div><button class="btn s p" data-act="lnaBuka">Kelola libur nasional</button></div>`; })()}
     ${(() => { const F = D.foto; if (!F) return ''; return `<div class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>Foto dokumentasi</b><div class="mut" style="font-size:13px">${F.jumlah} foto dari ${F.kelas} kelas, ${(F.ukuran / 1048576).toFixed(1)} MB di Drive. Foto dihapus otomatis ${F.hari} hari setelah pelatihan selesai (diperiksa bersama cadangan mingguan). Foto tidak ikut dicadangkan.</div></div><button class="btn s" data-act="admFotoHari" data-h="${F.hari}">Ubah masa simpan</button><button class="btn s" data-act="admAksi" data-j="bersihFoto">Bersihkan sekarang</button></div>`; })()}
     <div class="tema" role="tablist" style="align-self:flex-start">${[['pengguna', 'Pengguna' + (tunggu ? ` (${tunggu} menunggu)` : '')], ['kelas', 'Semua kelas'], ['log', 'Log aktivitas']].map(([v, l]) => `<button role="tab" data-act="admTab" data-t="${v}" class="${tab === v ? 'on' : ''}" aria-selected="${tab === v}">${l}</button>`).join('')}</div>${isi}</div>`;
@@ -1080,7 +1101,7 @@ const PETUNJUK = {
   personil: p => ['Personil', ['Tambahkan <b>instruktur</b> beserta perannya: inti, industri, atau penunjang. Peran menentukan siapa yang muncul di jurnal untuk tiap jenis materi.', 'Isi <b>pejabat penanda tangan</b>: Kepala Balai, Kasi Penyelenggara, Penjab atau Ketua Jurusan, dan Petugas barang.', 'Kolom <b>Jabatan</b> dipakai apa adanya di laporan. Bila kosong, dipakai sebutan bawaan.', 'Untuk Penjab/Kajur, pilih jenisnya: Penanggung Jawab Kejuruan atau Ketua Jurusan.']],
   peserta: p => ['Peserta', ['<b>Punya file Excel, CSV, atau Word</b> (mis. data nominatif SIAPkerja)? Buka <b>Impor daftar peserta</b>, klik <b>Pilih file</b>, lalu pilih arti tiap kolom: Nama, L/P, NIK, tempat dan tanggal lahir, alamat. Kolom lain pilih <b>Abaikan</b>.', '<b>Punya tabel di layar?</b> Salin dari Excel lalu tempel di kotak teks impor.', '<b>Hanya ada gambar atau tangkapan layar?</b> Tempel gambarnya (Ctrl+V) atau klik <b>Pilih gambar</b>. Cocokkan hasilnya dengan gambar asli sebelum disimpan.', 'Atau ketik manual dengan tombol tambah di bawah tabel. Pilih <b>satu ketua kelas</b>; namanya dipakai di berita acara serah terima.', 'Klik <b>Urutkan A&ndash;Z</b> atau <b>Z&ndash;A</b> untuk mengurutkan nama; urutan ini dipakai di semua laporan. Salah impor? Klik <b>Kosongkan daftar peserta</b>, lalu impor ulang.']],
   kurikulum: p => p.kurikulum.inti.length ? ['Kurikulum dan materi', ['Periksa <b>JP</b> tiap unit. <b>Hitung JP otomatis</b> membagi kuota JP inti menurut beban materi; centang <b>Kunci</b> pada unit yang JP-nya sudah Anda tetapkan.', 'Atur <b>urutan unit</b> dengan tombol &#9650; &#9660;; urutan ini dipakai saat menyusun jurnal.', 'Periksa <b>aspek kritis</b> tiap unit; dipakai di laporan penilaian per unit.', 'Tambahkan <b>materi penunjang</b> (mis. Fisik, Mental, Disiplin) di bagian bawah.', 'Kurikulum sudah rapi? Klik <b>Simpan ke bank kurikulum</b> agar instruktur lain dengan program yang sama bisa memakainya.']]
-    : ['Kurikulum dan materi', ['Pilih <b>sumber unit</b> yang paling mudah:', '&bull; <b>Ambil dari bank kurikulum</b>: kurikulum program yang sama yang pernah disimpan instruktur lain, lengkap dengan JP.', '&bull; <b>Pilih dari bank SKKNI</b> atau <b>Unggah SKKNI (PDF)</b>: centang unit yang dibutuhkan; JP ditentukan sesudahnya.', '&bull; <b>Unggah kurikulum (Word, PDF, Excel)</b>: file kurikulum balai; pilih kolom kode, judul, dan JP, lalu periksa hasilnya.', 'Setelah unit masuk, tentukan JP-nya dengan <b>Hitung JP otomatis</b> atau isi sendiri.']],
+    : ['Kurikulum dan materi', ['Pilih <b>sumber unit</b> yang paling mudah:', '&bull; <b>Ambil dari bank kurikulum</b>: kurikulum dari kelas lain yang sudah selesai, lengkap dengan JP. Daftarnya disaring sesuai kejuruan di Program Pelatihan; ganti saringan bila perlu.', '&bull; <b>Pilih dari bank SKKNI</b> atau <b>Unggah SKKNI (PDF)</b>: centang unit yang dibutuhkan; JP ditentukan sesudahnya.', '&bull; <b>Unggah kurikulum (Word, PDF, Excel)</b>: file kurikulum balai; pilih kolom kode, judul, dan JP, lalu periksa hasilnya.', 'Setelah unit masuk, tentukan JP-nya dengan <b>Hitung JP otomatis</b> atau isi sendiri.']],
   jurnal: p => ['Jurnal harian', ['Klik <b>Susun otomatis</b> untuk membuat jurnal seluruh hari pelatihan dari urutan dan JP unit di kurikulum.', 'Pilih tanggal untuk menyesuaikan isi hari itu: unit, elemen, JP, dan instruktur.', 'Instruktur berganti? Gunakan <b>Ganti instruktur</b> untuk mengganti banyak entri sekaligus.', 'Mau menyusun ulang? <b>Kosongkan jurnal</b> semua atau per minggu, dengan pilihan menyisakan materi penunjang.']],
   bahan: p => ['Bahan pelatihan', ['Klik <b>Unggah bon bahan</b> (PDF, Word, atau Excel, format bebas). Pilih arti tiap kolom: nama barang, spesifikasi, satuan, jumlah. Kolom harga pilih <b>Abaikan</b>; kolom berisi "8 kg" pilih <b>Jumlah + satuan</b>.', 'Atur <b>pemakaian per minggu</b>: pakai <b>Distribusi otomatis</b>, atau isi sendiri per minggu. Mau mengulang? <b>Kosongkan distribusi</b>.', 'Di daftar bahan, isi <b>Terpakai, masih layak</b> untuk bahan yang sudah dipakai tetapi masih bagus; jumlahnya ikut menjadi sisa.', 'Pilih <b>Ket. sisa</b>: <b>Diserahkan ke peserta</b> atau <b>Dikembalikan ke gudang</b> otomatis dibuatkan berita acara.', 'Isi <b>Hasil praktik</b> bila hasil karya peserta diserahkan ke peserta.']],
   penilaian: p => ['Penilaian', ['Pilih metode: <b>L/TL</b> berdasarkan aspek kritis, atau <b>Angka</b> dengan passing grade per unit.', 'Isi <b>Penilaian ke-1</b> untuk semua peserta. Kesempatan ke-2 dan ke-3 hanya untuk peserta yang belum lulus (paling banyak 3 kali per unit).', 'Rekap penilaian memakai hasil kesempatan terakhir yang terisi.', 'Klik <b>Cat.</b> untuk menulis catatan per unit; tercetak di laporan penilaian per unit kompetensi.']],
@@ -1447,20 +1468,35 @@ function pengingatJurnal(p) { if (S.baca) return ''; const L = jurnalTertinggal(
    Menyimpan unit inti (kode, judul, elemen, KUK, JP, aspek kritis, passing grade) dan, bila dipilih, daftar bahan dari kelas ini,
    lalu memakainya lagi di kelas lain dengan program yang sama. Mode database: dipakai bersama semua pengguna. */
 const KEY_KURBANK = 'laporin_kurbank';
+/* Sidik kurikulum: kumpulan kode unit (unit tanpa kode memakai judul), urutan dan JP diabaikan. Sama dengan sidikKur di Code.gs. */
+const sidikKur = inti => (inti || []).map(q => q && q.kode ? 'K:' + String(q.kode).toUpperCase().replace(/\s+/g, '').replace(/[–—]/g, '-') : 'J:' + String((q && q.judul) || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).sort().join('|');
+const kurLayak = inti => !!(inti && inti.length) && inti.every(q => q && String(q.kode || '').trim() && String(q.judul || '').trim() && Array.isArray(q.elemen) && q.elemen.some(x => String(x || '').trim()));
 const KurBank = {
   async daftar() { if (CLOUD) return (await Awan.api('kurDaftar')).bank || []; return (lsGet(KEY_KURBANK, []) || []).map(r => ({ ...r, data: undefined, milik: true })); },
   async ambil(id) { if (CLOUD) return (await Awan.api('kurAmbil', { id })).data; const r = (lsGet(KEY_KURBANK, []) || []).find(x => x.id === id); return r && r.data; },
-  async simpan(id, p, judul, denganBahan) { const data = { inti: p.kurikulum.inti.map(u => { const c = clone(u); delete c.uid; return c; }), bahan: denganBahan ? p.bahan.daftar.map(b => { const c = clone(b); delete c.id; return c; }) : [] };
-    if (CLOUD) return (await Awan.api('kurSimpan', { id, program: p.program.nama, kejuruan: p.program.kejuruan, judul, data })).id;
-    const L = lsGet(KEY_KURBANK, []) || [], r = id && L.find(x => x.id === id), isi = { program: p.program.nama, kejuruan: p.program.kejuruan, judul, diubah: new Date().toISOString(), units: data.inti.length, jp: data.inti.reduce((a, u) => a + (+u.jp || 0), 0), bahan: data.bahan.length, oleh: (S.saya || {}).nama || '', olehNama: (S.saya || {}).nama || '', data };
-    if (r) Object.assign(r, isi); else L.push({ id: 'K' + idBaru(), ...isi }); lsSet(KEY_KURBANK, L); return r ? r.id : L[L.length - 1].id; },
-  async hapus(id) { if (CLOUD) { await Awan.api('kurHapus', { id }); return; } lsSet(KEY_KURBANK, (lsGet(KEY_KURBANK, []) || []).filter(x => x.id !== id)); }
+  /* Mengembalikan { id } atau { ganda: {id, judul, olehNama} } bila kurikulum dengan unit yang sama sudah ada (kecuali paksa). */
+  async simpan(id, p, judul, denganBahan, paksa) { const data = { inti: p.kurikulum.inti.map(u => { const c = clone(u); delete c.uid; return c; }), bahan: denganBahan ? p.bahan.daftar.map(b => { const c = clone(b); delete c.id; return c; }) : [] };
+    if (CLOUD) { const r = await Awan.api('kurSimpan', { id, program: p.program.nama, kejuruan: p.program.kejuruan, judul, data, paksa: !!paksa }); return r.ganda ? { ganda: r.ganda } : { id: r.id }; }
+    const L0 = lsGet(KEY_KURBANK, []) || [], sd = sidikKur(data.inti), g = !paksa && L0.find(x => x.id !== id && sidikKur((x.data || {}).inti) === sd); if (g) return { ganda: { id: g.id, judul: g.judul, olehNama: g.olehNama } };
+    const L = L0, r = id && L.find(x => x.id === id), isi = { program: p.program.nama, kejuruan: p.program.kejuruan, judul, diubah: new Date().toISOString(), units: data.inti.length, jp: data.inti.reduce((a, u) => a + (+u.jp || 0), 0), bahan: data.bahan.length, oleh: (S.saya || {}).nama || '', olehNama: (S.saya || {}).nama || '', data };
+    if (r) Object.assign(r, isi); else L.push({ id: 'K' + idBaru(), ...isi }); lsSet(KEY_KURBANK, L); return { id: r ? r.id : L[L.length - 1].id }; },
+  /* Mode tanpa server: kurikulum kelas yang sudah selesai masuk bank di browser ini (di server hal ini dikerjakan Code.gs). */
+  otomatis(p) { if (CLOUD || !p || !p.kurikulum) return; const sd = sidikKur(p.kurikulum.inti), M = lsGet('laporin_kurbank_tanda', {}) || {}; if (M[p.id] === sd) return;
+    const akhir = akhirLat(p); if (!akhir || akhir >= iso(new Date())) return; M[p.id] = sd; lsSet('laporin_kurbank_tanda', M); if (!kurLayak(p.kurikulum.inti)) return;
+    const L = lsGet(KEY_KURBANK, []) || [], hapus = lsGet('laporin_kurbank_hapus', []) || [];
+    if (hapus.includes(sd)) return; const g = L.find(x => sidikKur((x.data || {}).inti) === sd);
+    if (g) { g.kelasPakai = [...new Set([...(g.kelasPakai || []), p.id])]; g.pakai = g.kelasPakai.length; lsSet(KEY_KURBANK, L); return; }
+    const inti = p.kurikulum.inti.map(u => { const c = clone(u); delete c.uid; return c; }), nm = String(p.program.nama || 'Tanpa nama').trim(), ada = t => L.some(x => samaTeks(x.judul, t));
+    let j = nm; if (ada(j)) j = `${nm} (${inti.length} unit)`; if (ada(j)) j = `${nm} (${inti.length} unit, ${p.program.tahun || akhir.slice(0, 4)})`;
+    L.push({ id: 'K' + idBaru(), program: nm, kejuruan: p.program.kejuruan, judul: j, diubah: new Date().toISOString(), units: inti.length, jp: inti.reduce((a, u) => a + (+u.jp || 0), 0), bahan: 0, oleh: (S.saya || {}).nama || '', olehNama: (S.saya || {}).nama || '', otomatis: true, pakai: 1, kelasPakai: [p.id], data: { inti, bahan: [] } });
+    lsSet(KEY_KURBANK, L); toast(`Kurikulum "${nm}" otomatis masuk bank kurikulum karena pelatihannya sudah selesai.`); },
+  async hapus(id) { if (CLOUD) { await Awan.api('kurHapus', { id }); return; } const L = lsGet(KEY_KURBANK, []) || [], x = L.find(r => r.id === id); if (x && x.otomatis) { const H = lsGet('laporin_kurbank_hapus', []) || []; H.push(sidikKur((x.data || {}).inti)); lsSet('laporin_kurbank_hapus', H); } lsSet(KEY_KURBANK, L.filter(r => r.id !== id)); }
 };
 async function kurBankAmbil(p) {
   let L; try { L = await denganSibuk('Memuat bank kurikulum...', () => KurBank.daftar()); } catch (x) { toast(x.message); return; }
   if (!L.length) { toast('Bank kurikulum masih kosong. Simpan kurikulum dari kelas yang sudah lengkap dengan tombol Simpan ke bank kurikulum.'); return; }
-  const sama = r => samaTeks(r.program, p.program.nama); L.sort((a, b) => (sama(b) - sama(a)) || String(b.diubah).localeCompare(String(a.diubah)));
-  const id = await pilihan(`Pilih kurikulum dari bank${p.program.nama ? ` (paling atas: program ${p.program.nama})` : ''}`, L.map(r => [r.id, `${sama(r) ? '★ ' : ''}${r.judul}`, `Program ${r.program}${r.kejuruan ? ', kejuruan ' + r.kejuruan : ''}. ${r.units} unit, ${r.jp} JP${r.bahan ? `, ${r.bahan} bahan` : ''}. Disimpan ${r.olehNama || r.oleh || ''}${r.diubah ? ', ' + tgl(String(r.diubah).slice(0, 10)) : ''}.`])); if (!id) return;
+  const sama = r => samaTeks(r.program, p.program.nama); L.sort((a, b) => (sama(b) - sama(a)) || ((+b.pakai || 0) - (+a.pakai || 0)) || String(b.diubah).localeCompare(String(a.diubah)));
+  const id = await pilihan(`Pilih kurikulum dari bank${p.program.nama ? ` (paling atas: program ${p.program.nama})` : ''}`, L.map(r => [r.id, `${sama(r) ? '★ ' : ''}${r.judul}`, `Program ${r.program}${r.kejuruan ? ', kejuruan ' + r.kejuruan : ''}. ${r.units} unit, ${r.jp} JP${r.bahan ? `, ${r.bahan} bahan` : ''}${+r.pakai > 1 ? `. Dipakai ${r.pakai} kelas` : ''}. ${r.otomatis ? 'Otomatis dari kelas yang selesai, milik' : 'Disimpan'} ${r.olehNama || r.oleh || ''}${r.diubah ? ', ' + tgl(String(r.diubah).slice(0, 10)) : ''}.`, [r.kejuruan]]), { awal: p.program.kejuruan }); if (!id) return;
   const r = L.find(x => x.id === id), boleh = r.milik || (S.saya && S.saya.admin);
   const opsi = [['inti', 'Pakai unit inti saja', 'Kode, judul, elemen, KUK, JP, aspek kritis, dan passing grade.']]; if (r.bahan) opsi.push(['semua', 'Pakai unit inti dan daftar bahan', `${r.bahan} bahan ikut dimasukkan.`]); if (boleh) opsi.push(['hapus', 'Hapus dari bank kurikulum', 'Kelas yang sudah memakainya tidak berubah.']);
   const j = await pilihan(r.judul, opsi); if (!j) return;
@@ -1480,7 +1516,10 @@ async function kurBankSimpan(p) {
   const dflt = (L.find(r => r.id === id) || {}).judul || `${p.program.nama} (${jum(p.kurikulum.inti)} JP)`;
   const judul = await tanyaTeks(`Nama kurikulum di bank. Instruktur lain akan melihat nama ini.${CLOUD ? ' Kurikulum di bank bisa dipakai semua pengguna.' : ''}`, 'Lanjut', dflt); if (judul == null || !judul.trim()) return;
   let bahan = false; if (p.bahan.daftar.length) { const b2 = await pilihan('Ikut simpan daftar bahan?', [['ya', `Ya, sertakan ${p.bahan.daftar.length} bahan`, 'Nama, spesifikasi, jumlah, dan satuan.'], ['tidak', 'Tidak, unit inti saja', '']]); if (!b2) return; bahan = b2 === 'ya'; }
-  try { await denganSibuk('Menyimpan ke bank kurikulum...', () => KurBank.simpan(id, p, judul.trim(), bahan)); toast(id ? 'Kurikulum di bank diperbarui.' : 'Kurikulum disimpan ke bank.'); } catch (x) { toast(x.message); }
+  try { let h = await denganSibuk('Menyimpan ke bank kurikulum...', () => KurBank.simpan(id, p, judul.trim(), bahan));
+    if (h.ganda) { if (!(await tanya(`Kurikulum dengan unit yang sama sudah ada di bank: "${h.ganda.judul}"${h.ganda.olehNama ? `, disimpan ${h.ganda.olehNama}` : ''}. Jumlah dan kode unitnya sama (JP tidak dibandingkan). Tetap simpan juga?`, 'Tetap simpan'))) return;
+      h = await denganSibuk('Menyimpan ke bank kurikulum...', () => KurBank.simpan(id, p, judul.trim(), bahan, true)); }
+    toast(id ? 'Kurikulum di bank diperbarui.' : 'Kurikulum disimpan ke bank.'); } catch (x) { toast(x.message); }
 }
 function vJurnal(p) {
   const h = hariPelatihan(p);
@@ -2975,7 +3014,7 @@ const BankSK = {
     toast('Mengambil SKKNI dari server...'); const d = (await Awan.api('ambil', { jenis: 'sk', ids: [id] }))[0];
     if (!d || d.hilang) throw new Error('SKKNI tidak ditemukan di server.');
     const full = { ...d.data, _v: d.v }, a = this.list(), i = a.findIndex(x => x.id === id); if (i >= 0) { a[i] = full; this._w(a); } return full; },
-  save(r) { if (CLOUD && r._ringkas) { const meta = ['nama', 'bidang', 'nomor', 'tahun', 'status', 'kategori'];
+  save(r) { if (CLOUD && r._ringkas) { const meta = ['nama', 'bidang', 'nomor', 'tahun', 'status', 'kategori', 'kejuruan'];
       const a = this.list(), i = a.findIndex(x => x.id === r.id); if (i >= 0) { a[i] = r; this._w(a); }
       this.lengkap(r.id).then(f => { const m = { ...f }; meta.forEach(k => { if (r[k] !== undefined) m[k] = r[k]; }); delete m._ringkas; this.save(m); }).catch(e => toast(e.message)); return; }
     if (CLOUD) Awan.tandai('sk', r.id); const a = this.list(), i = a.findIndex(x => x.id === r.id); i < 0 ? a.push(r) : a[i] = r; this._w(a); },
@@ -2998,7 +3037,7 @@ function kodeDariBank(p, hitung) { const nm = t => String(t || '').toLowerCase()
   BankSK.list().forEach(r => r.unit.forEach(u => { if (u.kode && u.judul && !M.has(nm(u.judul))) M.set(nm(u.judul), u.kode); }));
   let n = 0; p.kurikulum.inti.forEach(u => { if (!u.kode && M.has(nm(u.judul))) { n++; if (!hitung) u.kode = M.get(nm(u.judul)); } }); return n; }
 async function bukaDariBank(r0) { let r = r0; try { r = await BankSK.lengkap(r0.id) || r0; } catch (e) { toast(e.message); return; } S.impor = { nama: namaSK(r), units: clone(r.unit).map(u => ({ ...u, jp: 0, kelompok: 'Inti', pilih: false })), cari: '', bankId: r.id }; }
-async function simpanKeBank(L, U, berkas) { const meta = metaSKKNI(L), g = cariGanda(meta, U);
+async function simpanKeBank(L, U, berkas, kejuruan) { const meta = metaSKKNI(L), g = cariGanda(meta, U);
   if (g && g.jenis === 'sama') { const kL = g.r.unit.filter(u => !u.kode).length, kB = U.filter(u => !u.kode).length, lebih = kB < kL || U.length > g.r.unit.length, boleh = !CLOUD || isAdmin() || (g.r.olehEmail && S.saya && g.r.olehEmail === S.saya.email);
     const opsi = [['pakai', 'Pakai SKKNI dari bank', 'Tanpa menyimpan salinan baru.']];
     if (lebih && boleh) opsi.unshift(['perbarui', 'Perbarui data di bank dengan hasil baca ini', `Hasil baca sekarang lebih lengkap${kL > kB ? `: ${kL - kB} kode unit yang kosong di bank kini terbaca` : ''}. Kelas yang sudah memakai SKKNI ini bisa dilengkapi lewat tombol di halaman Kurikulum.`]);
@@ -3006,18 +3045,22 @@ async function simpanKeBank(L, U, berkas) { const meta = metaSKKNI(L), g = cariG
     if (j === 'perbarui') { delete g.r._ringkas; Object.assign(g.r, { unit: U.map(unitBank), sidik: sidikSK(U), diperbarui: new Date().toISOString() }); BankSK.save(g.r); toast('Data SKKNI di bank diperbarui.'); return { tolak: true, pakai: g.r }; }
     return { tolak: true, pakai: j === 'pakai' ? g.r : null }; }
   if (g && g.jenis === 'mirip') { const j = await pilihan(`${g.n} kode unit pada file ini sama dengan ${namaSK(g.r)} yang sudah ada di bank. Mungkin ini versi revisinya.`, [['baru', 'Simpan sebagai SKKNI baru', 'Untuk SKKNI revisi atau bidang lain.'], ['pakai', 'Pakai yang ada di bank', 'Tidak menyimpan file ini.']]); if (!j) return { tolak: true }; if (j === 'pakai') return { tolak: true, pakai: g.r }; }
-  const r = { id: 'SK' + idBaru(), ...meta, nama: '', berkas, unit: U.map(unitBank), sidik: sidikSK(U), status: 'berlaku', oleh: S.saya ? S.saya.nama : '', dibuat: new Date().toISOString() };
+  const r = { id: 'SK' + idBaru(), ...meta, nama: '', berkas, kejuruan: (kejuruan || []).filter(Boolean), unit: U.map(unitBank), sidik: sidikSK(U), status: 'berlaku', oleh: S.saya ? S.saya.nama : '', dibuat: new Date().toISOString() };
   BankSK.save(r); return { r }; }
+const bolehSK = r => !CLOUD || isAdmin() || !!(r.olehEmail && S.saya && r.olehEmail === S.saya.email);
+const daftarKejuruan = (lain) => [...new Set([...RefStore.list('kejuruan').map(r => r.nama), ...(lain || []).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'id'));
 function vBankSK() {
-  const B = BankSK.list(), q = (S.skCari || '').toLowerCase(), A = isAdmin(), L = B.filter(r => !q || (namaSK(r) + ' ' + r.unit.map(u => u.kode + ' ' + u.judul).join(' ')).toLowerCase().includes(q)).sort((a, b) => (a.status === 'tidak') - (b.status === 'tidak') || namaSK(a).localeCompare(namaSK(b), 'id'));
+  const B = BankSK.list(), q = (S.skCari || '').toLowerCase(), A = isAdmin(), kj = S.skKej || '', L = B.filter(r => !kj || (kj === '-' ? !(r.kejuruan || []).length : (r.kejuruan || []).some(x => samaTeks(x, kj)))).filter(r => !q || (namaSK(r) + ' ' + r.unit.map(u => u.kode + ' ' + u.judul).join(' ')).toLowerCase().includes(q)).sort((a, b) => (a.status === 'tidak') - (b.status === 'tidak') || namaSK(a).localeCompare(namaSK(b), 'id'));
   const kartu = r => { const dipakai = S.semua.filter(p => p.kurikulum.inti.some(u => r.unit.some(x => x.kode && x.kode === u.kode))).length;
     return `<article class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px;${r.status === 'tidak' ? 'opacity:.7' : ''}"><div class="row between" style="align-items:flex-start"><h2 style="font-size:16px">${esc(namaSK(r))}</h2>${r.status === 'tidak' ? '<span class="bd er">Tidak berlaku</span>' : '<span class="bd ok">Berlaku</span>'}</div>
+      <div class="row" style="gap:4px;flex-wrap:wrap">${(r.kejuruan || []).length ? r.kejuruan.map(k => `<span class="bd">${esc(k)}</span>`).join('') : '<span class="bd wa">Belum diberi kejuruan</span>'}</div>
       <div class="mut" style="font-size:13px">${r.unit.length} unit${r.kategori ? ' &middot; Kategori ' + esc(r.kategori) : ''}<br>Diunggah ${r.oleh ? 'oleh ' + esc(r.oleh) + ', ' : ''}${tgl(r.dibuat.slice(0, 10))}${dipakai ? ` &middot; dipakai di ${dipakai} kelas di browser ini` : ''}</div>
       <details><summary class="mut" style="cursor:pointer;font-size:13px">Lihat daftar unit</summary><ol style="margin:6px 0 0;padding-left:20px;font-size:13px;max-height:240px;overflow:auto">${r.unit.map(u => `<li><b>${esc(u.kode)}</b> ${esc(u.judul)}</li>`).join('')}</ol></details>
-      ${A ? `<div class="row"><button class="btn s" data-act="skUbah" data-id="${r.id}">Ubah identitas</button><button class="btn s" data-act="skStatus" data-id="${r.id}">${r.status === 'tidak' ? 'Tandai berlaku' : 'Tandai tidak berlaku'}</button><button class="btn s d" data-act="skHapus" data-id="${r.id}">Hapus</button></div>` : ''}</article>`; };
+      ${A || bolehSK(r) ? `<div class="row"><button class="btn s" data-act="skKej" data-id="${r.id}">Atur kejuruan</button>${A ? `<button class="btn s" data-act="skUbah" data-id="${r.id}">Ubah identitas</button><button class="btn s" data-act="skStatus" data-id="${r.id}">${r.status === 'tidak' ? 'Tandai berlaku' : 'Tandai tidak berlaku'}</button><button class="btn s d" data-act="skHapus" data-id="${r.id}">Hapus</button>` : ''}</div>` : ''}</article>`; };
   return `<div class="wrap"><div class="row between"><div><h1>Bank SKKNI</h1><div class="mut">SKKNI yang pernah diunggah, siap dipakai ulang di Kurikulum dan Materi. Yang disimpan adalah hasil bacaannya; kelas tetap menyimpan salinan unitnya sendiri.</div></div><div class="row"><button class="btn" data-act="daftar">Kembali ke Kelas saya</button><button class="btn p" data-act="skBankUnggah">Unggah SKKNI ke bank</button></div></div>
     <div class="card ${A ? 'ok' : ''}" style="padding:10px 14px;font-size:13px">${A ? 'Anda administrator: bisa mengubah identitas, menandai tidak berlaku, dan menghapus SKKNI.' : 'Mengubah, menandai tidak berlaku, dan menghapus SKKNI hanya bisa dilakukan administrator. Unggahan SKKNI yang sudah ada di bank otomatis dicegah.'} Bank ini tersimpan di browser ini; setelah database tersambung, bank dipakai bersama semua pengguna.</div>
-    <input placeholder="Cari bidang, nomor, kode, atau judul unit" value="${esc(S.skCari || '')}" id="skCari" aria-label="Cari SKKNI" style="max-width:420px">
+    <div class="row" style="gap:8px;flex-wrap:wrap"><input placeholder="Cari bidang, nomor, kode, atau judul unit" value="${esc(S.skCari || '')}" id="skCari" aria-label="Cari SKKNI" style="max-width:420px;flex:1">
+    <select id="skKej" aria-label="Saring menurut kejuruan" style="max-width:260px"><option value="">Semua kejuruan</option>${daftarKejuruan(B.flatMap(r => r.kejuruan || [])).map(k => `<option${samaTeks(k, kj) ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="-"${kj === '-' ? ' selected' : ''}>Belum diberi kejuruan</option></select></div>
     ${L.length ? `<div class="cards">${L.map(kartu).join('')}</div>` : `<div class="card" style="padding:28px;text-align:center"><h2>${B.length ? 'Tidak ada yang cocok' : 'Bank SKKNI masih kosong'}</h2><p class="mut">SKKNI yang diunggah di Kurikulum dan Materi otomatis masuk ke sini.</p></div>`}</div>`;
 }
 async function unggahImpor(f, jenis) {
@@ -3025,7 +3068,7 @@ async function unggahImpor(f, jenis) {
   try {
     const buf = await f.arrayBuffer(); let units;
     if (jenis === 'sk' || jenis === 'bank') { const L = await barisPDF(buf); units = bacaSKKNI(L); if (!units.length) { const hal = new Set(L.map(l => l.pg)).size || 1; throw new Error(L.length < 5 || L.length / hal < 3 ? 'PDF ini berupa gambar hasil scan, jadi teksnya tidak bisa dibaca. Cari PDF SKKNI versi teks (biasanya dari situs Kemnaker), pilih dari bank SKKNI, atau isi unit secara manual.' : 'Unit kompetensi tidak ditemukan. Pastikan file ini SKKNI lengkap (berisi Kode Unit, Judul Unit, Elemen Kompetensi, dan Kriteria Unjuk Kerja). Bila sudah benar, kirim file ini ke admin agar formatnya bisa dikenali.'); }
-      const h = await simpanKeBank(L, units, f.name);
+      const h = await simpanKeBank(L, units, f.name, jenis === 'sk' && S.cur ? [S.cur.program.kejuruan] : []);
       if (jenis === 'bank') { if (h.r) toast(namaSK(h.r) + ' disimpan ke bank (' + h.r.unit.length + ' unit).'); render(); return; }
       if (h.tolak) { if (h.pakai) { await bukaDariBank(h.pakai); render(); } return; }
       toast(namaSK(h.r) + ' juga disimpan ke bank SKKNI.'); }
@@ -3083,6 +3126,7 @@ document.addEventListener('input', e => {
   const t = e.target, pth = t.dataset.pth;
   if (t.dataset.ik) { ubahImpor(t); return; }
   if (t.dataset.ej && S.ej) { const k = t.dataset.ej; S.ej[k] = k === 'jp' ? +t.value || 0 : t.value; if (k === 'materi') S.ej.manual = true; return; }
+  if (t.id === 'skKej') { S.skKej = t.value; render(); return; }
   if (t.id === 'skCari') { S.skCari = t.value; const pos = t.selectionStart; render(); const c = $('#skCari'); if (c) { c.focus(); c.setSelectionRange(pos, pos); } return; }
   if (t.id === 'pbCari' && S.pilihB) { S.pilihB.cari = t.value; saringPilihBahan(); return; }
   if (t.id === 'pbDipilih' && S.pilihB) { S.pilihB.dipilih = t.checked; saringPilihBahan(); return; }
@@ -3222,10 +3266,11 @@ document.addEventListener('click', async e => {
   else if (a === 'admMuat') Awan.admin();
   else if (a === 'admTab') { S.admTab = b.dataset.t; render(); }
   else if (a === 'admAksi') { const j = b.dataset.j, e = b.dataset.e, kid = b.dataset.id, k = kid && S.adm.kelas.find(x => x.id === kid), u = e && S.adm.pengguna.find(x => x.email === e);
-    const tanyaan = { bersihFoto: 'Hapus sekarang semua foto dokumentasi yang sudah melewati masa simpan?', cadangan: 'Buat cadangan database sekarang? Prosesnya bisa memakan waktu hingga satu menit.', nonaktif: u && `Blokir akun ${u.nama} (${u.email})? Pengguna langsung keluar dari semua perangkat dan tidak bisa masuk lagi sampai blokir dibuka. Kelas miliknya tetap ada.`, hapusAkun: u && `Hapus akun ${u.nama} (${u.email})? Pengguna keluar dari semua perangkat dan dicabut dari semua kelas yang dibagikan kepadanya. ${u.kelas ? u.kelas + ' kelas miliknya dipindah ke arsip (bisa dipulihkan atau dipindahkan pemiliknya di tab Semua kelas). ' : ''}Karena LAPORIN terbuka untuk semua Gmail, orang ini masih bisa mendaftar lagi sebagai pengguna baru. Untuk mencegahnya, pilih Blokir.`, cabutAdmin: u && `Cabut hak administrator ${u.nama}?`, jadiAdmin: u && `Jadikan ${u.nama} administrator? Administrator bisa mengelola pengguna, semua kelas, dan bank SKKNI.`, arsip: k && `Arsipkan kelas "${k.judul}"? Kelas hilang dari daftar pemilik dan rekan, tetapi bisa dipulihkan.`, hapusPermanen: k && `Hapus permanen kelas "${k.judul}"? Berkasnya dipindah ke Sampah Google Drive. Unduh .laporin dulu bila perlu cadangan.` };
+    const tanyaan = { bersihFoto: 'Hapus sekarang semua foto dokumentasi yang sudah melewati masa simpan?', cadangan: 'Buat cadangan database sekarang? Prosesnya bisa memakan waktu hingga satu menit.', kurOtomatis: 'Masukkan kurikulum dari kelas yang sudah selesai ke bank kurikulum? Kurikulum yang jumlah dan kode unitnya sudah ada di bank tidak dimasukkan lagi. Prosesnya bisa memakan waktu hingga satu menit.', nonaktif: u && `Blokir akun ${u.nama} (${u.email})? Pengguna langsung keluar dari semua perangkat dan tidak bisa masuk lagi sampai blokir dibuka. Kelas miliknya tetap ada.`, hapusAkun: u && `Hapus akun ${u.nama} (${u.email})? Pengguna keluar dari semua perangkat dan dicabut dari semua kelas yang dibagikan kepadanya. ${u.kelas ? u.kelas + ' kelas miliknya dipindah ke arsip (bisa dipulihkan atau dipindahkan pemiliknya di tab Semua kelas). ' : ''}Karena LAPORIN terbuka untuk semua Gmail, orang ini masih bisa mendaftar lagi sebagai pengguna baru. Untuk mencegahnya, pilih Blokir.`, cabutAdmin: u && `Cabut hak administrator ${u.nama}?`, jadiAdmin: u && `Jadikan ${u.nama} administrator? Administrator bisa mengelola pengguna, semua kelas, dan bank SKKNI.`, arsip: k && `Arsipkan kelas "${k.judul}"? Kelas hilang dari daftar pemilik dan rekan, tetapi bisa dipulihkan.`, hapusPermanen: k && `Hapus permanen kelas "${k.judul}"? Berkasnya dipindah ke Sampah Google Drive. Unduh .laporin dulu bila perlu cadangan.` };
     if (tanyaan[j] && !(await tanya(tanyaan[j], 'Ya, lanjutkan'))) return;
     if (j === 'unduh') { try { const r = await Awan.api('adminAksi', { jenis: 'unduh', id: kid }); unduhJSON(r.data, (k.judul || 'Kelas').replace(/[^\w-]+/g, '_') + '_cadangan.laporin'); } catch (x) { toast(x.message); } return; }
-    await Awan.admin(j, { email: e, id: kid }); if (['arsip', 'pulih'].includes(j)) Awan.tarik(); }
+    const hs = await Awan.admin(j, { email: e, id: kid }); if (['arsip', 'pulih'].includes(j)) Awan.tarik();
+    if (j === 'kurOtomatis' && hs && hs.kurHasil) { const n = hs.kurHasil; toast(n.sisa < 0 ? 'Server sedang sibuk. Coba lagi sebentar lagi.' : `${n.baru} kurikulum baru masuk bank, ${n.sama} sudah ada di bank, ${n.tidak} belum lengkap (ada unit tanpa kode atau elemen)${n.sisa ? `. ${n.sisa} kelas belum sempat diproses: tekan tombol sekali lagi` : ''}.`); } }
   else if (a === 'lnaBuka') { S.view = 'libAdm'; S.libAdm = null; S.libEdit = null; render(); try { S.libAdm = await Awan.api('liburAdmin'); } catch (x) { toast(x.message); } render(); }
   else if (a === 'lnaTahun') { S.libTh = +b.dataset.y; S.libEdit = null; render(); }
   else if (a === 'lnaTambah') { const y = S.libTh || new Date().getFullYear(); S.libEdit.rows.push({ tgl: `${y}-01-01`, j: 'L', ket: '' }); render(); }
@@ -3429,11 +3474,14 @@ document.addEventListener('click', async e => {
   else if (a === 'skBankUnggah') $('#fileSkBank').click();
   else if (a === 'pilihBank') { const B = BankSK.list().sort((x, y) => (x.status === 'tidak') - (y.status === 'tidak') || namaSK(x).localeCompare(namaSK(y), 'id'));
     if (!B.length) { toast('Bank SKKNI masih kosong. Unggah SKKNI (PDF) terlebih dahulu.'); return; }
-    const id = await pilihan('Pilih SKKNI dari bank', B.map(r => [r.id, namaSK(r) + (r.status === 'tidak' ? ' (tidak berlaku)' : ''), `${r.unit.length} unit${r.oleh ? ', diunggah oleh ' + r.oleh : ''}`])); if (!id) return;
+    const id = await pilihan('Pilih SKKNI dari bank', B.map(r => [r.id, namaSK(r) + (r.status === 'tidak' ? ' (tidak berlaku)' : ''), `${r.unit.length} unit${(r.kejuruan || []).length ? ', kejuruan ' + r.kejuruan.join(', ') : ''}${r.oleh ? ', diunggah oleh ' + r.oleh : ''}`, r.kejuruan || []]), { awal: S.cur && S.cur.program.kejuruan }); if (!id) return;
     const r = BankSK.list().find(x => x.id === id); if (r.status === 'tidak' && !(await tanya(`${namaSK(r)} ditandai tidak berlaku. Tetap dipakai?`, 'Tetap pakai'))) return; await bukaDariBank(r); render(); }
   else if (a === 'skUbah') { if (!isAdmin()) return; const r = BankSK.list().find(x => x.id === b.dataset.id); if (!r) return;
     const bd = await tanyaTeks('Nama bidang SKKNI', 'Lanjut', r.bidang || ''); if (bd == null) return; const no = await tanyaTeks('Nomor Kepmenaker (kosongkan bila tidak ada)', 'Lanjut', r.nomor || ''); if (no == null) return; const th = await tanyaTeks('Tahun Kepmenaker', 'Simpan', r.tahun || ''); if (th == null) return;
     if (bd.trim()) r.bidang = bd.trim(); r.nomor = no.trim(); r.tahun = th.trim(); BankSK.save(r); render(); toast('Identitas SKKNI diperbarui.'); }
+  else if (a === 'skKej') { const r = BankSK.list().find(x => x.id === b.dataset.id); if (!r || !bolehSK(r)) return;
+    const k = await pilihBanyak(`Kejuruan untuk ${namaSK(r)}. Saat instruktur memilih SKKNI dari bank, daftarnya disaring sesuai kejuruan kelas. Boleh lebih dari satu.`, daftarKejuruan(r.kejuruan), r.kejuruan || []); if (!k) return;
+    r.kejuruan = k; BankSK.save(r); render(); toast(k.length ? 'Kejuruan SKKNI disimpan.' : 'Kejuruan dikosongkan: SKKNI ini tampil untuk semua kejuruan.'); }
   else if (a === 'skStatus') { if (!isAdmin()) return; const r = BankSK.list().find(x => x.id === b.dataset.id); if (r) { r.status = r.status === 'tidak' ? 'berlaku' : 'tidak'; BankSK.save(r); render(); } }
   else if (a === 'skHapus') { if (!isAdmin()) return; const r = BankSK.list().find(x => x.id === b.dataset.id); if (r && await tanya(`Hapus ${namaSK(r)} dari bank? Kelas yang sudah memakai unitnya tidak berubah.`, 'Hapus')) { BankSK.remove(r.id); render(); toast('SKKNI dihapus dari bank.'); } }
   else if (a === 'skSatu') { S.skPrev = { ids: [b.dataset.s], i: 0 }; render(); }
@@ -3533,7 +3581,7 @@ document.addEventListener('click', async e => {
 /* ================= Pemberitahuan versi baru =================
    Halaman ini (index.html di GitHub) diperiksa berkala. Bila nomor versinya lebih baru, muncul ajakan memuat ulang.
    Server juga diperiksa: administrator diberi tahu bila Code.gs belum diperbarui ke versi yang dibutuhkan aplikasi ini. */
-const API_PERLU = '1.11';
+const API_PERLU = '1.12';
 const lebihBaru = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 /* Aplikasi terpasang (PWA): sw.js di folder yang sama membuat LAPORIN tetap terbuka tanpa internet dan bisa dipasang di HP.
    Bila sw.js belum diunggah, pendaftaran gagal diam-diam dan aplikasi berjalan seperti biasa. */
