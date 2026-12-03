@@ -156,7 +156,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.44', VERSI_TGL = '3 Desember 2026';
+const VERSI = '2.45', VERSI_TGL = '3 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -703,7 +703,7 @@ function vMasuk() {
     <button class="btn lebar" data-act="panduan">Baca panduan singkat</button><p class="mut masuk-catatan">LAPORIN versi ${VERSI} (${VERSI_TGL}). Profil tersimpan di browser ini dan belum memakai kata sandi. Login akun aktif setelah database tersambung.</p></div></div>`;
 }
 function kartuBagi(p) {
-  const saya = S.saya, A = p.akses || [], lain = IStore.list().filter(r => r.id !== saya.id && !A.some(x => x.id === r.id));
+  const saya = S.saya, A = p.akses || [], lain = IStore.list().filter(r => r.id !== saya.id && !A.some(x => x.id === r.id)).sort((x, y) => String(x.nama || '').localeCompare(String(y.nama || ''), 'id', { sensitivity: 'base' }));
   const baris = A.map(x => `<tr><td><b>${esc(x.nama)}</b>${x.minta ? ' <span class="bd wa">Minta akses ikut mengisi</span>' : ''}</td><td>${x.minta ? `<div class="row"><button class="btn s p" data-act="aksesSetuju" data-u="${x.id}">Setujui</button><button class="btn s" data-act="aksesTolak" data-u="${x.id}">Tolak</button></div>` : `<select data-akses="${x.id}" aria-label="Hak akses ${esc(x.nama)}">${Object.entries(AKSES_L).map(([v, l]) => `<option value="${v}" ${x.level === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</td><td style="width:90px"><button class="btn s d" data-act="aksesCabut" data-u="${x.id}">Cabut</button></td></tr>`).join('');
   return `<section class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div><b>Berbagi kelas</b><div class="mut">Hanya Anda sebagai pemilik yang bisa memberi, mengubah, atau mencabut akses. <b>Ikut mengisi</b>: instruktur lain bisa melihat dan mengisi seluruh laporan, termasuk peserta, jurnal, dan nilai. <b>Lihat dan salin</b>: hanya melihat, lalu bisa menyalin menjadi kelas miliknya sendiri.</div></div>
     ${A.length ? `<div style="overflow:auto"><table class="tb" style="min-width:0"><thead><tr><th>Instruktur</th><th>Hak akses</th><th></th></tr></thead><tbody>${baris}</tbody></table></div>` : ''}
