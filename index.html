@@ -157,7 +157,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.46', VERSI_TGL = '4 Desember 2026';
+const VERSI = '2.47', VERSI_TGL = '8 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1113,7 +1113,7 @@ const PETUNJUK = {
   peserta: p => ['Peserta', ['<b>Punya file Excel, CSV, atau Word</b> (mis. data nominatif SIAPkerja)? Buka <b>Impor daftar peserta</b>, klik <b>Pilih file</b>, lalu pilih arti tiap kolom: Nama, L/P, NIK, tempat dan tanggal lahir, alamat. Kolom lain pilih <b>Abaikan</b>.', '<b>Punya tabel di layar?</b> Salin dari Excel lalu tempel di kotak teks impor.', '<b>Hanya ada gambar atau tangkapan layar?</b> Tempel gambarnya (Ctrl+V) atau klik <b>Pilih gambar</b>. Cocokkan hasilnya dengan gambar asli sebelum disimpan.', 'Atau ketik manual dengan tombol tambah di bawah tabel. Pilih <b>satu ketua kelas</b>; namanya dipakai di berita acara serah terima.', 'Klik <b>Urutkan A&ndash;Z</b> atau <b>Z&ndash;A</b> untuk mengurutkan nama; urutan ini dipakai di semua laporan. Salah impor? Klik <b>Kosongkan daftar peserta</b>, lalu impor ulang.']],
   kurikulum: p => p.kurikulum.inti.length ? ['Kurikulum dan materi', ['Periksa <b>JP</b> tiap unit. <b>Hitung JP otomatis</b> membagi kuota JP inti menurut beban materi; centang <b>Kunci</b> pada unit yang JP-nya sudah Anda tetapkan.', 'Atur <b>urutan unit</b> dengan tombol &#9650; &#9660;; urutan ini dipakai saat menyusun jurnal.', 'Periksa <b>aspek kritis</b> tiap unit; dipakai di laporan penilaian per unit.', 'Tambahkan <b>materi penunjang</b> (mis. Fisik, Mental, Disiplin) di bagian bawah.', 'Kurikulum sudah rapi? Klik <b>Simpan ke bank kurikulum</b> agar instruktur lain dengan program yang sama bisa memakainya.']]
     : ['Kurikulum dan materi', ['Pilih <b>sumber unit</b> yang paling mudah:', '&bull; <b>Ambil dari bank kurikulum</b>: kurikulum dari kelas lain yang sudah selesai, lengkap dengan JP. Daftarnya disaring sesuai kejuruan di Program Pelatihan; ganti saringan bila perlu.', '&bull; <b>Pilih dari bank SKKNI</b> atau <b>Unggah SKKNI (PDF)</b>: centang unit yang dibutuhkan; JP ditentukan sesudahnya.', '&bull; <b>Unggah kurikulum (Word, PDF, Excel)</b>: file kurikulum balai; pilih kolom kode, judul, dan JP, lalu periksa hasilnya.', 'Setelah unit masuk, tentukan JP-nya dengan <b>Hitung JP otomatis</b> atau isi sendiri.']],
-  jurnal: p => ['Jurnal harian', ['Klik <b>Susun otomatis</b> untuk membuat jurnal seluruh hari pelatihan dari urutan dan JP unit di kurikulum.', 'Pilih tanggal untuk menyesuaikan isi hari itu: unit, elemen, JP, dan instruktur.', 'Instruktur berganti? Gunakan <b>Ganti instruktur</b> untuk mengganti banyak entri sekaligus.', 'Mau menyusun ulang? <b>Kosongkan jurnal</b> semua atau per minggu, dengan pilihan menyisakan materi penunjang.']],
+  jurnal: p => ['Jurnal harian', ['Klik <b>Susun otomatis</b> untuk membuat jurnal seluruh hari pelatihan dari urutan dan JP unit di kurikulum.', 'Pilih tanggal untuk menyesuaikan isi hari itu: unit, elemen, JP, dan instruktur.', 'Ingin materi lebih rinci? Di jendela entri, centang <b>kriteria unjuk kerja (KUK)</b> di bawah elemen; teks materi di daftar hadir terisi dari KUK yang dicentang.', 'Instruktur berganti? Gunakan <b>Ganti instruktur</b> untuk mengganti banyak entri sekaligus.', 'Mau menyusun ulang? <b>Kosongkan jurnal</b> semua atau per minggu, dengan pilihan menyisakan materi penunjang.']],
   bahan: p => ['Bahan pelatihan', ['Klik <b>Unggah bon bahan</b> (PDF, Word, atau Excel, format bebas). Pilih arti tiap kolom: nama barang, spesifikasi, satuan, jumlah. Kolom harga pilih <b>Abaikan</b>; kolom berisi "8 kg" pilih <b>Jumlah + satuan</b>.', 'Atur <b>pemakaian per minggu</b>: pakai <b>Distribusi otomatis</b>, atau isi sendiri per minggu. Mau mengulang? <b>Kosongkan distribusi</b>.', 'Di daftar bahan, isi <b>Terpakai, masih layak</b> untuk bahan yang sudah dipakai tetapi masih bagus; jumlahnya ikut menjadi sisa.', 'Pilih <b>Ket. sisa</b>: <b>Diserahkan ke peserta</b> atau <b>Dikembalikan ke gudang</b> otomatis dibuatkan berita acara.', 'Isi <b>Hasil praktik</b> bila hasil karya peserta diserahkan ke peserta.']],
   penilaian: p => ['Penilaian', ['Pilih metode: <b>L/TL</b> berdasarkan aspek kritis, atau <b>Angka</b> dengan passing grade per unit.', 'Isi <b>Penilaian ke-1</b> untuk semua peserta. Kesempatan ke-2 dan ke-3 hanya untuk peserta yang belum lulus (paling banyak 3 kali per unit).', 'Rekap penilaian memakai hasil kesempatan terakhir yang terisi.', 'Klik <b>Cat.</b> untuk menulis catatan per unit; tercetak di laporan penilaian per unit kompetensi.']],
   status: p => ['Status akhir peserta', ['Isi jumlah hari <b>tidak hadir</b> tiap peserta dari daftar hadir.', 'Status lulus dan dokumen yang berhak diterima dihitung otomatis dari kehadiran dan penilaian.', 'Surat Keterangan Pernah Mengikuti Pelatihan bisa diunduh sebagai file Word bila diperlukan.']],
@@ -1286,6 +1286,10 @@ const entriHari = (p, d) => p.jurnal.map((e, i) => ({ e, i })).filter(x => x.e.t
 const isiHari = (p, d, kecuali = -1) => entriHari(p, d).reduce((a, x) => a + (x.i === kecuali ? 0 : +x.e.jp || 0), 0);
 function insDefault(p, tipe) { const I = p.personil.instruktur.filter(i => i.nama); return ((tipe === 'penunjang' && I.find(i => i.peran === 'Penunjang')) || I.find(i => i.peran === 'Inti') || I[0] || { nama: '' }).nama; }
 const materiDari = (it, el) => it ? (el.length && it.el.length ? el.map(i => it.el[i]).filter(Boolean).join('; ') : it.judul) : '';
+/* KUK terpilih disimpan sebagai kunci "elemen.kuk" (indeks dari 0), mis. "0.1" = KUK ke-2 elemen ke-1. */
+const urutKuk = K => [...new Set(K)].sort((a, b) => { const [x1, y1] = a.split('.').map(Number), [x2, y2] = b.split('.').map(Number); return x1 - x2 || y1 - y2; });
+const teksKuk = (it, k) => { const [i, j] = k.split('.').map(Number); return ((it && it.kuk && it.kuk[i]) || [])[j] || ''; };
+const materiKuk = (it, K) => urutKuk(K).map(k => teksKuk(it, k)).filter(Boolean).join('; ');
 function teksMateri(p, e) { const it = itemDari(p, e.uid); return e.materi || materiDari(it, e.el || []) || '-'; }
 function saranBerikut(p, d, kecuali = -1) {
   const urut = p.jurnal.map((e, i) => ({ e, i })).filter(x => x.e.uid && x.e.tanggal <= d && x.i !== kecuali).sort((a, b) => a.e.tanggal.localeCompare(b.e.tanggal) || a.i - b.i), last = urut[urut.length - 1];
@@ -1642,7 +1646,7 @@ function vJurnal(p) {
       <aside class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px"><b>Sisa JP per unit</b>${ind.map(i => `<div class="row between"><span>Jatah ${esc(i.nama)}</span><span class="bd ${pakaiIns(i.nama) === +i.jatah ? 'ok' : 'wa'}">${pakaiIns(i.nama)} / ${+i.jatah || 0} JP</span></div>`).join('')}${panel}<div class="mut" style="font-size:12px;border-top:1px solid var(--ln);padding-top:10px">Pas berarti sisa unit sama dengan JP yang masih kosong hari ini.</div></aside></div>` + rekapInsJurnal(p, h, d) + kaki('jurnal');
 }
 function bukaEntri(p, d, idx) {
-  if (idx >= 0) { const e = p.jurnal[idx]; S.ej = { tanggal: d, idx, id: e.id, uid: e.uid || '', el: [...(e.el || [])], materi: e.materi || '', manual: !!e.manual, jp: e.jp, ins: e.ins || '' }; return; }
+  if (idx >= 0) { const e = p.jurnal[idx]; S.ej = { tanggal: d, idx, id: e.id, uid: e.uid || '', el: [...(e.el || [])], kuk: [...(e.kuk || [])], materi: e.materi || '', manual: !!e.manual, dariKuk: !!(e.kuk && e.kuk.length && !e.manual), jp: e.jp, ins: e.ins || '' }; return; }
   const s = saranBerikut(p, d), slot = kap(p, d) - isiHari(p, d);
   S.ej = s ? { tanggal: d, idx: -1, uid: s.it.u.uid, el: s.el, materi: materiDari(s.it, s.el), manual: false, jp: Math.min(s.sisa, slot), ins: insDefault(p, s.it.tipe) } : { tanggal: d, idx: -1, uid: '', el: [], materi: '', manual: true, jp: slot, ins: insDefault(p, 'inti') };
 }
@@ -1652,15 +1656,18 @@ function vEntri() {
     + `<label class="pick ${!E.uid ? 'on' : ''}"><input type="radio" name="ejU" data-act="ejUnit" data-uid="" ${!E.uid ? 'checked' : ''} style="width:auto"><span>Materi bebas, misalnya pembukaan, ujian, atau kunjungan industri</span></label>`;
   const pakai = new Set(p.jurnal.filter((e, i) => i !== E.idx && e.uid === E.uid).flatMap(e => e.el || []));
   const els = it && it.el.length ? it.el.map((t, i) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:4px 0"><input type="checkbox" data-act="ejEl" data-i="${i}" ${E.el.includes(i) ? 'checked' : ''} style="width:auto;margin-top:3px"><span style="flex:1">${i + 1}. ${esc(t)}</span><span class="bd ${pakai.has(i) ? 'gr' : 'wa'}">${pakai.has(i) ? 'Sudah dipakai' : 'Belum dipakai'}</span></label>`).join('') : `<div class="mut">${it ? 'Unit ini belum memiliki elemen atau topik.' : 'Tidak ada elemen untuk materi bebas.'}</div>`;
-  const saran = it ? [...new Set(E.el.flatMap(i => it.kuk[i] || []))].slice(0, 10) : [];
+  /* Kriteria unjuk kerja dari elemen yang dicentang, dengan kotak centang. */
+  const K = new Set(E.kuk || []), pakaiK = new Set(p.jurnal.filter((e, i) => i !== E.idx && e.uid === E.uid).flatMap(e => e.kuk || []));
+  const adaKuk = it && E.el.some(i => (it.kuk[i] || []).length);
+  const kukHtml = adaKuk ? E.el.filter(i => (it.kuk[i] || []).length).map(i => `<div style="margin-top:6px"><div style="font-size:13px;font-weight:600">${i + 1}. ${esc(it.el[i])}</div>${it.kuk[i].map((t, j) => { const k = i + '.' + j; return `<label style="display:flex;gap:10px;align-items:flex-start;padding:3px 0 3px 18px"><input type="checkbox" data-act="ejKuk" data-k="${k}" ${K.has(k) ? 'checked' : ''} style="width:auto;margin-top:3px"><span style="flex:1;font-size:14px">${i + 1}.${j + 1} ${esc(t)}</span>${pakaiK.has(k) ? '<span class="bd gr">Sudah dipakai</span>' : ''}</label>`; }).join('')}</div>`).join('') : '';
   const I = p.personil.instruktur.filter(i => i.nama);
   return `<div class="ov" style="place-items:start center;overflow:auto"><div class="card" role="dialog" aria-modal="true" aria-label="Entri jurnal" style="max-width:860px;width:100%;padding:20px;display:flex;flex-direction:column;gap:16px">
     <div class="row between"><div><h2>${E.idx >= 0 ? 'Ubah' : 'Tambah'} entri jurnal</h2><div class="mut">${tgl(E.tanggal, 1)}. JP kosong yang tersedia: ${slot} JP.</div></div><button class="btn" data-act="ejBatal">Batal</button></div>
     <div><b>1. Unit atau materi</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:260px;overflow:auto">${opsi}</div></div>
     <div><b>2. Elemen kompetensi</b> <span class="mut">(boleh lebih dari satu, boleh dilewati)</span><div style="margin-top:6px">${els}</div></div>
     <div><label class="f" style="font-size:14px;color:var(--tx)">3. Materi yang dicetak di daftar hadir<textarea data-ej="materi" rows="3">${esc(E.materi)}</textarea></label>
-      <div class="mut" style="font-size:12px;margin-top:4px">${E.manual ? 'Ditulis sendiri.' : 'Terisi otomatis dari elemen. Ubah bebas agar lebih spesifik.'}</div>
-      ${saran.length ? `<div style="margin-top:8px"><div class="mut" style="font-size:12px;margin-bottom:6px">Saran materi dari kriteria unjuk kerja, klik untuk memakai:</div>${saran.map((t, k) => `<button class="chip" data-act="ejSaran" data-k="${k}">${esc(t)}</button>`).join('')}</div>` : ''}</div>
+      <div class="mut" style="font-size:12px;margin-top:4px">${E.manual ? 'Ditulis sendiri. Kriteria yang dicentang ditambahkan ke akhir teks.' : E.dariKuk ? 'Terisi otomatis dari kriteria unjuk kerja yang dicentang. Ubah bebas agar lebih spesifik.' : 'Terisi otomatis dari elemen. Centang kriteria unjuk kerja di bawah agar lebih rinci, atau ubah bebas.'}</div>
+      ${kukHtml ? `<div style="margin-top:10px;border:1px solid var(--ln);border-radius:10px;padding:10px 12px"><div class="row between" style="gap:8px"><span class="mut" style="font-size:12px">Kriteria unjuk kerja (KUK) dari elemen yang dicentang. Centang untuk menjadikannya materi:</span>${K.size ? '<button class="btn s" data-act="ejKukHapus">Hapus centang</button>' : ''}</div>${kukHtml}</div>` : ''}</div>
     <div class="row" style="align-items:flex-start;gap:20px"><label class="f" style="font-size:14px;color:var(--tx);max-width:160px">4. Jumlah JP<input type="number" min="1" data-ej="jp" value="${esc(E.jp)}"></label>
       <label class="f" style="font-size:14px;color:var(--tx);flex:1;min-width:220px">5. Instruktur<select data-ej="ins"><option value="">Pilih instruktur</option>${I.map(i => `<option ${i.nama === E.ins ? 'selected' : ''} value="${esc(i.nama)}">${esc(i.nama)} (${i.peran})</option>`).join('')}</select></label></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="ejBatal">Batal</button><button class="btn p" data-act="ejSimpan">Simpan entri</button></div></div></div>`;
@@ -3457,18 +3464,25 @@ document.addEventListener('click', async e => {
     if (!(await tanya(`Isi ${kos} JP yang masih kosong secara berurutan: materi penunjang dahulu, lalu unit inti sesuai urutan kurikulum, dibagi per elemen kompetensi. Entri yang sudah ada tidak diubah. Lanjutkan?`, 'Susun otomatis'))) return;
     const n = susunOtomatis(S.cur); simpanNanti(); await render(); toast(n + ' entri dibuat. Periksa dan ubah per tanggal sesuai kebutuhan.'); }
   else if (a === 'ejBatal') { S.ej = null; render(); }
-  else if (a === 'ejUnit') { const E = S.ej, p = S.cur, it = itemDari(p, b.dataset.uid); E.uid = b.dataset.uid; E.el = [];
+  else if (a === 'ejUnit') { const E = S.ej, p = S.cur, it = itemDari(p, b.dataset.uid); E.uid = b.dataset.uid; E.el = []; E.kuk = []; E.dariKuk = false;
     if (it) { const slot = kap(p, E.tanggal) - isiHari(p, E.tanggal, E.idx), pakai = new Set(p.jurnal.filter((e, i) => i !== E.idx && e.uid === it.u.uid).flatMap(e => e.el || [])), el = it.el.findIndex((_, i) => !pakai.has(i));
       E.el = el >= 0 ? [el] : []; E.jp = Math.max(1, Math.min(sisaItem(p, it, E.idx), slot)); E.ins = insDefault(p, it.tipe); }
     if (!E.manual || !it) { E.materi = materiDari(it, E.el); E.manual = !it; } render(); }
-  else if (a === 'ejEl') { const E = S.ej, i = +b.dataset.i; E.el = b.checked ? [...new Set([...E.el, i])].sort((x, y) => x - y) : E.el.filter(x => x !== i); if (!E.manual) E.materi = materiDari(itemDari(S.cur, E.uid), E.el); render(); }
-  else if (a === 'ejSaran') { const E = S.ej, it = itemDari(S.cur, E.uid), t = [...new Set(E.el.flatMap(i => it.kuk[i] || []))][+b.dataset.k]; E.materi = E.manual && E.materi.trim() ? E.materi.trim() + '; ' + t : t; E.manual = true; render(); }
+  else if (a === 'ejEl') { const E = S.ej, i = +b.dataset.i, it = itemDari(S.cur, E.uid); E.el = b.checked ? [...new Set([...E.el, i])].sort((x, y) => x - y) : E.el.filter(x => x !== i);
+    E.kuk = (E.kuk || []).filter(k => E.el.includes(+k.split('.')[0]));
+    if (!E.manual) { E.dariKuk = E.kuk.length > 0; E.materi = E.dariKuk ? materiKuk(it, E.kuk) : materiDari(it, E.el); } render(); }
+  else if (a === 'ejKuk') { const E = S.ej, it = itemDari(S.cur, E.uid), k = b.dataset.k; E.kuk = b.checked ? urutKuk([...(E.kuk || []), k]) : (E.kuk || []).filter(x => x !== k);
+    if (E.manual) { const t = teksKuk(it, k); if (b.checked && t && !E.materi.includes(t)) E.materi = E.materi.trim() ? E.materi.trim() + '; ' + t : t; }
+    else { E.dariKuk = E.kuk.length > 0; E.materi = E.dariKuk ? materiKuk(it, E.kuk) : materiDari(it, E.el); }
+    const y = window.scrollY, ov = b.closest('.ov'), sy = ov ? ov.scrollTop : 0; render(); window.scrollTo(0, y); const ov2 = document.querySelector('.ov'); if (ov2) ov2.scrollTop = sy; }
+  else if (a === 'ejKukHapus') { const E = S.ej; E.kuk = []; if (!E.manual) { E.dariKuk = false; E.materi = materiDari(itemDari(S.cur, E.uid), E.el); } render(); }
   else if (a === 'ejSimpan') { const E = S.ej, p = S.cur, slot = kap(p, E.tanggal) - isiHari(p, E.tanggal, E.idx), jp = +E.jp || 0, it = itemDari(p, E.uid);
     if (jp <= 0) { toast('Isi jumlah JP.'); return; }
     if (jp > slot) { toast(`Melebihi JP kosong hari ini (${slot} JP).`); return; }
     if (it && jp > sisaItem(p, it, E.idx)) { toast(`Melebihi sisa JP unit ini (${sisaItem(p, it, E.idx)} JP).`); return; }
     if (!(E.materi || '').trim() && !it) { toast('Tulis materinya.'); return; }
-    const v = { id: E.id || idBaru(), tanggal: E.tanggal, uid: E.uid, el: E.el, materi: (E.materi || '').trim() || materiDari(it, E.el), manual: E.manual, jp, ins: E.ins };
+    const v = { id: E.id || idBaru(), tanggal: E.tanggal, uid: E.uid, el: E.el, kuk: (E.kuk || []).filter(k => E.el.includes(+k.split('.')[0])), materi: (E.materi || '').trim() || (E.kuk && E.kuk.length ? materiKuk(it, E.kuk) : materiDari(it, E.el)), manual: E.manual, jp, ins: E.ins };
+    if (!v.kuk.length) delete v.kuk;
     E.idx >= 0 ? p.jurnal[E.idx] = v : p.jurnal.push(v); S.ej = null; simpanNanti(); render(); }
   else if (a === 'nilaiCat') { const p = S.cur, s0 = p.peserta.find(x => x.id === b.dataset.s), u0 = p.kurikulum.inti.find(x => x.uid === b.dataset.u); if (!s0 || !u0) return;
     const t = await tanyaTeks(`Catatan untuk ${s0.nama}, unit ${u0.kode || u0.judul}. Tampil di laporan Penilaian per unit kompetensi. Kosongkan untuk menghapus.`, 'Simpan', catNilai(p, s0.id, u0.uid)); if (t == null) return;
