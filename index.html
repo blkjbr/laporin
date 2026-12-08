@@ -157,7 +157,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.48', VERSI_TGL = '8 Desember 2026';
+const VERSI = '2.49', VERSI_TGL = '8 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -3759,7 +3759,7 @@ document.addEventListener('click', async e => {
 /* ================= Pemberitahuan versi baru =================
    Halaman ini (index.html di GitHub) diperiksa berkala. Bila nomor versinya lebih baru, muncul ajakan memuat ulang.
    Server juga diperiksa: administrator diberi tahu bila Code.gs belum diperbarui ke versi yang dibutuhkan aplikasi ini. */
-const API_PERLU = '1.14';
+const API_PERLU = '1.15';
 const lebihBaru = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 /* Aplikasi terpasang (PWA): sw.js di folder yang sama membuat LAPORIN tetap terbuka tanpa internet dan bisa dipasang di HP.
    Bila sw.js belum diunggah, pendaftaran gagal diam-diam dan aplikasi berjalan seperti biasa. */
