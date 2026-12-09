@@ -157,7 +157,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.52', VERSI_TGL = '9 Desember 2026';
+const VERSI = '2.53', VERSI_TGL = '9 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -585,7 +585,7 @@ function status(p) {
     program: !!(g.nama && g.tglMulai && totalJP(p) > 0),
     personil: p.personil.instruktur.some(i => i.peran === 'Inti' && i.nama),
     peserta: p.peserta.length > 0,
-    kurikulum: p.kurikulum.inti.length > 0 && sum(p.kurikulum.inti) === +g.jpInti && sum(p.kurikulum.penunjang) === +g.jpPenunjang,
+    kurikulum: p.kurikulum.inti.length > 0 && sum(p.kurikulum.inti) === +g.jpInti && sum(p.kurikulum.penunjang) === +g.jpPenunjang && !unitKembar(p).length,
     jurnal: { lengkap, total: hari.length }, penilaian: !!dinilai
   };
   s.persiapan = s.program && s.personil && s.peserta && s.kurikulum;
@@ -1276,7 +1276,7 @@ const RINGKAS = {
   penilaian: p => { const U = p.kurikulum.inti, n = p.peserta.length * U.length, isi = p.peserta.reduce((a, s) => a + U.filter(u => nilaiSel(p, s, u) !== '').length, 0), bl = p.peserta.filter(s => U.some(u => statusSel(p, s, u) === 'TL')).length;
     return `${isi} dari ${n} nilai terisi. ` + (bl ? `${bl} peserta memiliki unit Tidak Lulus.` : 'Belum ada nilai Tidak Lulus.'); },
   jurnal: p => { const h = hariPelatihan(p), n = h.filter(d => isiHari(p, d) >= kap(p, d)).length, tj = p.jurnal.filter(e => h.includes(e.tanggal)).reduce((a, e) => a + (+e.jp || 0), 0); return `${n} dari ${h.length} hari lengkap. ${tj} dari ${totalJP(p)} JP sudah terjadwal.`; },
-  kurikulum: p => { const t = (a, b) => a === b ? 'pas' : a > b ? 'lebih ' + (a - b) : 'kurang ' + (b - a), si = jum(p.kurikulum.inti), sp = jum(p.kurikulum.penunjang); return `Unit inti ${si} dari ${+p.program.jpInti} JP (${t(si, +p.program.jpInti)}). Materi penunjang ${sp} dari ${+p.program.jpPenunjang} JP (${t(sp, +p.program.jpPenunjang)}).`; }
+  kurikulum: p => { const t = (a, b) => a === b ? 'pas' : a > b ? 'lebih ' + (a - b) : 'kurang ' + (b - a), si = jum(p.kurikulum.inti), sp = jum(p.kurikulum.penunjang), nk = unitKembar(p).length; return (nk ? `${nk} kode unit kembar, perlu digabung. ` : '') + `Unit inti ${si} dari ${+p.program.jpInti} JP (${t(si, +p.program.jpInti)}). Materi penunjang ${sp} dari ${+p.program.jpPenunjang} JP (${t(sp, +p.program.jpPenunjang)}).`; }
 };
 const HAL = {
   personil: p => kepala('Personil', RINGKAS.personil(p))
@@ -1301,6 +1301,7 @@ const HAL = {
     + (() => { const J = S.jpBaru; if (!J || J.id !== p.id || S.baca) return ''; const B = p.kurikulum.inti.filter(u => J.kode.includes(u.kode) && !+u.jp); if (!B.length) return ''; const isi = jum(p.kurikulum.inti), q = +p.program.jpInti;
       return `<div class="card salinPilih" style="padding:14px 18px;display:flex;flex-direction:column;gap:10px" role="status"><div><b style="font-size:15px">${B.length} unit baru belum diberi JP</b><div class="mut" style="font-size:13px;margin-top:2px">Kuota JP unit inti ${q} JP, sudah terisi ${isi} JP${q - isi > 0 ? `, sisa ${q - isi} JP` : ''}. Unit baru ditandai kuning di tabel di bawah.</div></div>
       <div class="row" style="gap:8px"><button class="btn p" data-act="jpBaruOto">Hitung JP otomatis untuk unit baru</button><button class="btn" data-act="jpBaruManual">Isi manual</button><button class="btn s" data-act="jpBaruTutup">Nanti saja</button></div></div>`; })()
+    + bannerKembar(p)
     + `<div class="row between"><h2>Unit kompetensi inti</h2><div class="row">${S.baca ? '' : `<button class="btn" data-act="kurBankAmbil">Ambil dari bank kurikulum</button>${p.kurikulum.inti.length ? '<button class="btn" data-act="kurBankSimpan">Simpan ke bank kurikulum</button>' : ''}`}<button class="btn" data-act="pilihBank">Pilih dari bank SKKNI</button><button class="btn" data-act="unggahSk">Unggah SKKNI (PDF)</button><button class="btn" data-act="unggahKur">Unggah kurikulum (Word, PDF, Excel)</button><button class="btn" data-act="jpOtomatis">Hitung JP otomatis</button></div></div>`
     + tbl([['No', '44px'], ['Kode unit', '176px'], ['Judul unit', '300px'], ['Elemen kompetensi, satu per baris', '340px'], ['Beban materi', '96px'], ['Teori', '84px'], ['Praktik', '84px'], ['JP', '84px'], ['Kunci', '56px'], ['Urutan', '104px'], ['', '92px']], p.kurikulum.inti.map((u, i) => { const b = `kurikulum.inti.${i}.`, baru = S.jpBaru && S.jpBaru.id === p.id && S.jpBaru.kode.includes(u.kode) && !+u.jp; return `<tr${baru ? ' style="background:color-mix(in srgb,var(--wa) 18%,transparent)"' : ''}><td>${i + 1}${baru ? '<div><span class="bd wa" style="font-size:10px">baru</span></div>' : ''}</td><td>${inp(b + 'kode', u.kode, 'aria-label="Kode unit"')}</td><td><textarea data-pth="${b}judul" rows="${Math.max(2, Math.ceil(String(u.judul || '').length / 34))}" aria-label="Judul unit" class="judulUnit">${esc(u.judul || '')}</textarea></td><td><textarea data-pth="${b}elemen" data-arr rows="${Math.max(2, (u.elemen || []).length)}" aria-label="Elemen kompetensi">${esc((u.elemen || []).join('\n'))}</textarea></td><td class="mut" style="font-size:12px">${bebanTeks(u)}</td>${sel_tp(p, 'inti', i)}<td>${inp(b + 'jp', u.jp, 'type="number" min="0" data-n aria-label="JP unit"')}</td><td><input type="checkbox" data-pth="${b}tetap" ${u.tetap ? 'checked' : ''} aria-label="Kunci JP unit ini" style="width:auto"></td><td>${geserBtn('kurikulum.inti', i, p.kurikulum.inti.length)}</td><td>${hapusBtn('kurikulum.inti', i)}</td></tr>`; }), 'Belum ada unit. Unggah SKKNI, unggah berkas kurikulum, atau tambahkan manual.', '1460px;table-layout:fixed') + tambahBawah('kurikulum.inti', '+ Tambah unit')
     + (() => { const n = kodeDariBank(p, true); return n && !S.baca ? `<div class="card wa" style="padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">${n} unit belum punya kode unit, padahal judulnya cocok dengan SKKNI di bank.</span><button class="btn s p" data-act="kodeBank">Isi kode unit dari bank SKKNI</button></div>` : ''; })()
@@ -1729,7 +1730,7 @@ async function kurBankAmbil(p) {
   if (p.kurikulum.inti.length && !(await tanya(`Ganti ${p.kurikulum.inti.length} unit inti di kelas ini dengan ${r.units} unit dari bank?${adaJ ? ' Entri jurnal yang memakai unit lama akan dihapus.' : ''}${j === 'semua' && p.bahan.daftar.length ? ' Daftar bahan juga diganti.' : ''}`, 'Ganti'))) return;
   let D; try { D = await denganSibuk('Mengambil kurikulum...', () => KurBank.ambil(id)); } catch (x) { toast(x.message); return; } if (!D || !D.inti) { toast('Data kurikulum tidak ditemukan.'); return; }
   const lama = new Set(p.kurikulum.inti.map(u => u.uid)); p.jurnal = p.jurnal.filter(e => !lama.has(e.uid));
-  p.kurikulum.inti = D.inti.map(u => { const c = clone(u); delete c.uid; return c; });
+  p.kurikulum.inti = gabungUnitList(D.inti).map(u => { const c = clone(u); delete c.uid; return c; });
   if (j === 'semua' && D.bahan && D.bahan.length) { p.bahan.daftar = D.bahan.map(b => ({ ...clone(b), id: 'B' + idBaru() })); p.bahan.pakai = {}; }
   normal(p); simpanNanti(); render(); toast(`${p.kurikulum.inti.length} unit inti${j === 'semua' && D.bahan && D.bahan.length ? ` dan ${D.bahan.length} bahan` : ''} dimasukkan dari bank kurikulum.`);
 }
@@ -1962,6 +1963,38 @@ function pgStatus(p) {
 const kelipatanJP = p => { const v = +p.kurikulum.kelipatan; return [1, 2, 4, 8].includes(v) ? v : 4; };
 const porsiTeori = p => { const v = p.kurikulum.porsiTeori; return v === '' || v == null || isNaN(+v) ? 30 : Math.max(0, Math.min(100, +v)); };
 const teoriManual = u => u.teori !== '' && u.teori != null && !isNaN(+u.teori);
+/* ---- Unit kembar: satu kode unit hanya boleh muncul sekali di kurikulum ----
+   Kode dibandingkan tanpa beda huruf besar-kecil, spasi, dan tanda hubung. Unit kembar digabung: JP dan JP teori dijumlahkan,
+   elemen/KUK/aspek kritis/peralatan disatukan tanpa duplikat. Jurnal dan nilai yang memakai unit kembar dipindah ke unit gabungan. */
+const normKodeUnit = k => String(k || '').normalize('NFKC').toUpperCase().replace(/[\s​-‍﻿]/g, '').replace(/[‐‑‒–—−]/g, '-').replace(/[·•,]/g, '.');
+const normTeks = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function satukanUnit(a, b) { /* b digabung ke a; mengembalikan peta indeks elemen b -> indeks di a */
+  const peta = [], E = a.elemen = a.elemen || [], K = a.kuk = a.kuk || [];
+  (b.elemen || []).forEach((e, i) => { let j = E.findIndex(x => normTeks(x) === normTeks(e)); if (j < 0) { E.push(e); K[E.length - 1] = []; j = E.length - 1; }
+    const kk = K[j] = K[j] || []; ((b.kuk || [])[i] || []).forEach(t => { if (!kk.some(x => normTeks(x) === normTeks(t))) kk.push(t); }); peta[i] = j; });
+  const tA = teoriManual(a), tB = teoriManual(b); a.teori = tA || tB ? (tA ? +a.teori : 0) + (tB ? +b.teori : 0) : ''; a.jp = (+a.jp || 0) + (+b.jp || 0);
+  const gab = (x, y) => { const o = [...(x || [])]; (y || []).forEach(v => { if (!o.some(w => JSON.stringify(w) === JSON.stringify(v))) o.push(v); }); return o; };
+  a.ak = gab(a.ak, b.ak); a.alat = gab(a.alat, b.alat); if (!a.judul && b.judul) a.judul = b.judul; return peta; }
+/* Untuk daftar unit baru (impor, bank): gabungkan yang kodenya sama. */
+function gabungUnitList(L) { const out = [], ada = new Map();
+  (L || []).forEach(u => { const k = normKodeUnit(u.kode); if (!k) { out.push(u); return; } const a = ada.get(k); if (a) satukanUnit(a, clone(u)); else { const c = clone(u); ada.set(k, c); out.push(c); } }); return out; }
+function unitKembar(p) { const M = new Map(); (p.kurikulum.inti || []).forEach(u => { const k = normKodeUnit(u.kode); if (k) M.set(k, [...(M.get(k) || []), u]); }); return [...M.values()].filter(x => x.length > 1); }
+/* Menggabungkan unit kembar di kelas yang sudah berjalan. Mengembalikan jumlah nilai yang bentrok (dipakai nilai unit pertama). */
+function gabungKembarKelas(p) { let bentrok = 0;
+  unitKembar(p).forEach(G => { const a = G[0];
+    G.slice(1).forEach(b => { const peta = satukanUnit(a, b);
+      p.jurnal.forEach(e => { if (e.uid !== b.uid) return; e.uid = a.uid; e.el = [...new Set((e.el || []).map(i => peta[i] ?? i))].sort((x, y) => x - y);
+        if (e.kuk) e.kuk = e.kuk.map(k => { const [i, j] = k.split('.').map(Number), ii = peta[i] ?? i, t = ((b.kuk || [])[i] || [])[j], jj = t == null ? j : (a.kuk[ii] || []).findIndex(x => normTeks(x) === normTeks(t)); return ii + '.' + (jj < 0 ? j : jj); }); });
+      const pindah = T => Object.values(T || {}).forEach(r => { if (!r || !(b.uid in r)) return; if (r[a.uid] === undefined || r[a.uid] === '' || (Array.isArray(r[a.uid]) && !r[a.uid].some(v => v !== '' && v != null))) r[a.uid] = r[b.uid]; else bentrok++; delete r[b.uid]; });
+      pindah(p.nilai); pindah(p.angka); Object.values(p.nilaiK || {}).forEach(pindah);
+      p.kurikulum.inti = p.kurikulum.inti.filter(u => u !== b); }); });
+  return bentrok; }
+function bannerKembar(p) { if (S.baca) return ''; const G = unitKembar(p);
+  if (!G.length) return S.urungKembar && S.urungKembar.id === p.id ? `<div class="card" style="padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap" role="status"><span style="flex:1">Unit kembar sudah digabung. Periksa JP dan elemen unit gabungan di tabel di bawah.</span><button class="btn s" data-act="kembarUrung">Urungkan</button></div>` : '';
+  return `<div class="card salinPilih" style="padding:14px 18px;display:flex;flex-direction:column;gap:8px" role="alert"><div><b style="font-size:15px">${G.length} kode unit muncul lebih dari sekali</b><div class="mut" style="font-size:13px;margin-top:2px">Dalam kurikulum, satu kode unit hanya boleh tercantum sekali. ${G.slice(0, 4).map(g => `<b>${esc(g[0].kode)}</b> (${g.length}&times;, ${g.reduce((s, u) => s + (+u.jp || 0), 0)} JP)`).join(', ')}${G.length > 4 ? ', dan lainnya' : ''}.</div></div>
+    <div class="mut" style="font-size:13px">Gabungkan: JP dan JP teori dijumlahkan, elemen dan KUK disatukan. Jurnal harian dan nilai yang sudah diisi ikut dipindah ke unit gabungan.</div>
+    <div class="row" style="gap:8px"><button class="btn p" data-act="kembarGabung">Gabungkan unit kembar</button></div></div>`; }
+
 const teoriUnit = (p, u) => { const jp = +u.jp || 0; return teoriManual(u) ? Math.max(0, Math.min(jp, +u.teori)) : Math.round(jp * porsiTeori(p) / 100); };
 const praktikUnit = (p, u) => (+u.jp || 0) - teoriUnit(p, u);
 function sel_tp(p, k, i) { const u = p.kurikulum[k][i], m = teoriManual(u); return `<td><input type="number" min="0" step="1" data-tr="${k}.${i}" value="${m ? teoriUnit(p, u) : ''}" placeholder="${teoriUnit(p, u)}" aria-label="JP teori" style="width:72px" class="${m ? 'tp-man' : ''}"></td><td><input type="number" min="0" step="1" data-pk="${k}.${i}" value="${m ? praktikUnit(p, u) : ''}" placeholder="${praktikUnit(p, u)}" aria-label="JP praktik" style="width:72px" class="${m ? 'tp-man' : ''}"></td>`; }
@@ -3278,8 +3311,8 @@ function vImpor() { const I = S.impor; if (!I) return ''; const perlu = I.units.
     <div class="row"><input id="impCari" placeholder="Cari kode atau judul unit" value="${esc(I.cari || '')}" style="max-width:320px" aria-label="Cari unit"><button class="btn" data-act="impSemua">Centang semua yang tampil</button>${I.jp ? '<button class="btn" data-act="impJP">Hitung JP otomatis (unit terpilih)</button>' : ''}</div>
     <div style="overflow:auto;max-height:60vh;border:1px solid var(--ln);border-radius:12px" data-gulir="impSk"><table class="tb lengket"><thead><tr><th style="width:44px">Pilih</th><th style="width:200px;min-width:190px">Kode unit</th><th style="min-width:240px">Judul unit dan elemen</th><th style="width:110px">Kelompok</th>${I.jp ? '<th style="width:72px">Teori</th><th style="width:72px">Praktik</th><th style="width:72px">JP</th>' : ''}<th style="width:96px">Status</th></tr></thead><tbody id="impBody">${barisImpor()}</tbody></table></div>
     <div class="row between"><span id="impRingkas" class="mut">${ringkasImpor()}</span><button class="btn p" data-act="impMasuk">Masukkan unit terpilih ke kurikulum</button></div></div></div>`; }
-function masukkanImpor() { const pil = S.impor.units.filter(u => u.pilih), K = S.cur.kurikulum;
-  pil.forEach(u => { if (u.kelompok === 'Inti') { const v = { kode: u.kode, judul: u.judul, jp: +u.jp || 0, teori: teoriManual(u) ? +u.teori : '', elemen: u.elemen, kuk: u.kuk, ak: u.ak || [], alat: u.alat || [] }, i = K.inti.findIndex(x => x.kode && x.kode === u.kode); i < 0 ? K.inti.push(v) : K.inti[i] = { ...v, elemen: (v.elemen || []).length ? v.elemen : K.inti[i].elemen, kuk: (v.elemen || []).length ? v.kuk : K.inti[i].kuk, uid: K.inti[i].uid, tetap: K.inti[i].tetap, pg: K.inti[i].pg, ak: (u.ak || []).length ? u.ak : (K.inti[i].ak || []), alat: (u.alat || []).length ? u.alat : (K.inti[i].alat || []) }; } else K.penunjang.push({ nama: u.judul, topik: '', jp: +u.jp || 0, teori: teoriManual(u) ? +u.teori : '' }); });
+function masukkanImpor() { const pil0 = S.impor.units.filter(u => u.pilih), K = S.cur.kurikulum, pil = [...gabungUnitList(pil0.filter(u => u.kelompok === 'Inti')), ...pil0.filter(u => u.kelompok !== 'Inti')];
+  pil.forEach(u => { if (u.kelompok === 'Inti') { const v = { kode: u.kode, judul: u.judul, jp: +u.jp || 0, teori: teoriManual(u) ? +u.teori : '', elemen: u.elemen, kuk: u.kuk, ak: u.ak || [], alat: u.alat || [] }, i = K.inti.findIndex(x => x.kode && normKodeUnit(x.kode) === normKodeUnit(u.kode)); i < 0 ? K.inti.push(v) : K.inti[i] = { ...v, elemen: (v.elemen || []).length ? v.elemen : K.inti[i].elemen, kuk: (v.elemen || []).length ? v.kuk : K.inti[i].kuk, uid: K.inti[i].uid, tetap: K.inti[i].tetap, pg: K.inti[i].pg, ak: (u.ak || []).length ? u.ak : (K.inti[i].ak || []), alat: (u.alat || []).length ? u.alat : (K.inti[i].alat || []) }; } else K.penunjang.push({ nama: u.judul, topik: '', jp: +u.jp || 0, teori: teoriManual(u) ? +u.teori : '' }); });
   return pil.length; }
 /* ================= Bank SKKNI =================
    Menyimpan hasil baca SKKNI (bukan PDF) agar bisa dipakai ulang. Kelas tetap menyimpan salinan unitnya sendiri.
@@ -3627,6 +3660,11 @@ document.addEventListener('click', async e => {
     if (!n) { toast('Tidak ada entri yang berubah.'); return; }
     S.jUrung = { id: p.id, jurnal: lama, teks: `Instruktur pada ${n} entri jurnal sudah diganti.`, tombol: 'Batalkan penggantian' }; simpanNanti(); render(); toast(n + ' entri jurnal diperbarui.'); }
   else if (a === 'kurBankAmbil') await kurBankAmbil(S.cur);
+  else if (a === 'kembarGabung') { const p = S.cur, G = unitKembar(p), n = G.reduce((s, g) => s + g.length - 1, 0); if (!n) return;
+    if (!(await tanya(`Gabungkan ${n} baris unit kembar menjadi ${G.length} unit? JP dijumlahkan, elemen dan KUK disatukan, jurnal dan nilai ikut dipindah.`, 'Gabungkan'))) return;
+    const cad = clone({ kurikulum: p.kurikulum, jurnal: p.jurnal, nilai: p.nilai, angka: p.angka, nilaiK: p.nilaiK }), bt = gabungKembarKelas(p); S.urungKembar = { id: p.id, cad };
+    normal(p); simpanNanti(); render(); toast(`${G.length} unit digabung.${bt ? ` ${bt} nilai bentrok: dipakai nilai dari baris pertama, periksa halaman Penilaian.` : ''}`); }
+  else if (a === 'kembarUrung') { const U = S.urungKembar, p = S.cur; if (!U || !p || U.id !== p.id) return; Object.assign(p, clone(U.cad)); S.urungKembar = null; normal(p); simpanNanti(); render(); toast('Penggabungan dibatalkan.'); }
   else if (a === 'kurBankSimpan') await kurBankSimpan(S.cur);
   else if (a === 'jIsiTertinggal') { const L = jurnalTertinggal(S.cur); if (L.length) { S.jd = L[0]; S.ej = null; } S.page = 'jurnal'; render(); window.scrollTo(0, 0); }
   else if (a === 'jKosong') { const p = S.cur, v = await dialogKosongkan(p); if (!v) return; const I = new Set(entriDikosongkan(p, v)); if (!I.size) return;
