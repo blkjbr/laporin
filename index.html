@@ -157,7 +157,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.54', VERSI_TGL = '9 Desember 2026';
+const VERSI = '2.55', VERSI_TGL = '9 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -2187,13 +2187,21 @@ function pgRekap(p, ym) {
 }
 function rentangTgl(days) { const a = new Date(days[0] + 'T00:00'), b = new Date(days[days.length - 1] + 'T00:00'); return a.getMonth() === b.getMonth() ? `${a.getDate()} - ${b.getDate()}` : `${a.getDate()} ${BULAN[a.getMonth()].slice(0, 3)} - ${b.getDate()} ${BULAN[b.getMonth()].slice(0, 3)}`; }
 function bulanWeek(days) { return [...new Set(days.map(t => namaBulan(t)))].join(' - '); }
-function pgHadir(p, w, no) {
-  const S2 = slotEntri(p).filter(x => w.days.includes(x.e.tanggal));
+/* Instruktur penunjang (softskill, produktivitas, dll.) dan industri: peran selain Inti di halaman Personil. */
+const perannya = (p, nm) => ((p.personil.instruktur || []).find(i => i.nama && samaTeks(i.nama, nm || '')) || {}).peran || 'Inti';
+const entriNonInti = (p, e) => !!e.ins && perannya(p, e.ins) !== 'Inti';
+const adaNonInti = p => p.jurnal.some(e => entriNonInti(p, e));
+const hadirPisah = p => p.cetak.hadirNonInti === 'pisah';
+function mingguNonInti(p) { return minggu(p).map((w, i) => ({ w, no: i + 1 })).filter(({ w }) => p.jurnal.some(e => w.days.includes(e.tanggal) && entriNonInti(p, e))); }
+/* jenis: 'semua' (bawaan), 'inti' (tanpa instruktur penunjang/industri), 'nonInti' (daftar hadir tersendiri). */
+function pgHadir(p, w, no, jenis) {
+  jenis = jenis || (hadirPisah(p) ? 'inti' : 'semua');
+  const S2 = slotEntri(p).filter(x => w.days.includes(x.e.tanggal) && (jenis === 'semua' || (jenis === 'nonInti') === entriNonInti(p, x.e)));
   const rows = w.days.map(t => { const xs = S2.filter(x => x.e.tanggal === t), d = new Date(t + 'T00:00'), hd = `${HARI[d.getDay()]},<br>${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
-    if (!xs.length) return `<tr><td>${hd}</td><td colspan="6" class="c">Belum ada entri jurnal.</td></tr>`;
+    if (!xs.length) { if (jenis === 'nonInti') return ''; const lain = jenis === 'inti' && p.jurnal.some(e => e.tanggal === t && entriNonInti(p, e)); return `<tr><td>${hd}</td><td colspan="6" class="c">${lain ? 'Diisi instruktur penunjang/industri (lihat daftar hadir tersendiri).' : 'Belum ada entri jurnal.'}</td></tr>`; }
     return xs.map((x, k) => `<tr>${k ? '' : `<td rowspan="${xs.length}">${hd}</td>`}<td>${esc(labelHadir(p, x.e))}</td><td>${esc(teksMateri(p, x.e))}</td><td>${esc(x.e.ins || '-')}</td><td class="c">${x.a} s/d ${x.b}</td><td class="c">${x.e.jp}</td>${k && xs[k - 1].e.ins === x.e.ins ? '' : `<td style="min-width:24mm" rowspan="${(() => { let n = 1; while (k + n < xs.length && xs[k + n].e.ins === x.e.ins) n++; return n; })()}"></td>`}</tr>`).join(''); }).join('');
   const b = bulanWeek(w.days), y = w.days[0].slice(0, 4);
-  return `<section class="pg ls">${kop(p)}<div class="jd">DAFTAR HADIR INSTRUKTUR</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)]], [['Tanggal', rentangTgl(w.days)], ['Minggu Ke-', String(no)], ['Bulan', b], ['Tahun', y]])}
+  return `<section class="pg ls">${kop(p)}<div class="jd">${jenis === 'nonInti' ? 'DAFTAR HADIR INSTRUKTUR PENUNJANG DAN INDUSTRI' : 'DAFTAR HADIR INSTRUKTUR'}</div>${infoBlok([['Program Kegiatan', prog(p)], ['Kejuruan', p.program.kejuruan], ['Program Pelatihan', namaProg(p)]], [['Tanggal', rentangTgl(w.days)], ['Minggu Ke-', String(no)], ['Bulan', b], ['Tahun', y]])}
     <table class="main"><thead><tr><th style="width:30mm">HARI / TANGGAL</th><th style="width:46mm">MATA LATIHAN (KODE UNIT)</th><th>MATERI YANG DIBERIKAN</th><th style="width:38mm">NAMA PENGAJAR</th><th style="width:20mm">JAM KE S/D JAM KE</th><th style="width:13mm">JUMLAH JP</th><th style="width:28mm">TANDA TANGAN</th></tr></thead><tbody>${rows}</tbody></table>${ttdStd(p, w.days[w.days.length - 1])}</section>`;
 }
 const menitMulai = p => { const m = String((p && p.program.jamMulai) || '07:30').match(/^(\d{1,2})[:.](\d{2})/); return m ? +m[1] * 60 + +m[2] : 450; };
@@ -2907,6 +2915,8 @@ const LAPORAN = [
   { id: 'djmi', judul: 'DJMI per bulan', ket: 'Satu halaman per bulan, landscape', pages: p => bulanList(p).map(ym => ({ nama: 'DJMI ' + namaBulan(ym).slice(0, 3) + ym.slice(2, 4), html: pgDJMI(p, ym) })) },
   { id: 'rekap', judul: 'Rekap DJMI', ket: 'Satu halaman per bulan, landscape', pages: p => bulanList(p).map(ym => ({ nama: 'Rekap ' + namaBulan(ym).slice(0, 3) + ym.slice(2, 4), html: pgRekap(p, ym) })) },
   { id: 'hadir', judul: 'Daftar hadir instruktur', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Hadir M' + (i + 1), html: pgHadir(p, w, i + 1) })) },
+  { id: 'hadirPen', judul: 'Daftar hadir instruktur penunjang dan industri', ket: 'Landscape, hanya minggu yang diisi instruktur berperan Penunjang atau Industri di Personil (softskill, produktivitas, instruktur industri)', pages: p => mingguNonInti(p).map(({ w, no }) => ({ nama: 'Hadir Pen M' + no, html: pgHadir(p, w, no, 'nonInti') })),
+    opsi: p => adaNonInti(p) ? `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Nama instruktur penunjang/industri di <b>Daftar hadir instruktur</b></span><select data-pth="cetak.hadirNonInti" data-rr><option value="" ${hadirPisah(p) ? '' : 'selected'}>Tetap tercantum (daftar hadir ini sebagai tambahan)</option><option value="pisah" ${hadirPisah(p) ? 'selected' : ''}>Tidak tercantum, hanya di daftar hadir ini</option></select></label>` : '' },
   { id: 'jadwal', judul: 'Jadwal pelatihan', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Jadwal M' + (i + 1), html: pgJadwal(p, w, i + 1) })) },
   { id: 'nilaiK', judul: 'Penilaian per unit kompetensi', ket: '2 unit per halaman, landscape. Penilaian ke-1 sampai ke-3 dan aspek kritis; menjadi dasar Rekap penilaian', pages: p => pgNilaiUnit(p) },
   { id: 'nilai', judul: 'Rekap penilaian', ket: 'Landscape. Terisi otomatis dari hasil penilaian terakhir per unit', pages: p => pgNilai(p) },
@@ -3046,7 +3056,7 @@ function vHasil(p) {
         <div class="mut" id="ttdKet" style="font-size:12px">${(p.cetak.ttdMode || 'kosong') === 'kosong' ? 'Contoh: "Jember,        November 2026". Ada ruang 8 spasi sebelum bulan untuk ditulis tangan.' : p.cetak.ttdMode === 'akhir' ? 'DJMI dan Rekap DJMI memakai hari pelatihan terakhir di bulan itu; jadwal, daftar hadir, dan pemakaian bahan memakai hari terakhir minggu itu; rekap penilaian dan sisa bahan memakai hari terakhir pelatihan.' : 'Semua laporan memakai tanggal yang sama.'}</div></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Kop surat dan kota</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
         ${p.cetak.kopGambar ? `<div class="mut" style="font-size:12px">Kop gambar dipakai: <b>${esc(p.cetak.kopNama || 'tanpa nama')}</b>. Ganti di halaman <button class="btn s" data-act="nav" data-p="program">Program Pelatihan</button>.</div>` : editorKopTeks(p)}<label class="f">Kota tanda tangan<input data-pth="cetak.kota" value="${esc(p.cetak.kota || '')}"></label></div></details></section>
-      <section style="display:flex;flex-direction:column;gap:10px">${LAPORAN.map(l => { const n = l.pages(p).length; return `<div class="card row between" style="padding:12px 16px;${l.id === sel.id ? 'border:2px solid var(--pr)' : ''}"><div><b>${l.judul}</b><div class="mut">${n} halaman. ${l.ket}.</div></div><div class="row"><button class="btn s" data-act="prev" data-l="${l.id}">Pratinjau</button>${l.hanyaWord ? '' : `<button class="btn s p" data-act="cetak" data-l="${l.id}">PDF</button>`}<button class="btn s${l.hanyaWord ? ' p' : ''}" data-act="word" data-l="${l.id}">Word</button></div></div>`; }).join('')}
+      <section style="display:flex;flex-direction:column;gap:10px">${LAPORAN.map(l => { const n = l.pages(p).length; return `<div class="card row between" style="padding:12px 16px;${l.id === sel.id ? 'border:2px solid var(--pr)' : ''}"><div><b>${l.judul}</b><div class="mut">${n} halaman. ${l.ket}.</div>${l.opsi ? l.opsi(p) : ''}</div><div class="row"><button class="btn s" data-act="prev" data-l="${l.id}">Pratinjau</button>${l.hanyaWord ? '' : `<button class="btn s p" data-act="cetak" data-l="${l.id}">PDF</button>`}<button class="btn s${l.hanyaWord ? ' p' : ''}" data-act="word" data-l="${l.id}">Word</button></div></div>`; }).join('')}
       <div class="mut" style="font-size:12px">PDF: pilih "Simpan sebagai PDF" di jendela cetak, ukuran A4, tanpa header dan footer browser. Orientasi halaman mengikuti laporan. Word: untuk laporan yang perlu disunting sendiri; tampilan bisa sedikit bergeser dibanding PDF.</div>
       <div><b>Pratinjau: ${sel.judul}</b> <span class="mut">(${pages.length} halaman)</span></div><div class="rpwrap"><div class="rpzoom">${pages.map(x => x.html).join('') || '<div style="color:#fff">Belum ada halaman. Isi tanggal mulai dan jurnal terlebih dahulu.</div>'}</div></div></section></div>`;
 }
