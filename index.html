@@ -157,7 +157,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.49', VERSI_TGL = '8 Desember 2026';
+const VERSI = '2.50', VERSI_TGL = '9 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1502,11 +1502,34 @@ const KEY_PESFMT = 'laporin_pesfmt';
 const PES_OPSI = [['x', 'Abaikan'], ['nama', 'Nama'], ['jk', 'L/P'], ['nik', 'NIK'], ['tl', 'Tempat lahir'], ['tgl', 'Tanggal lahir'], ['ttl', 'Tempat, tgl lahir'], ['alamat', 'Alamat']];
 function tglLahir(v) { const t = selBon(v); let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${+m[3]} ${BULAN[+m[2] - 1]} ${m[1]}`;
   m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/); if (m && +m[2] >= 1 && +m[2] <= 12) return `${+m[1]} ${BULAN[+m[2] - 1]} ${m[3]}`; return t; }
+/* File Excel dengan beberapa sheet: tampilkan daftarnya dan biarkan pengguna memilih sheet yang dipakai.
+   Bawaan: semua sheet yang berisi data tercentang (sama seperti sebelumnya). File satu sheet langsung dipakai. */
+async function pilihLembar(wb, untuk) {
+  const N = wb.SheetNames; if (N.length <= 1) return N;
+  const info = N.map(n => { const R = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false }).filter(r => r.some(x => String(x).trim()));
+    const cuplik = R.slice(0, 3).map(r => r.map(x => String(x).trim()).filter(Boolean).slice(0, 4).join(' · ')).filter(Boolean).join(' | ');
+    return { n, baris: R.length, cuplik: cuplik.length > 110 ? cuplik.slice(0, 110) + '…' : cuplik }; });
+  const awal = info.filter(x => x.baris).map(x => x.n);
+  return new Promise((res, rej) => {
+    const o = document.createElement('div'); o.className = 'ov';
+    o.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:640px;width:100%;max-height:88vh;padding:20px;display:flex;flex-direction:column;gap:12px">
+      <b>File Excel ini punya ${N.length} sheet. Pilih sheet yang berisi ${esc(untuk)}:</b>
+      <div class="row" style="gap:8px"><button class="btn s" data-s="semua">Pilih semua</button><button class="btn s" data-s="kosong">Kosongkan pilihan</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px;overflow:auto">${info.map((x, i) => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer;${x.baris ? '' : 'opacity:.55'}"><input type="checkbox" data-i="${i}" ${awal.includes(x.n) ? 'checked' : ''} style="width:auto;margin-top:3px"><span style="flex:1;min-width:0"><b>${esc(x.n)}</b> <span class="mut" style="font-size:12px">${x.baris ? x.baris + ' baris berisi' : 'kosong'}</span>${x.cuplik ? `<span class="mut" style="display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.cuplik)}</span>` : ''}</span></label>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-b="0">Batal</button><button class="btn p" data-b="1">Pakai sheet terpilih</button></div></div>`;
+    const cek = () => [...o.querySelectorAll('input[data-i]')];
+    o.onclick = e => { const s = e.target.closest('[data-s]'); if (s) { cek().forEach(c => c.checked = s.dataset.s === 'semua'); return; }
+      const b = e.target.closest('[data-b]'); if (!b && e.target !== o) return;
+      if (b && b.dataset.b === '1') { const pil = cek().filter(c => c.checked).map(c => N[+c.dataset.i]); if (!pil.length) { toast('Centang minimal satu sheet.'); return; } o.remove(); res(pil); }
+      else { o.remove(); rej(Object.assign(new Error('Impor dibatalkan.'), { batal: true })); } };
+    document.body.appendChild(o); const t = o.querySelector('[data-b="1"]'); if (t) t.focus();
+  });
+}
 function selXlsx(v) { if (v instanceof Date && !isNaN(v)) { const d = new Date(v.getTime() + 12 * 3600e3); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
   if (typeof v === 'number') return Number.isInteger(v) ? v.toLocaleString('fullwide', { useGrouping: false }) : String(v); return v == null ? '' : String(v); }
 async function gridPeserta(f) { const nm = f.name.toLowerCase(), buf = await f.arrayBuffer();
   if (nm.endsWith('.docx')) return barisDocx(buf);
-  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array', cellDates: true }); return wb.SheetNames.flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }).map(r => r.map(selXlsx))); }
+  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array', cellDates: true }); return (await pilihLembar(wb, 'daftar peserta')).flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }).map(r => r.map(selXlsx))); }
 function cariKepalaPes(G) { const N = Math.min(G.length, 40); for (let i = 0; i < N; i++) { const t = (G[i] || []).map(x => selBon(x).toLowerCase()); if (t.some(x => /^nama\b/.test(x)) && t.filter(Boolean).length >= 2) return i; } return -1; }
 function tebakKolomPes(G, h) { const H = h >= 0 ? G[h] || [] : [], n = G[0] ? G[0].length : 0, D = G.slice(h + 1, h + 40); let ada = {};
   const satu = k => ada[k] ? 'x' : (ada[k] = 1, k);
@@ -1585,8 +1608,8 @@ async function bacaGambarPeserta(blob) {
     S.imp = { rows: rows.map(r => ({ ...r, pilih: true })), sumber: 'gambar', gambar: src }; render(); toast(rows.length + ' baris terbaca. Periksa sebelum menyimpan.');
   } catch (e) { S.imp = null; render(); toast('Gambar gagal dibaca: ' + (e.message || e) + '. Pastikan internet tersambung.'); }
 }
-async function bacaFilePeserta(f) { try { bukaPetaPes(f.name, await gridPeserta(f)); render(); return; } catch (e) { toast('File gagal dibaca: ' + e.message); return; }
-  try { await muatSkrip(XLSXJS); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }), lembar = wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }));
+async function bacaFilePeserta(f) { try { bukaPetaPes(f.name, await gridPeserta(f)); render(); return; } catch (e) { toast(e.batal ? e.message : 'File gagal dibaca: ' + e.message); return; }
+  try { await muatSkrip(XLSXJS); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }), lembar = (await pilihLembar(wb, 'daftar peserta')).map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }));
   const tab = lembar.map(bacaTabelPeserta).filter(Boolean), rows = tab.length ? tab.flat() : bacaTempel(lembar.flatMap(A => A.map(r => r.map(x => String(x == null ? '' : x).trim()).join('\t'))).join('\n')); if (!rows.length) { toast('Tidak ada nama yang terbaca dari file.'); return; } S.imp = { rows: rows.map(r => ({ ...r, pilih: true })), sumber: 'file' }; render(); } catch (e) { toast('File gagal dibaca: ' + e.message); } }
 /* Pengingat: hari pelatihan yang sudah lewat (sebelum hari ini) tetapi jurnalnya belum lengkap. */
 function jurnalTertinggal(p) { const now = iso(new Date()); return hariPelatihan(p).filter(d => d < now && isiHari(p, d) < kap(p, d)); }
@@ -2283,7 +2306,7 @@ async function bacaBerkasBon(f) {
   const nm = f.name.toLowerCase(), buf = await f.arrayBuffer();
   if (nm.endsWith('.pdf')) { const L = await barisPDF(buf); if (!L.length) throw new Error('PDF ini berupa gambar hasil scan tanpa lapisan teks, sehingga tidak bisa dibaca. Isi bahan secara manual, atau gunakan bon versi Word atau Excel.'); return bacaBonPDF(L); }
   if (nm.endsWith('.docx')) return bacaBonTabel(await barisDocx(buf));
-  if (/\.(xlsx|xls|csv)$/.test(nm)) { await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return wb.SheetNames.flatMap(s => bacaBonTabel(XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: '' }))); }
+  if (/\.(xlsx|xls|csv)$/.test(nm)) { await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return (await pilihLembar(wb, 'daftar bahan')).flatMap(s => bacaBonTabel(XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: '' }))); }
   if (nm.endsWith('.doc')) throw new Error('Format .doc lama belum didukung. Simpan ulang sebagai .docx atau PDF.');
   throw new Error('Format berkas tidak didukung. Gunakan PDF, Word (.docx), atau Excel.');
 }
@@ -2330,7 +2353,7 @@ async function gridBon(f) {
   const nm = f.name.toLowerCase(), buf = await f.arrayBuffer();
   if (nm.endsWith('.pdf')) { const L = await barisPDF(buf); if (!L.length) throw new Error('PDF ini berupa gambar hasil scan tanpa lapisan teks, sehingga tidak bisa dibaca. Isi bahan secara manual, atau gunakan bon versi Word atau Excel.'); return gridPDF(L); }
   if (nm.endsWith('.docx')) return { G: await barisDocx(buf) };
-  if (/\.(xlsx|xls|csv)$/.test(nm)) { await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return { G: wb.SheetNames.flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false })) }; }
+  if (/\.(xlsx|xls|csv)$/.test(nm)) { await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return { G: (await pilihLembar(wb, 'daftar bahan')).flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false })) }; }
   if (nm.endsWith('.doc')) throw new Error('Format .doc lama belum didukung. Simpan ulang sebagai .docx atau PDF.');
   throw new Error('Format berkas tidak didukung. Gunakan PDF, Word (.docx), atau Excel.');
 }
@@ -2441,7 +2464,7 @@ async function gridKurikulum(f) { const nm = f.name.toLowerCase(), buf = await f
   if (nm.endsWith('.docx')) { const T = (await tabelDocx(buf)).filter(t => t.rows.length >= 3 && t.rows.some(r => r.some(P => P.some(v => /kode/i.test(v))))); if (!T.length) throw new Error('Tidak ditemukan tabel kurikulum (tabel dengan kolom Kode Unit) di dokumen ini.');
     return T.map((t, i) => ({ judul: t.judul || 'Tabel ' + (i + 1), G: t.rows.flatMap(pecahBarisDocx) })); }
   if (nm.endsWith('.pdf')) { const L = await barisPDF(buf); if (!L.length) throw new Error('PDF ini berupa gambar hasil scan, jadi teksnya tidak bisa dibaca.'); return [{ judul: f.name, ...gridPDFKur(L) }]; }
-  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return wb.SheetNames.map(n => ({ judul: 'Lembar ' + n, G: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false }) })).filter(t => t.G.some(r => r.some(x => selBon(x))));
+  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return (await pilihLembar(wb, 'kurikulum')).map(n => ({ judul: 'Lembar ' + n, G: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false }) })).filter(t => t.G.some(r => r.some(x => selBon(x))));
 }
 function cariKepalaKur(G) { const isi = r => (r || []).map(x => selBon(x).toLowerCase()); const i0 = G.findIndex(r => isi(r).some(x => /kode/.test(x)) && isi(r).some(x => /unit|materi|judul/.test(x))); if (i0 < 0) return -1;
   let h = i0; while (h + 1 < G.length && isi(G[h + 1]).every(x => !x || /^[a-z ().\/\-]+$/.test(x)) && isi(G[h + 1]).some(x => /teori|prakt|pengetahuan|ketera?mpi|jumlah|jml|^p$|^k$|jp|waktu|jam/.test(x))) h++;
@@ -3123,7 +3146,7 @@ function bacaSKKNI(L) {
 }
 async function bacaKurikulumTabel(buf) {
   await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }), KODE = /^(?:[A-Z]\.\d{2}[A-Z0-9]{3,8}\d{0,2}\.\d{3}\.\d{1,2}|[A-Z]\.\d{2}(?:\.\d{2,4}){2,4}\.\d{1,2})$/;
-  const urut = [...wb.SheetNames].sort((a, b) => /kurikulum/i.test(b) - /kurikulum/i.test(a));
+  const urut = [...(await pilihLembar(wb, 'kurikulum'))].sort((a, b) => /kurikulum/i.test(b) - /kurikulum/i.test(a));
   for (const n of urut) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }), cols = [...Array(Math.max(0, ...rows.map(r => r.length))).keys()];
     const isKode = v => KODE.test(String(v).trim()), hit = c => rows.filter(r => isKode(r[c])).length, cK = cols.sort((a, b) => hit(b) - hit(a))[0];
