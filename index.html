@@ -157,7 +157,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.50', VERSI_TGL = '9 Desember 2026';
+const VERSI = '2.51', VERSI_TGL = '9 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1525,11 +1525,83 @@ async function pilihLembar(wb, untuk) {
     document.body.appendChild(o); const t = o.querySelector('[data-b="1"]'); if (t) t.focus();
   });
 }
+/* ---- Satu sheet berisi beberapa tabel (mis. nominatif: satu tabel per program) ----
+   Setelah sheet dipilih, LAPORIN mencari baris judul kolom, memisahkan tiap tabel, dan mengambil judulnya dari baris di atasnya
+   (mis. "SUB KEJURUAN : MENJAHIT ..."). Pengguna mencentang tabel yang dipakai, atau memilih range sel sendiri. */
+const HDR_TABEL = {
+  peserta: /^(no\.?|nomor|nama( lengkap| peserta)?|nik|jk|l\s*\/\s*p|jenis kelamin|alamat|tempat.*lahir|tgl.*lahir|tanggal lahir|no\.? ?induk|nomer induk|hp|no\.? hp|e-?mail|pendidikan)$/i,
+  bahan: /^(no\.?|nama( barang| bahan)?|uraian.*|jenis barang|spesifikasi|spek.*|jumlah|jml\.?|vol(ume)?|banyaknya|satuan|sat\.?|harga.*|keterangan|ket\.?)$/i,
+  kurikulum: /^(no\.?|kode( unit)?.*|unit kompetensi|judul.*|jp|jam( pelajaran)?|durasi.*|materi.*|elemen.*|teori|praktik|praktek|total)$/i };
+const hurufKolom = c => { let s = ''; c++; while (c) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+const alamatSel = (r, c) => hurufKolom(c) + (r + 1);
+function bacaLembarPenuh(wb, n, raw, ubah) { const ws = wb.Sheets[n]; if (!ws || !ws['!ref']) return { n, R: [], r0: 0, c0: 0 };
+  const s = XLSX.utils.decode_range(ws['!ref']).s, R = XLSX.utils.sheet_to_json(ws, { header: 1, raw: !!raw, defval: '', blankrows: true }).map(r => ubah ? r.map(ubah) : r);
+  return { n, R, r0: s.r, c0: s.c }; }
+function cariTabelLembar(L, jenis) {
+  const re = HDR_TABEL[jenis], isi = x => String(x == null ? '' : x).trim(), kosong = r => !(r || []).some(x => isi(x));
+  const kena = r => (r || []).filter(x => re.test(isi(x).replace(/\s+/g, ' '))).length, min = jenis === 'kurikulum' ? 2 : 3, T = [];
+  const kepala = L.R.map((r, i) => kena(r) >= min && (r || []).filter(x => isi(x)).length >= min ? i : -1).filter(i => i >= 0);
+  kepala.forEach((h, k) => { const batas = k + 1 < kepala.length ? kepala[k + 1] : L.R.length; let a = h + 1, akhir = h;
+    while (a < L.R.length && kosong(L.R[a]) && a < h + 3) a++;
+    for (let i = a; i < batas; i++) { if (kosong(L.R[i])) { if (akhir > h) break; continue; } akhir = i; }
+    const rows = L.R.slice(h, akhir + 1); if (akhir <= h) return;
+    let c1 = Infinity, c2 = -1; rows.forEach(r => (r || []).forEach((x, c) => { if (isi(x)) { c1 = Math.min(c1, c); c2 = Math.max(c2, c); } }));
+    let judul = ''; for (let i = h - 1; i >= Math.max(0, h - 4); i--) { const t = (L.R[i] || []).map(isi).filter(Boolean).join(' '); if (!t) continue;
+      if (/pemerintah|dinas tenaga|upt |balai latihan|jl\.|email|telp|^jember\b/i.test(t)) break; judul = t; break; }
+    judul = judul.replace(/^\s*\d+\.\s*/, '').replace(/total semua.*$/i, '').replace(/\s+/g, ' ').trim();
+    const nData = rows.slice(1).filter(r => !kosong(r)).length;
+    T.push({ lembar: L.n, judul: judul || `Tabel di baris ${L.r0 + h + 1}`, h, akhir, c1, c2, nData,
+      range: alamatSel(L.r0 + h, L.c0 + c1) + ':' + alamatSel(L.r0 + akhir, L.c0 + c2), G: rows.map(r => (r || []).slice(c1, c2 + 1)) }); });
+  return T;
+}
+function gridRange(L, teks) { let d; try { d = XLSX.utils.decode_range(String(teks).toUpperCase().replace(/\s+/g, '')); } catch (e) { return null; }
+  if (!d || d.s.r < 0 || d.s.c < 0 || isNaN(d.e.r)) return null; const r1 = Math.min(d.s.r, d.e.r) - L.r0, r2 = Math.max(d.s.r, d.e.r) - L.r0, c1 = Math.min(d.s.c, d.e.c) - L.c0, c2 = Math.max(d.s.c, d.e.c) - L.c0;
+  if (r2 < 0 || c2 < 0) return null; return { r1: Math.max(0, r1), r2, c1: Math.max(0, c1), c2, G: L.R.slice(Math.max(0, r1), r2 + 1).map(r => { const o = []; for (let c = Math.max(0, c1); c <= c2; c++) o.push((r || [])[c] ?? ''); return o; }) }; }
+/* Mengembalikan daftar tabel terpilih [{judul, G}] (G diawali baris judul kolom bila ada). */
+async function pilihTabelExcel(wb, untuk, jenis, raw, ubah) {
+  const nama = await pilihLembar(wb, untuk), LL = nama.map(n => bacaLembarPenuh(wb, n, raw, ubah));
+  const T = LL.flatMap(L => cariTabelLembar(L, jenis));
+  const utuh = () => LL.map(L => ({ judul: 'Lembar ' + L.n, G: L.R.filter(r => (r || []).some(x => String(x).trim())) })).filter(t => t.G.length);
+  if (T.length <= 1 && !(T.length === 1 && LL.some(L => L.R.filter(r => (r || []).some(x => String(x).trim())).length > T[0].G.length + 12))) return T.length ? T.map(t => ({ judul: t.judul, G: t.G })) : utuh();
+  return new Promise((res, rej) => {
+    const o = document.createElement('div'); o.className = 'ov'; let mode = 'tabel', pil = new Set(T.length === 1 ? [0] : []), li = 0, a = null, rangeTeks = '';
+    const batal = () => { o.remove(); rej(Object.assign(new Error('Impor dibatalkan.'), { batal: true })); };
+    const cuplik = t => t.G.slice(1, 4).map(r => r.map(x => String(x).trim()).filter(Boolean).slice(0, 3).join(' · ')).filter(Boolean).join(' | ');
+    const gambar = () => {
+      const L = LL[li], R = gridRange(L, rangeTeks), maxR = Math.min(L.R.length, 400), maxC = Math.min(30, Math.max(1, ...L.R.slice(0, maxR).map(r => (r || []).length)));
+      const dlm = (r, c) => R && r >= R.r1 && r <= R.r2 && c >= R.c1 && c <= R.c2;
+      const isiTabel = mode === 'tabel' ? `<div class="mut" style="font-size:13px">LAPORIN menemukan ${T.length} tabel. Centang tabel yang dipakai untuk kelas ini:</div>
+        <div style="display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:52vh">${T.map((t, i) => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer"><input type="checkbox" data-t="${i}" ${pil.has(i) ? 'checked' : ''} style="width:auto;margin-top:3px"><span style="flex:1;min-width:0"><b>${esc(t.judul)}</b><span class="mut" style="display:block;font-size:12px">${LL.length > 1 ? 'Sheet ' + esc(t.lembar) + ' &middot; ' : ''}${t.range} &middot; ${t.nData} baris data</span><span class="mut" style="display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cuplik(t))}</span></span></label>`).join('')}</div>`
+        : `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${LL.length > 1 ? `<select data-l style="max-width:200px">${LL.map((L, i) => `<option value="${i}" ${i === li ? 'selected' : ''}>${esc(L.n)}</option>`).join('')}</select>` : ''}<label class="mut" style="font-size:13px">Range</label><input data-rg value="${esc(rangeTeks)}" placeholder="mis. B11:J27" style="width:150px;font-family:ui-monospace,monospace">
+          <span class="mut" style="font-size:12px;flex:1;min-width:200px">${R ? `${R.G.length} baris &times; ${R.G[0] ? R.G[0].length : 0} kolom terpilih. Baris pertama dianggap judul kolom.` : 'Klik sel awal (judul kolom), lalu klik sel akhir. Atau ketik range-nya.'}</span></div>
+          <div style="overflow:auto;max-height:56vh;border:1px solid var(--ln);border-radius:8px"><table style="border-collapse:collapse;font-size:11px;white-space:nowrap"><thead><tr><th style="position:sticky;top:0;left:0;z-index:2;background:var(--sf2,var(--bg));padding:2px 6px"></th>${Array.from({ length: maxC }, (_, c) => `<th style="position:sticky;top:0;background:var(--sf2,var(--bg));padding:2px 6px;border-left:1px solid var(--ln)">${hurufKolom(L.c0 + c)}</th>`).join('')}</tr></thead>
+          <tbody>${L.R.slice(0, maxR).map((r, ri) => `<tr><th style="position:sticky;left:0;background:var(--sf2,var(--bg));padding:2px 6px;text-align:right">${L.r0 + ri + 1}</th>${Array.from({ length: maxC }, (_, c) => { const v = String((r || [])[c] ?? '').trim(), on = dlm(ri, c), awal = a && a.r === ri && a.c === c;
+            return `<td data-sel="${ri},${c}" style="cursor:cell;padding:2px 6px;border:1px solid var(--ln);max-width:130px;overflow:hidden;text-overflow:ellipsis;${on ? 'background:rgba(31,79,216,.16);' : ''}${awal ? 'outline:2px solid var(--pr);' : ''}">${esc(v.length > 22 ? v.slice(0, 22) + '…' : v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>${L.R.length > maxR ? `<div class="mut" style="font-size:12px">Pratinjau 400 baris pertama. Range di bawahnya tetap bisa diketik.</div>` : ''}`;
+      o.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:${mode === 'tabel' ? 680 : 1040}px;width:100%;max-height:92vh;padding:18px;display:flex;flex-direction:column;gap:10px">
+        <div class="row between" style="gap:8px;flex-wrap:wrap"><b>Pilih ${esc(untuk)} dari Excel</b><div class="row" style="gap:6px"><button class="btn s ${mode === 'tabel' ? 'p' : ''}" data-m="tabel">Tabel yang ditemukan</button><button class="btn s ${mode === 'range' ? 'p' : ''}" data-m="range">Pilih range sendiri</button></div></div>
+        ${isiTabel}
+        <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-b="0">Batal</button><button class="btn p" data-b="1">Pakai</button></div></div>`;
+      const rg = o.querySelector('[data-rg]'); if (rg) { rg.oninput = () => { rangeTeks = rg.value; a = null; const p = rg.selectionStart; gambar(); const r2 = o.querySelector('[data-rg]'); r2.focus(); r2.setSelectionRange(p, p); }; }
+      const sl = o.querySelector('[data-l]'); if (sl) sl.onchange = () => { li = +sl.value; rangeTeks = ''; a = null; gambar(); };
+      o.querySelectorAll('[data-t]').forEach(c => c.onchange = () => { c.checked ? pil.add(+c.dataset.t) : pil.delete(+c.dataset.t); });
+    };
+    o.onclick = e => { const m = e.target.closest('[data-m]'); if (m) { mode = m.dataset.m; if (mode === 'range' && !rangeTeks && pil.size) { const t = T[[...pil][0]]; li = Math.max(0, LL.findIndex(L => L.n === t.lembar)); rangeTeks = t.range; } gambar(); return; }
+      const td = e.target.closest('[data-sel]'); if (td) { const [r, c] = td.dataset.sel.split(',').map(Number), L = LL[li];
+        if (!a) { a = { r, c }; rangeTeks = alamatSel(L.r0 + r, L.c0 + c); } else { rangeTeks = alamatSel(L.r0 + Math.min(a.r, r), L.c0 + Math.min(a.c, c)) + ':' + alamatSel(L.r0 + Math.max(a.r, r), L.c0 + Math.max(a.c, c)); a = null; }
+        const sc = o.querySelector('[style*="overflow:auto;max-height:56vh"]'), st = sc ? [sc.scrollTop, sc.scrollLeft] : null; gambar(); const sc2 = o.querySelector('[style*="overflow:auto;max-height:56vh"]'); if (sc2 && st) { sc2.scrollTop = st[0]; sc2.scrollLeft = st[1]; } return; }
+      const b = e.target.closest('[data-b]'); if (!b) { if (e.target === o) batal(); return; } if (b.dataset.b !== '1') { batal(); return; }
+      if (mode === 'tabel') { if (!pil.size) { toast('Centang minimal satu tabel, atau pilih range sendiri.'); return; } o.remove(); res([...pil].sort((x, y) => x - y).map(i => ({ judul: T[i].judul, G: T[i].G }))); }
+      else { const L = LL[li], R = gridRange(L, rangeTeks); if (!R || R.G.length < 2) { toast('Pilih range minimal 2 baris: baris judul kolom dan data.'); return; } o.remove(); res([{ judul: L.n + ' ' + rangeTeks.toUpperCase(), G: R.G }]); } };
+    document.body.appendChild(o); gambar();
+  });
+}
+/* Beberapa tabel dengan susunan kolom yang sama digabung: judul kolom dari tabel pertama, baris data dari semuanya. */
+const gabungTabel = T => T.length ? [...T[0].G, ...T.slice(1).flatMap(t => t.G.slice(1))] : [];
 function selXlsx(v) { if (v instanceof Date && !isNaN(v)) { const d = new Date(v.getTime() + 12 * 3600e3); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
   if (typeof v === 'number') return Number.isInteger(v) ? v.toLocaleString('fullwide', { useGrouping: false }) : String(v); return v == null ? '' : String(v); }
 async function gridPeserta(f) { const nm = f.name.toLowerCase(), buf = await f.arrayBuffer();
   if (nm.endsWith('.docx')) return barisDocx(buf);
-  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array', cellDates: true }); return (await pilihLembar(wb, 'daftar peserta')).flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }).map(r => r.map(selXlsx))); }
+  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array', cellDates: true }); return gabungTabel(await pilihTabelExcel(wb, 'daftar peserta', 'peserta', true, selXlsx)); }
 function cariKepalaPes(G) { const N = Math.min(G.length, 40); for (let i = 0; i < N; i++) { const t = (G[i] || []).map(x => selBon(x).toLowerCase()); if (t.some(x => /^nama\b/.test(x)) && t.filter(Boolean).length >= 2) return i; } return -1; }
 function tebakKolomPes(G, h) { const H = h >= 0 ? G[h] || [] : [], n = G[0] ? G[0].length : 0, D = G.slice(h + 1, h + 40); let ada = {};
   const satu = k => ada[k] ? 'x' : (ada[k] = 1, k);
@@ -2353,7 +2425,7 @@ async function gridBon(f) {
   const nm = f.name.toLowerCase(), buf = await f.arrayBuffer();
   if (nm.endsWith('.pdf')) { const L = await barisPDF(buf); if (!L.length) throw new Error('PDF ini berupa gambar hasil scan tanpa lapisan teks, sehingga tidak bisa dibaca. Isi bahan secara manual, atau gunakan bon versi Word atau Excel.'); return gridPDF(L); }
   if (nm.endsWith('.docx')) return { G: await barisDocx(buf) };
-  if (/\.(xlsx|xls|csv)$/.test(nm)) { await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return { G: (await pilihLembar(wb, 'daftar bahan')).flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false })) }; }
+  if (/\.(xlsx|xls|csv)$/.test(nm)) { await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return { G: gabungTabel(await pilihTabelExcel(wb, 'daftar bahan', 'bahan', false)) }; }
   if (nm.endsWith('.doc')) throw new Error('Format .doc lama belum didukung. Simpan ulang sebagai .docx atau PDF.');
   throw new Error('Format berkas tidak didukung. Gunakan PDF, Word (.docx), atau Excel.');
 }
@@ -2464,7 +2536,7 @@ async function gridKurikulum(f) { const nm = f.name.toLowerCase(), buf = await f
   if (nm.endsWith('.docx')) { const T = (await tabelDocx(buf)).filter(t => t.rows.length >= 3 && t.rows.some(r => r.some(P => P.some(v => /kode/i.test(v))))); if (!T.length) throw new Error('Tidak ditemukan tabel kurikulum (tabel dengan kolom Kode Unit) di dokumen ini.');
     return T.map((t, i) => ({ judul: t.judul || 'Tabel ' + (i + 1), G: t.rows.flatMap(pecahBarisDocx) })); }
   if (nm.endsWith('.pdf')) { const L = await barisPDF(buf); if (!L.length) throw new Error('PDF ini berupa gambar hasil scan, jadi teksnya tidak bisa dibaca.'); return [{ judul: f.name, ...gridPDFKur(L) }]; }
-  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return (await pilihLembar(wb, 'kurikulum')).map(n => ({ judul: 'Lembar ' + n, G: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false }) })).filter(t => t.G.some(r => r.some(x => selBon(x))));
+  await muatSkrip(XLSXJS); const wb = XLSX.read(buf, { type: 'array' }); return (await pilihTabelExcel(wb, 'kurikulum', 'kurikulum', false)).filter(t => t.G.some(r => r.some(x => selBon(x))));
 }
 function cariKepalaKur(G) { const isi = r => (r || []).map(x => selBon(x).toLowerCase()); const i0 = G.findIndex(r => isi(r).some(x => /kode/.test(x)) && isi(r).some(x => /unit|materi|judul/.test(x))); if (i0 < 0) return -1;
   let h = i0; while (h + 1 < G.length && isi(G[h + 1]).every(x => !x || /^[a-z ().\/\-]+$/.test(x)) && isi(G[h + 1]).some(x => /teori|prakt|pengetahuan|ketera?mpi|jumlah|jml|^p$|^k$|jp|waktu|jam/.test(x))) h++;
