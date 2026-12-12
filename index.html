@@ -205,7 +205,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.62', VERSI_TGL = '12 Desember 2026';
+const VERSI = '2.63', VERSI_TGL = '12 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1226,6 +1226,7 @@ function tipBuka(pg) { const st = tipSt()[pg]; return st === 'buka' || (!st && !
    Mencari di Panduan singkat, kotak "Cara mengisi" tiap halaman, dan daftar tanya jawab di bawah ini. Berjalan di browser
    saja (tanpa internet). Kata kunci yang tidak menemukan hasil dicatat untuk administrator agar panduan bisa dilengkapi. */
 const TANYA_JAWAB = [
+  ['Bagaimana mencetak lembar observasi untuk penilaian praktik?', 'Buka <b>Hasil dan Cetak</b>. Ada dua bentuk: <b>Lembar observasi per unit (semua peserta)</b>, satu lembar landscape per unit dengan kolom nomor peserta, dan <b>Lembar observasi per peserta</b>, satu lembar portrait per peserta per unit dengan kolom bukti, keputusan, umpan balik, dan tanda tangan peserta. Pilih yang sesuai kebiasaan penilaian; keduanya bisa dicetak PDF atau Word. Pada lembar per peserta, pilihan <b>Peserta</b> bisa dibatasi ke yang belum dinilai atau yang perlu penilaian ulang. Tanda &#9733; menandai KUK yang termasuk aspek kritis; ubah di halaman <b>Penilaian</b>, bagian <b>Acuan penilaian</b>, lalu buka <b>KUK yang termasuk aspek kritis</b>.', 'hasil', 'lembar observasi ceklis checklist instrumen asesmen observasi praktik kuk aspek kritis bintang form penilaian'],
   ['Apa arti tulisan "Tersinkron", "Server ramai", atau "Tanpa internet" di kanan atas?', 'Itu status sinkron, yaitu pengiriman isian Anda ke server LAPORIN. <b>Tersinkron (jam)</b>: semua perubahan sudah di server. <b>Menyinkronkan...</b>: sedang dikirim. <b>Tanpa internet</b>, <b>Server ramai</b>, atau <b>N perubahan menunggu</b>: perubahan aman di browser dan dikirim ulang otomatis. <b>Sinkron gagal</b> atau <b>Ada bentrok isian</b>: klik tombol status itu untuk mencoba lagi atau menyelesaikannya.', '', 'sinkron sinkronkan sync status server tersinkron tersimpan offline tanpa internet ramai antre menunggu gagal bentrok kirim'],
   ['Apakah LAPORIN bisa dipakai tanpa internet?', 'Bisa, setelah LAPORIN pernah dibuka sekali di perangkat itu saat ada internet. Isian tersimpan di browser dan dikirim ke server saat sinyal kembali. Login pertama, unggah foto, dan membuka kelas lama tetap butuh internet.', '', 'offline tanpa internet sinyal hilang koneksi putus'],
   ['Bagaimana memasang LAPORIN di HP?', 'Android: buka LAPORIN di Chrome, ketuk menu <b>&#8942;</b>, pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>. iPhone: buka di Safari, ketuk <b>Bagikan</b>, pilih <b>Tambah ke Layar Utama</b>. Bila menu itu tidak ada, launcher HP mungkin tidak mendukung; LAPORIN tetap bisa dipakai lewat Chrome biasa.', '', 'pasang instal install hp android iphone aplikasi layar utama ikon pwa'],
@@ -2143,7 +2144,7 @@ function vPenilaian(p) {
     <div class="row" style="margin-top:8px"><button class="btn s" data-act="akUnggah">Ambil aspek kritis dan peralatan dari PDF SKKNI</button><span class="mut" style="font-size:12px">Dicocokkan berdasarkan kode unit. Bisa juga ditulis atau diperbaiki manual, satu aspek per baris.</span></div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:12px">${U.map((u, i) => `<div style="border-top:1px solid var(--ln);padding-top:10px"><div><b>${esc(kodePendek(u))}</b> <span class="mut">${esc(u.kode || '')}</span> ${esc(u.judul)}${isPenunjang(p, u) ? ' <span class="bd gr">Penunjang</span>' : ''}${A ? ` <span class="bd bl">PG ${esc(pgUnit(p, u))}</span>` : ''}</div>
       ${(u.ak || []).length ? `<ol style="margin:6px 0 0;padding-left:20px">${u.ak.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '<div class="mut" style="font-size:13px;margin-top:4px">Aspek kritis belum ada.</div>'}
-      <details style="margin-top:4px"><summary class="mut" style="cursor:pointer;font-size:12px">Ubah aspek kritis</summary><textarea data-pth="${pathUnit(p, u)}.ak" data-arr rows="3" style="width:100%;margin-top:4px" aria-label="Aspek kritis ${esc(u.kode || u.judul)}, satu per baris">${esc((u.ak || []).join('\n'))}</textarea></details></div>`).join('')}</div></details>`;
+      <details style="margin-top:4px"><summary class="mut" style="cursor:pointer;font-size:12px">Ubah aspek kritis</summary><textarea data-pth="${pathUnit(p, u)}.ak" data-arr rows="3" style="width:100%;margin-top:4px" aria-label="Aspek kritis ${esc(u.kode || u.judul)}, satu per baris">${esc((u.ak || []).join('\n'))}</textarea></details>${kukAkEditor(p, u)}</div>`).join('')}</div></details>`;
   const KS = kesOn(p);
   const kesSel = (s, u) => { const r = kesRantai(p, s, u), ak = kesAktif(p, s, u), a = kesArr(p, s.id, u.uid), ct = catNilai(p, s.id, u.uid);
     const tCat = `<td style="text-align:center;padding:2px"><button class="btn s catB${ct ? ' ada' : ''}" data-act="nilaiCat" data-s="${s.id}" data-u="${u.uid}" title="${ct ? esc(ct) : 'Tambah catatan'}" aria-label="Catatan ${esc(s.nama)} untuk ${esc(u.kode || u.judul)}${ct ? ': ' + esc(ct) : ''}">${ct ? '&#9998;' : '+'}</button></td>`;
@@ -2423,6 +2424,11 @@ function pgDok(p) {
   B.forEach(x => { if (x.tinggi > sisa && hal[hal.length - 1].length) { hal.push([]); sisa = ar.h - 7; } hal[hal.length - 1].push(x.html); sisa -= x.tinggi; });
   return hal.map((L, i) => ({ nama: 'Dokumentasi ' + (i + 1), html: `<section class="pg pt dok">${i ? '' : kepala}${L.join('')}</section>` }));
 }
+function kukAkEditor(p, u) { if (!(u.kuk || []).some(k => (k || []).length)) return '';
+  const ak = akKukSet(u), n = ak.size, tebak = !Array.isArray(u.akKuk);
+  return `<details style="margin-top:4px" ${S.akBuka === u.uid ? 'open' : ''}><summary class="mut" style="cursor:pointer;font-size:12px">KUK yang termasuk aspek kritis: ${n ? n + ' KUK' : 'belum ada'}${tebak && n ? ' (tebakan otomatis)' : ''}. Ditandai \u2605 di lembar observasi</summary>
+    <div style="margin-top:6px;display:flex;flex-direction:column;gap:2px;font-size:13px">${(u.elemen || []).map((e, i) => `<div style="font-weight:600;margin-top:4px">${i + 1}. ${esc(e)}</div>${((u.kuk || [])[i] || []).map((k, j) => { const key = (i + 1) + '.' + (j + 1); return `<label style="display:flex;gap:8px;align-items:flex-start;justify-content:flex-start;padding-left:14px;cursor:pointer;text-align:left;font-weight:400"><input type="checkbox" style="width:auto;flex:none;margin:3px 0 0" data-act="akKuk" data-u="${esc(u.uid)}" data-k="${key}" ${ak.has(key) ? 'checked' : ''}><span style="flex:1">${key} ${esc(k)}</span></label>`; }).join('')}`).join('')}
+    ${tebak ? '' : '<div class="row" style="margin-top:6px"><button class="btn s" data-act="akKukTebak" data-u="' + esc(u.uid) + '">Tebak ulang dari aspek kritis</button></div>'}</div></details>`; }
 function pgNilaiUnit(p) {
   const U = unitDinilai(p), h = hariPelatihan(p), I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}, A = metodeNilai(p) === 'angka';
   if (!U.length) return [];
@@ -2454,6 +2460,70 @@ function pgNilaiUnit(p) {
   });
   return out.map((x, k) => ({ nama: 'Penilaian ' + kodePendek(x.u1), html: x.html(out.length, k + 1) }));
 }
+/* ================= Lembar observasi penilaian (Permenaker 6/2025 Pasal 32-33) =================
+   Dua bentuk: A satu lembar per unit untuk semua peserta (landscape), B satu lembar per peserta per unit (portrait).
+   Baris berisi elemen dan KUK; KUK yang termasuk aspek kritis diberi tanda ★ (u.akKuk, atau ditebak dari teks aspek kritis). */
+const KATA_UMUM = new Set('sesuai dengan dalam yang untuk dan atau dari pada secara telah dapat oleh agar serta tersebut kerja yang dilakukan prosedur standar'.split(' '));
+function akarKata(w) { w = w.replace(/(kannya|kan|nya|an|i)$/, ''); w = w.replace(/^(memper|meng|meny|mem|men|me|peng|peny|pem|pen|pe|di|ter|ber|ke)/, ''); return w.slice(0, 6); }
+function kataKunci(t) { return new Set(String(t || '').toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length >= 4 && !KATA_UMUM.has(x)).map(akarKata).filter(x => x.length >= 3)); }
+/* Tebakan: untuk tiap aspek kritis dipilih KUK dengan kata kunci bersama terbanyak (minimal 2). */
+function tebakAkKuk(u) { const out = new Set(), K = []; (u.kuk || []).forEach((ks, i) => (ks || []).forEach((k, j) => K.push({ key: (i + 1) + '.' + (j + 1), w: kataKunci(k) })));
+  (u.ak || []).forEach(a => { const wa = kataKunci(a); let best = null, sk = 1; K.forEach(k => { let n = 0; k.w.forEach(x => { if (wa.has(x)) n++; }); if (n > sk) { sk = n; best = k.key; } }); if (best) out.add(best); });
+  return out; }
+function akKukSet(u) { return Array.isArray(u.akKuk) ? new Set(u.akKuk) : tebakAkKuk(u); }
+function barisObs(u) { const ak = akKukSet(u), R = [];
+  (u.elemen || []).forEach((e, i) => { R.push({ el: true, t: (i + 1) + '. ' + e }); const ks = (u.kuk || [])[i] || []; if (!ks.length) R.push({ no: String(i + 1), t: e, ak: false });
+    ks.forEach((k, j) => R.push({ no: (i + 1) + '.' + (j + 1), t: k, ak: ak.has((i + 1) + '.' + (j + 1)) })); });
+  if (!R.length) (u.ak || []).forEach((a, i) => R.push({ no: String(i + 1), t: a, ak: true }));
+  if (!R.length) R.push({ no: '1', t: 'Unjuk kerja unit ' + (u.judul || ''), ak: false });
+  return R; }
+function obsUnitList(p) { const U = unitDinilai(p), f = p.cetak.obsUnit; return f ? U.filter(u => u.uid === f) : U; }
+function obsInstruktur(p) { return p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}; }
+const KOTAK = '☐', KOTAK_ISI = '☑';
+function obsInfo(p, u, ke, nama) { const I = obsInstruktur(p), kes = [1, 2, 3].map(k => `${k === ke ? KOTAK_ISI : KOTAK} ${k}`).join('&nbsp;&nbsp;&nbsp;');
+  const L = [...(nama ? [['Nama Peserta', `<b>${esc(UP(nama[0]))}</b>`, 'No. Peserta', String(nama[1])]] : []),
+    ['Program Pelatihan', esc(namaProg(p)), 'Penilaian ke-', kes],
+    ['Unit Kompetensi', `${esc(u.kode || '')} ${esc(u.judul || '')}${isPenunjang(p, u) ? ' (penunjang)' : ''}`, 'Tanggal', '.................................'],
+    ['Instruktur/Penilai', esc(I.nama || '.................................'), 'Metode', 'Observasi praktik']];
+  return `<table class="info" style="margin:1mm 0 2mm"><colgroup><col style="width:32mm"><col><col style="width:26mm"><col style="width:48mm"></colgroup>${L.map(([a, b, c, d]) => `<tr><td>${a}</td><td>: ${b}</td><td>${c}</td><td>: ${d}</td></tr>`).join('')}</table>`; }
+function obsAkDaftar(u) { return (u.ak || []).length ? `<b>Aspek kritis (★):</b>${u.ak.map((a, i) => `<div>${i + 1}. ${esc(a)}</div>`).join('')}` : '<b>Aspek kritis:</b><div><i>Belum diisi. Lengkapi di halaman Penilaian, bagian Acuan penilaian.</i></div>'; }
+const OBS_PER_LEMBAR = 16;
+function pgObsUnit(p) {
+  const U = obsUnitList(p), Ps = p.peserta, I = obsInstruktur(p), h = hariPelatihan(p), akhir = h[h.length - 1];
+  if (!U.length || !Ps.length) return [];
+  const ar = areaIsi(p).ls, out = [], kel = [], nh = Math.ceil(Ps.length / OBS_PER_LEMBAR), uk = Math.ceil(Ps.length / nh); for (let i = 0; i < Ps.length; i += uk) kel.push([i, Ps.slice(i, i + uk)]);
+  U.forEach(u => { const R = barisObs(u);
+    kel.forEach(([r0, G]) => { const wNo = 10, wAk = 8, wp = Math.min(12, (ar.w - wNo - wAk - 110) / G.length), wK = ar.w - wNo - wAk - G.length * wp, kolNama = Math.ceil(G.length / 4);
+      const html = `<section class="pg ls obs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${obsInfo(p, u, 0)}
+      <table class="main tetap" style="width:${ar.w}mm;font-size:8pt"><colgroup><col style="width:${wNo}mm"><col style="width:${wK.toFixed(1)}mm"><col style="width:${wAk}mm">${G.map(() => `<col style="width:${wp}mm">`).join('')}</colgroup>
+      <thead><tr><th rowspan="2">No</th><th rowspan="2">Elemen kompetensi dan kriteria unjuk kerja</th><th rowspan="2">AK</th><th colspan="${G.length}">${G.length > 5 ? 'Nomor peserta (isi K atau BK)' : 'Nomor peserta'}</th></tr><tr>${G.map((s, i) => `<th>${r0 + i + 1}</th>`).join('')}</tr></thead>
+      <tbody>${R.map(r => r.el ? `<tr><th colspan="${3 + G.length}" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:6mm"><td class="c">${r.no}</td><td>${esc(r.t)}</td><td class="c"><b>${r.ak ? '★' : ''}</b></td>${G.map(() => '<td></td>').join('')}</tr>`).join('')}
+      <tr style="height:9mm"><td colspan="3"><b>Keputusan unit (L / TL)</b><div style="font-size:7pt">Lulus bila semua aspek kritis (★) Kompeten</div></td>${G.map(() => '<td></td>').join('')}</tr></tbody></table>
+      <div style="font-size:8pt;margin-top:1.5mm">K = Kompeten, BK = Belum Kompeten. ${(u.ak || []).length ? `<b>Aspek kritis (\u2605):</b> ${u.ak.map((a, i) => `${i + 1}) ${esc(a)}`).join('; ')}` : '<i>Aspek kritis belum diisi; lengkapi di halaman Penilaian, bagian Acuan penilaian.</i>'}</div>
+      <div style="display:flex;gap:6mm;margin-top:1.5mm;font-size:8pt"><div style="flex:3"><b>Nomor peserta:</b><table style="font-size:8pt;margin-top:1mm"><tr>${[0, 1, 2, 3].map(c => `<td style="vertical-align:top;padding:0 2mm 0 0;width:25%">${G.slice(c * kolNama, c * kolNama + kolNama).map((s, i) => `${r0 + c * kolNama + i + 1}. ${esc(UP(s.nama))}`).join('<br>')}</td>`).join('')}</tr></table></div>${ttd(tempatTgl(p, akhir), 'Instruktur', I)}</div></section>`;
+      out.push({ nama: 'Observasi ' + kodePendek(u) + (kel.length > 1 ? ' (' + (r0 + 1) + '-' + (r0 + G.length) + ')' : ''), html }); }); });
+  return out; }
+function obsPesertaList(p, u) { const f = p.cetak.obsPeserta || '';
+  return p.peserta.map((s, i) => ({ s, no: i + 1 })).filter(({ s }) => { if (!f) return true; const st = statusSel(p, s, u);
+    if (f === 'belum') return st === ''; if (f === 'ulang') return st === 'TL' && kesAktif(p, s, u) >= 0; return s.id === f; }); }
+function pgObsPeserta(p) {
+  const U = obsUnitList(p), I = obsInstruktur(p), h = hariPelatihan(p), akhir = h[h.length - 1], f = p.cetak.obsPeserta || '', out = [];
+  U.forEach(u => { const R = barisObs(u);
+    obsPesertaList(p, u).forEach(({ s, no }) => { const ka = kesAktif(p, s, u), ke = (f === 'ulang' || f === 'belum') && ka >= 0 ? ka + 1 : 0;
+      const html = `<section class="pg pt obs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${obsInfo(p, u, ke, [s.nama, no])}
+      <table class="main tetap" style="font-size:9pt"><colgroup><col style="width:11mm"><col><col style="width:9mm"><col style="width:10mm"><col style="width:10mm"><col style="width:45mm"></colgroup>
+      <thead><tr><th>No</th><th>Elemen kompetensi dan kriteria unjuk kerja</th><th>AK</th><th>K</th><th>BK</th><th>Bukti / catatan</th></tr></thead>
+      <tbody>${R.map(r => r.el ? `<tr><th colspan="6" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:7mm"><td class="c">${r.no}</td><td>${esc(r.t)}</td><td class="c"><b>${r.ak ? '★' : ''}</b></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>
+      <div style="margin-top:2mm;font-size:9pt">${obsAkDaftar(u)}</div>
+      <table class="main tetap" style="font-size:9pt;margin-top:2mm"><colgroup><col style="width:42mm"><col></colgroup><tbody><tr><td><b>Keputusan</b></td><td>${KOTAK} <b>Lulus</b> (semua aspek kritis Kompeten)&nbsp;&nbsp;&nbsp;${KOTAK} <b>Tidak Lulus</b>, penilaian ulang ke-...... tanggal ..................</td></tr>
+      <tr style="height:16mm"><td><b>Umpan balik untuk peserta</b></td><td></td></tr></tbody></table>
+      <div class="ttds">${ttd('', 'Peserta', { nama: UP(s.nama) })}${ttd(tempatTgl(p, akhir), 'Instruktur/Penilai', I)}</div></section>`;
+      out.push({ nama: 'Obs ' + kodePendek(u) + ' ' + String(s.nama || '').split(' ')[0], html }); }); });
+  return out; }
+function opsiObs(p, perPeserta) { const U = unitDinilai(p); if (!U.length) return '';
+  const su = `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Unit</span><select data-pth="cetak.obsUnit" data-rr><option value="">Semua unit (${U.length})</option>${U.map(u => `<option value="${esc(u.uid)}" ${p.cetak.obsUnit === u.uid ? 'selected' : ''}>${esc(kodePendek(u) + ' ' + (u.judul || ''))}</option>`).join('')}</select></label>`;
+  if (!perPeserta) return su; const f = p.cetak.obsPeserta || '';
+  return su + `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Peserta</span><select data-pth="cetak.obsPeserta" data-rr>${[['', 'Semua peserta'], ['belum', 'Yang belum dinilai di unit itu'], ['ulang', 'Yang perlu penilaian ulang (Tidak Lulus, kesempatan masih ada)']].map(([v, l]) => `<option value="${v}" ${f === v ? 'selected' : ''}>${l}</option>`).join('')}<optgroup label="Satu peserta">${p.peserta.map((s, i) => `<option value="${esc(s.id)}" ${f === s.id ? 'selected' : ''}>${i + 1}. ${esc(s.nama)}</option>`).join('')}</optgroup></select></label>`; }
 function pgNilai(p, kes) {
   const U = unitDinilai(p), h = hariPelatihan(p), I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}, lastM = h.length ? namaBulan(h[h.length - 1]) + ' ' + h[h.length - 1].slice(0, 4) : '';
   const ruang = NL.lebar - NL.no - NL.nama, maksU = Math.max(1, Math.floor(ruang / (kes ? 10.5 : NL.kolMin))), nGrup = Math.max(1, Math.ceil(U.length / maksU)), perGrup = Math.ceil(U.length / nGrup) || 1;
@@ -3021,6 +3091,8 @@ const LAPORAN = [
     opsi: p => adaNonInti(p) ? `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Nama instruktur penunjang/industri di <b>Daftar hadir instruktur</b></span><select data-pth="cetak.hadirNonInti" data-rr><option value="" ${hadirPisah(p) ? '' : 'selected'}>Tetap tercantum (daftar hadir ini sebagai tambahan)</option><option value="pisah" ${hadirPisah(p) ? 'selected' : ''}>Tidak tercantum, hanya di daftar hadir ini</option></select></label>` : '' },
   { id: 'jadwal', judul: 'Jadwal pelatihan', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Jadwal M' + (i + 1), html: pgJadwal(p, w, i + 1) })) },
   { id: 'nilaiK', judul: 'Penilaian per unit kompetensi', ket: '2 unit per halaman, landscape. Penilaian ke-1 sampai ke-3 dan aspek kritis; menjadi dasar Rekap penilaian', pages: p => pgNilaiUnit(p) },
+  { id: 'obsUnit', judul: 'Lembar observasi per unit (semua peserta)', ket: 'Landscape, satu lembar per unit untuk 16 peserta. Elemen dan KUK, tanda \u2605 untuk aspek kritis, isian K/BK per nomor peserta; dicetak kosong untuk diisi saat praktik', pages: p => pgObsUnit(p), opsi: p => opsiObs(p, false), kosong: p => !p.peserta.length ? 'Belum ada peserta.' : 'Belum ada unit yang dinilai.' },
+  { id: 'obsPeserta', judul: 'Lembar observasi per peserta', ket: 'Portrait, satu lembar per peserta per unit. Kolom K, BK, bukti/catatan, keputusan, umpan balik, dan tanda tangan peserta', pages: p => pgObsPeserta(p), opsi: p => opsiObs(p, true), kosong: p => !p.peserta.length ? 'Belum ada peserta.' : !unitDinilai(p).length ? 'Belum ada unit yang dinilai.' : 'Tidak ada peserta yang sesuai pilihan. Ubah pilihan Peserta atau Unit di atas.' },
   { id: 'nilai', judul: 'Rekap penilaian', ket: 'Landscape. Terisi otomatis dari hasil penilaian terakhir per unit', pages: p => pgNilai(p) },
   { id: 'status', judul: 'Rekap status akhir peserta', ket: '1 halaman, landscape. Gabungan nilai dan presensi', pages: p => p.peserta.length ? [{ nama: 'Status Akhir', html: pgStatus(p) }] : [] },
   { id: 'bahan', judul: 'Pemakaian bahan pelatihan', ket: 'Satu halaman per minggu, portrait', pages: p => minggu(p).map((w, i) => ({ nama: 'Bahan M' + (i + 1), html: pgBahan(p, w, i + 1) })) },
@@ -3160,7 +3232,7 @@ function vHasil(p) {
         ${p.cetak.kopGambar ? `<div class="mut" style="font-size:12px">Kop gambar dipakai: <b>${esc(p.cetak.kopNama || 'tanpa nama')}</b>. Ganti di halaman <button class="btn s" data-act="nav" data-p="program">Program Pelatihan</button>.</div>` : editorKopTeks(p)}<label class="f">Kota tanda tangan<input data-pth="cetak.kota" value="${esc(p.cetak.kota || '')}"></label></div></details></section>
       <section style="display:flex;flex-direction:column;gap:10px">${LAPORAN.map(l => { const n = l.pages(p).length; return `<div class="card row between" style="padding:12px 16px;${l.id === sel.id ? 'border:2px solid var(--pr)' : ''}"><div><b>${l.judul}</b><div class="mut">${n} halaman. ${l.ket}.</div>${l.opsi ? l.opsi(p) : ''}</div><div class="row"><button class="btn s" data-act="prev" data-l="${l.id}">Pratinjau</button>${l.hanyaWord ? '' : `<button class="btn s p" data-act="cetak" data-l="${l.id}">PDF</button>`}<button class="btn s${l.hanyaWord ? ' p' : ''}" data-act="word" data-l="${l.id}">Word</button></div></div>`; }).join('')}
       <div class="mut" style="font-size:12px">PDF: pilih "Simpan sebagai PDF" di jendela cetak, ukuran A4, tanpa header dan footer browser. Orientasi halaman mengikuti laporan. Word: untuk laporan yang perlu disunting sendiri; tampilan bisa sedikit bergeser dibanding PDF.</div>
-      <div><b>Pratinjau: ${sel.judul}</b> <span class="mut">(${pages.length} halaman)</span></div><div class="rpwrap"><div class="rpzoom">${pages.map(x => x.html).join('') || '<div style="color:#fff">Belum ada halaman. Isi tanggal mulai dan jurnal terlebih dahulu.</div>'}</div></div></section></div>`;
+      <div><b>Pratinjau: ${sel.judul}</b> <span class="mut">(${pages.length} halaman)</span></div><div class="rpwrap"><div class="rpzoom">${pages.map(x => x.html).join('') || `<div style="color:#fff">${sel.kosong ? sel.kosong(p) : 'Belum ada halaman. Isi tanggal mulai dan jurnal terlebih dahulu.'}</div>`}</div></div></section></div>`;
 }
 function namaBerkas(p, ids) { const L = LAPORAN.filter(l => ids.includes(l.id)), h = hariPelatihan(p), bl = h.length ? BULAN[+h[0].slice(5, 7) - 1].slice(0, 3) + h[0].slice(0, 4) : '';
   const j = L.length === 1 ? L[0].judul.replace(/^\w/, c => c.toUpperCase()) : 'Laporan pelatihan'; return [j, namaProg(p), p.program.programKegiatan, bl].filter(Boolean).join('_').replace(/[^\w-]+/g, '_').replace(/_+/g, '_').slice(0, 120); }
@@ -3203,7 +3275,7 @@ async function wordLaporan(p, id) {
       o += runs(n, g); }); return o; }
   const akhirP = x => /<\/w:p>$/.test(x) ? x : x + '<w:p/>';
   const para = (inner, o = {}) => `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}${o.border ? '<w:pBdr><w:bottom w:val="double" w:sz="6" w:space="1" w:color="000000"/></w:pBdr>' : ''}<w:spacing w:before="${o.sb || 0}" w:after="${o.sa || 0}" w:line="${o.line || 228}" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind}"/>` : ''}<w:jc w:val="${o.al || 'left'}"/>${o.sz ? `<w:rPr><w:sz w:val="${o.sz * 2}"/></w:rPr>` : ''}</w:pPr>${inner}</w:p>`;
-  const alignOf = (el, def) => { const st = el.getAttribute('style') || ''; if (/text-align\s*:\s*center/.test(st) || el.classList.contains('c') || el.classList.contains('gelap')) return 'center'; if (/text-align\s*:\s*right/.test(st)) return 'right'; if (/text-align\s*:\s*justify/.test(st)) return 'both'; return def; };
+  const alignOf = (el, def) => { const st = el.getAttribute('style') || ''; if (/text-align\s*:\s*center/.test(st) || el.classList.contains('c') || el.classList.contains('gelap')) return 'center'; if (/text-align\s*:\s*right/.test(st)) return 'right'; if (/text-align\s*:\s*left/.test(st)) return 'left'; if (/text-align\s*:\s*justify/.test(st)) return 'both'; return def; };
   const isBlok = n => n.nodeType === 1 && /^(DIV|P|TABLE|SECTION|UL|OL|LI)$/.test(n.tagName);
   const isFlex = el => el.classList.contains('ttds') || el.classList.contains('duaInfo') || /display\s*:\s*flex/.test(el.getAttribute('style') || '');
   function isiSel(el, f, al, w) { const kids = [...el.childNodes].filter(n => !(n.nodeType === 3 && !n.textContent.trim()));
@@ -3876,6 +3948,7 @@ document.addEventListener('click', async e => {
   else if (a === 'urungkan') { if (S.urung && S.urung.id === S.cur.id) { Object.assign(S.cur, clone(S.urung.data)); S.urung = null; simpanNanti(); render(); toast('Dikembalikan seperti semula.'); } }
   else if (a === 'urungTutup') { S.urung = null; render(); }
   else if (a === 'mgBawaan') { delete S.cur.cetak.margin; simpanNanti(); render(); }
+  else if (a === 'akKuk' || a === 'akKukTebak') { const u = unitUid(S.cur, b.dataset.u); if (!u) return; S.akBuka = u.uid; if (a === 'akKukTebak') delete u.akKuk; else { const st = akKukSet(u); st.has(b.dataset.k) ? st.delete(b.dataset.k) : st.add(b.dataset.k); u.akKuk = [...st].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })); } simpanNanti(); render(); }
   else if (a === 'warnaKepala') { S.cur.cetak.warnaKepala = b.dataset.w; simpanNanti(); render(); }
   else if (a === 'unggahBon') { S.infoBon = true; render(); }
   else if (a === 'bonPilih') { S.infoBon = false; $('#fileBon').click(); render(); }
