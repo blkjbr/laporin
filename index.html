@@ -105,6 +105,7 @@ main{min-width:0}.card{min-width:0}.menuToggle{display:none}@media (max-width:82
 .pg table.main.dua2{border-collapse:separate;border-spacing:0;margin-top:2mm}.pg table.main.dua2 td,.pg table.main.dua2 th{border:0;border-right:1px solid #000;border-bottom:1px solid #000}.pg table.main.dua2 .ka{border-left:1px solid #000}.pg table.main.dua2 tr.r1>td{border-top:1px solid #000}
 .pg table.main.dua2 td.sela,.pg table.main.dua2 td.kos{border:0!important;background:#fff}.pg table.main.dua2 td.uh{text-align:left;font-size:7.5pt;line-height:1.25;padding:.8mm 1.2mm;vertical-align:middle}.pg table.main.dua2 td.ua{text-align:left;font-size:7pt;line-height:1.2;padding:.6mm 1.2mm;vertical-align:top}.pg table.main.dua2 td.ua .akI{padding-left:3.5mm;text-indent:-3.5mm}
 .pg.nunit .main tbody td{height:3.7mm;padding:0 1mm;font-size:7pt;line-height:1.05}.pg.nunit .main th{font-size:6.5pt;padding:.2mm .5mm;line-height:1.1}.pg.nunit .ttd .sp{height:12mm}.pg.nunit .ttds.rapat{margin-top:4px}.pg.nunit td.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg.nunit td.cat{font-size:6.5pt;line-height:1.1}
+.pg.n1 .main tbody td{height:4.2mm}
 .pg .main2{border-collapse:collapse}.pg .main2 td,.pg .main2 th{border:1px solid #000}.pg .main2 th{background:var(--kh,#e9e9e9);text-align:center;font-weight:700}.pg .main2 .c{text-align:center}
 .catB{min-width:26px;padding:2px 6px!important;font-size:12px}.catB.ada{background:var(--prs);border-color:var(--pr)}.pg .ttds.tiga .ttd{min-width:55mm}
 #sibuk{position:fixed;inset:0;z-index:9999;display:none;align-items:flex-start;justify-content:center;padding-top:18vh;background:rgba(15,23,42,.18);cursor:progress}#sibuk.on{display:flex}#sibuk .sbK{display:flex;gap:12px;align-items:center;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:14px 20px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-weight:600}#sibuk .sbP{width:20px;height:20px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--pr);animation:sbPutar .8s linear infinite}@keyframes sbPutar{to{transform:rotate(360deg)}}@media print{#sibuk{display:none!important}}
@@ -156,7 +157,8 @@ main{padding:28px 32px}.wrap{padding:28px 24px}
 .todo{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--grs);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer;text-align:left;color:inherit}.todo:first-of-type{border-top:0}.todo:hover .tl{color:var(--pr)}.todo .tl{flex:1;font-weight:500}
 .segF{display:inline-flex;gap:4px;background:var(--grs);padding:4px;border-radius:11px;flex-wrap:nowrap;overflow-x:auto;max-width:100%;align-self:flex-start}.segF button{white-space:nowrap}.segF button{border:0;background:none;padding:6px 12px;border-radius:8px;font-weight:500;color:var(--mu);cursor:pointer}.segF button.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 2px rgba(16,24,40,.08)}
 .kKelas{padding:18px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:border-color .12s,box-shadow .12s}.kKelas:hover{border-color:#C8CED8;box-shadow:0 4px 14px rgba(16,24,40,.06)}
-.kKelas .meta{color:var(--mu);font-size:13px;line-height:1.55}.kBaru{border:1.5px dashed #C5CBD5;background:none;box-shadow:none;display:grid;place-items:center;min-height:170px;color:var(--mu);font-weight:600;cursor:pointer;border-radius:16px}.kBaru:hover{border-color:var(--pr);color:var(--pr)}
+.kKelas .meta{color:var(--mu);font-size:13px;line-height:1.55}.obsList{display:flex;flex-direction:column;border-top:1px solid var(--ln)}.obsEl{font-weight:600;padding:10px 0 4px}.obsR{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--ln)}.obsT{flex:1;min-width:0;font-size:14px;line-height:1.4}.obsNo{font-weight:600;color:var(--mu)}.obsBtn{display:flex;gap:6px;flex:none}.obsB{min-width:48px;min-height:38px;font-weight:600}.obsB.k{background:var(--ok);color:#fff;border-color:var(--ok)}.obsB.bk{background:var(--er);color:#fff;border-color:var(--er)}.obsC{display:block;width:100%;margin-top:6px;font-size:13px;padding:6px 8px}.lnk{border:0;background:none;color:var(--pr);cursor:pointer;font-size:12px;padding:0;margin-left:6px}
+.kBaru{border:1.5px dashed #C5CBD5;background:none;box-shadow:none;display:grid;place-items:center;min-height:170px;color:var(--mu);font-weight:600;cursor:pointer;border-radius:16px}.kBaru:hover{border-color:var(--pr);color:var(--pr)}
 .bawahHP{display:none}
 @media (max-width:820px){
   .top{height:54px;padding:0 12px;gap:8px}.brandT{display:none}.crumb .sl,.crumb .ck{display:none}.crumb b{font-size:15px}.sinkst{max-width:30px;overflow:hidden;color:transparent!important;padding:0 6px}.sinkst::before{color:var(--ok)}.sinkst.wa::before{color:var(--wa)}.sinkst.er::before{color:var(--er)}
@@ -205,7 +207,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.63', VERSI_TGL = '12 Desember 2026';
+const VERSI = '2.64', VERSI_TGL = '12 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1137,8 +1139,9 @@ function vLaporan() {
     const nmB = k => (MENU.find(m => m[0] === k) || [, k])[1], belumK = URUT.filter(k => k !== 'libur' && navTanda(k, s, p)[0] !== 'ok');
     /* Langkah berikutnya: bagian persiapan yang belum lengkap; saat pelatihan berjalan, jurnal hari ini; lalu bagian lain yang belum lengkap. */
     const tuju = belumK.find(k => ['program', 'personil', 'peserta', 'kurikulum'].includes(k)) || (mulai && !selesai ? 'jurnal' : belumK[0]) || 'hasil';
-    const sisa = belumK.map(k => { const [c, ic, n] = navTanda(k, s, p), m = lencana(k, s, p).match(/>([^<]*)</);
-      return `<button class="todo" data-act="nav" data-p="${k}"><span class="ni ${c}">${ic}</span><span class="tl">${(MENU.find(x => x[0] === k) || [, k])[1]}</span><span class="bd ${c === 'wa' ? 'wa' : c === 'er' ? 'er' : 'gr'}">${esc(m ? m[1] : 'Belum')}</span></button>`; });
+    const ingat = pengingatNilai(p).map(x => `<button class="todo" data-act="nav" data-p="penilaian"><span class="ni ${x.c}">${x.ic}</span><span class="tl">${esc(x.t)}</span><span class="bd ${x.c}">${x.bd}</span></button>`);
+    const sisa = ingat.concat(belumK.map(k => { const [c, ic, n] = navTanda(k, s, p), m = lencana(k, s, p).match(/>([^<]*)</);
+      return `<button class="todo" data-act="nav" data-p="${k}"><span class="ni ${c}">${ic}</span><span class="tl">${(MENU.find(x => x[0] === k) || [, k])[1]}</span><span class="bd ${c === 'wa' ? 'wa' : c === 'er' ? 'er' : 'gr'}">${esc(m ? m[1] : 'Belum')}</span></button>`;  }));
     isi = `<div class="row between" style="align-items:flex-start"><div><h1 style="display:inline">${esc(namaProg(p) || 'Tanpa nama')}</h1>${tipTombol()}<div class="mut" style="margin-top:4px">${fasa}${totalJP(p) ? ' &middot; ' + totalJP(p) + ' JP' : ''}${p.program.kejuruan ? ' &middot; ' + esc(p.program.kejuruan) : ''}</div></div>
       ${titik3('beranda', [mi('angkatan', 'Simpan sebagai angkatan baru'), S.baca ? '' : mi('unduhAktif', 'Unduh file .laporin'), S.baca ? '' : mi('cadangKini', 'Unduh cadangan lengkap')], 'Aksi kelas')}</div>
       ${tipKotak()}${selesai ? '' : infoHariIni(p, h)}${pengingatJurnal(p)}
@@ -1226,7 +1229,8 @@ function tipBuka(pg) { const st = tipSt()[pg]; return st === 'buka' || (!st && !
    Mencari di Panduan singkat, kotak "Cara mengisi" tiap halaman, dan daftar tanya jawab di bawah ini. Berjalan di browser
    saja (tanpa internet). Kata kunci yang tidak menemukan hasil dicatat untuk administrator agar panduan bisa dilengkapi. */
 const TANYA_JAWAB = [
-  ['Bagaimana mencetak lembar observasi untuk penilaian praktik?', 'Buka <b>Hasil dan Cetak</b>. Ada dua bentuk: <b>Lembar observasi per unit (semua peserta)</b>, satu lembar landscape per unit dengan kolom nomor peserta, dan <b>Lembar observasi per peserta</b>, satu lembar portrait per peserta per unit dengan kolom bukti, keputusan, umpan balik, dan tanda tangan peserta. Pilih yang sesuai kebiasaan penilaian; keduanya bisa dicetak PDF atau Word. Pada lembar per peserta, pilihan <b>Peserta</b> bisa dibatasi ke yang belum dinilai atau yang perlu penilaian ulang. Tanda &#9733; menandai KUK yang termasuk aspek kritis; ubah di halaman <b>Penilaian</b>, bagian <b>Acuan penilaian</b>, lalu buka <b>KUK yang termasuk aspek kritis</b>.', 'hasil', 'lembar observasi ceklis checklist instrumen asesmen observasi praktik kuk aspek kritis bintang form penilaian'],
+  ['Bagaimana mengisi observasi K/BK per KUK langsung di HP?', 'Buka <b>Penilaian</b>, pilih <b>Observasi per KUK</b> di atas tabel. Pilih unit dan peserta, lalu ketuk <b>K</b> (Kompeten) atau <b>BK</b> (Belum Kompeten) untuk setiap KUK; tombol <b>Isi K pada yang kosong</b> mempercepat. Tambahkan bukti atau catatan bila perlu. LAPORIN memberi saran dari KUK aspek kritis (&#9733;), tetapi keputusan <b>Lulus</b> atau <b>Tidak Lulus</b> tetap dipilih instruktur dan langsung masuk ke Penilaian ke-1, ke-2, atau ke-3. Isian ini otomatis tercetak di lembar observasi; centang <b>Cetak kosong</b> di Hasil dan Cetak bila ingin lembar kosong. Bisa dipakai tanpa sinyal.', 'penilaian', 'observasi hp k bk kompeten belum kompeten kuk centang isi langsung tablet praktik bukti umpan balik'],
+  ['Bagaimana mencetak lembar observasi untuk penilaian praktik?', 'Buka <b>Hasil dan Cetak</b>. Ada dua bentuk: <b>Lembar observasi per unit (semua peserta)</b>, satu lembar landscape per unit dengan kolom nomor peserta, dan <b>Lembar observasi per peserta</b>, satu lembar portrait per peserta per unit dengan kolom bukti, keputusan, umpan balik, dan tanda tangan peserta. Pilih yang sesuai kebiasaan penilaian; keduanya bisa dicetak PDF atau Word. Pada lembar per peserta, pilihan <b>Peserta</b> bisa dibatasi ke yang belum dinilai atau yang perlu penilaian ulang. Tanda &#9733; menandai KUK yang termasuk aspek kritis; ubah di halaman <b>Penilaian</b>, bagian <b>Acuan penilaian</b>, lalu buka <b>KUK yang termasuk aspek kritis</b>. Lembar observasi tidak ikut <b>Cetak semua (PDF)</b> kecuali dicentang di kartunya.', 'hasil', 'lembar observasi ceklis checklist instrumen asesmen observasi praktik kuk aspek kritis bintang form penilaian'],
   ['Apa arti tulisan "Tersinkron", "Server ramai", atau "Tanpa internet" di kanan atas?', 'Itu status sinkron, yaitu pengiriman isian Anda ke server LAPORIN. <b>Tersinkron (jam)</b>: semua perubahan sudah di server. <b>Menyinkronkan...</b>: sedang dikirim. <b>Tanpa internet</b>, <b>Server ramai</b>, atau <b>N perubahan menunggu</b>: perubahan aman di browser dan dikirim ulang otomatis. <b>Sinkron gagal</b> atau <b>Ada bentrok isian</b>: klik tombol status itu untuk mencoba lagi atau menyelesaikannya.', '', 'sinkron sinkronkan sync status server tersinkron tersimpan offline tanpa internet ramai antre menunggu gagal bentrok kirim'],
   ['Apakah LAPORIN bisa dipakai tanpa internet?', 'Bisa, setelah LAPORIN pernah dibuka sekali di perangkat itu saat ada internet. Isian tersimpan di browser dan dikirim ke server saat sinyal kembali. Login pertama, unggah foto, dan membuka kelas lama tetap butuh internet.', '', 'offline tanpa internet sinyal hilang koneksi putus'],
   ['Bagaimana memasang LAPORIN di HP?', 'Android: buka LAPORIN di Chrome, ketuk menu <b>&#8942;</b>, pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>. iPhone: buka di Safari, ketuk <b>Bagikan</b>, pilih <b>Tambah ke Layar Utama</b>. Bila menu itu tidak ada, launcher HP mungkin tidak mendukung; LAPORIN tetap bisa dipakai lewat Chrome biasa.', '', 'pasang instal install hp android iphone aplikasi layar utama ikon pwa'],
@@ -2128,6 +2132,43 @@ function pgKurikulum(p) {
     <tr><td class="c"><b>III</b></td><td colspan="3"><b>ON THE JOB TRAINING (OJT)</b></td><td class="c">-</td><td class="c">-</td><td class="c">-</td></tr></tbody></table>${ttdStd(p, h[0])}</section>`;
 }
 const kodePendek = u => u.kode ? u.kode.split('.').slice(-2).join('.') : (u.judul || 'Unit').slice(0, 12);
+/* ================= Observasi per KUK di aplikasi =================
+   p.obs[uid][sid][ke] = { k: {'1-1': 'K'|'BK'}, c: {'1-1': catatan}, tgl, ub } ; ke = 0..2 (penilaian ke-1..3).
+   Keputusan L/TL tetap dipilih instruktur dan langsung mengisi Penilaian ke-N; LAPORIN hanya memberi saran. */
+function obsData(p, uid, sid, ke, buat) { if (!buat) { const d = (((p.obs || {})[uid] || {})[sid] || {})[ke]; return d || null; }
+  const O = p.obs = p.obs || {}, a = O[uid] = O[uid] || {}, b = a[sid] = a[sid] || {}; return b[ke] = b[ke] || { k: {}, c: {} }; }
+function obsIsi(d) { return !!d && (Object.keys(d.k || {}).length > 0 || Object.values(d.c || {}).some(Boolean) || !!d.ub); }
+function obsTerakhir(p, uid, sid) { for (let k = 2; k >= 0; k--) if (obsIsi(obsData(p, uid, sid, k))) return k; return -1; }
+function kukKunci(u) { const K = []; (u.kuk || []).forEach((ks, i) => (ks || []).forEach((t, j) => K.push({ key: (i + 1) + '-' + (j + 1), no: (i + 1) + '.' + (j + 1), t }))); if (!K.length) (u.elemen || []).forEach((e, i) => K.push({ key: String(i + 1), no: String(i + 1), t: e })); return K; }
+function obsSaran(u, d) { const K = kukKunci(u), ak = akKukSet(u), v = (d && d.k) || {}, isAk = x => ak.has(x.no);
+  const kos = K.filter(x => !v[x.key]).length, bk = K.filter(x => v[x.key] === 'BK'), akBK = bk.filter(isAk), akK = K.filter(x => isAk(x) && v[x.key] === 'K').length, nAk = K.filter(isAk).length;
+  if (akBK.length) return { s: 'TL', t: `Saran: Tidak Lulus. ${akBK.length} KUK aspek kritis Belum Kompeten (${akBK.map(x => x.no).join(', ')}).` };
+  if (nAk && akK === nAk) return { s: 'L', t: `Saran: Lulus. Semua KUK aspek kritis Kompeten.${bk.length ? ` Ada ${bk.length} KUK lain yang Belum Kompeten (${bk.map(x => x.no).join(', ')}); berikan umpan balik, keputusan tetap di tangan instruktur.` : ''}${kos ? ` ${kos} KUK belum diisi.` : ''}` };
+  if (!nAk) return kos ? { s: '', t: `${kos} KUK belum diisi. Belum ada KUK bertanda aspek kritis; tandai di bagian Acuan penilaian.` } : bk.length ? { s: 'TL', t: `Saran: Tidak Lulus. ${bk.length} KUK Belum Kompeten. Belum ada KUK bertanda aspek kritis.` } : { s: 'L', t: 'Saran: Lulus. Semua KUK Kompeten.' };
+  return { s: '', t: `${nAk - akK} KUK aspek kritis belum diisi.` }; }
+function obsPilih(p) { const U = unitDinilai(p), P = p.peserta; const u = unitUid(p, S.obsU) || U[0]; let si = P.findIndex(s => s.id === S.obsS); if (si < 0) si = 0; const s = P[si];
+  const r = kesRantai(p, s, u), ka = kesAktif(p, s, u), maxKe = ka >= 0 ? ka : Math.max(0, r.length - 1), ke = S.obsKe != null && S.obsKe <= maxKe ? S.obsKe : maxKe; return { U, P, u, s, si, maxKe, ke }; }
+function vObs(p) {
+  const { U, P, u, s, si, maxKe, ke } = obsPilih(p), A = metodeNilai(p) === 'angka', d = obsData(p, u.uid, s.id, ke) || { k: {}, c: {} }, ak = akKukSet(u), K = kukKunci(u);
+  const nilai = kesArr(p, s.id, u.uid)[ke], sr = obsSaran(u, d), isi = K.filter(x => d.k[x.key]).length;
+  const tanda = x => { const v = statusSel(p, x, u); return v === 'L' ? '✓' : v === 'TL' ? '✗' : obsTerakhir(p, u.uid, x.id) >= 0 ? '•' : '  '; };
+  const baris = x => { const v = d.k[x.key] || '', c = (d.c || {})[x.key] || '', buka = c || v === 'BK' || S.obsCat === x.key;
+    return `<div class="obsR"><div class="obsT"><span class="obsNo">${x.no}</span> ${esc(x.t)}${ak.has(x.no) ? ' <span class="bd wa" title="Aspek kritis">★ AK</span>' : ''}${buka ? `<input class="obsC" data-obsc="${x.key}" value="${esc(c)}" placeholder="Bukti / catatan" aria-label="Catatan KUK ${x.no}">` : `<button class="lnk" data-act="obsCatBuka" data-k="${x.key}">+ catatan</button>`}</div>
+      <div class="obsBtn" role="group" aria-label="KUK ${x.no}"><button class="btn s obsB${v === 'K' ? ' k' : ''}" data-act="obsKuk" data-k="${x.key}" data-v="K" aria-pressed="${v === 'K'}">K</button><button class="btn s obsB${v === 'BK' ? ' bk' : ''}" data-act="obsKuk" data-k="${x.key}" data-v="BK" aria-pressed="${v === 'BK'}">BK</button></div></div>`; };
+  const daftar = (u.kuk || []).some(k => (k || []).length) ? (u.elemen || []).map((e, i) => `<div class="obsEl">${i + 1}. ${esc(e)}</div>${K.filter(x => x.key.split('-')[0] === String(i + 1) && x.key.includes('-')).map(baris).join('')}`).join('') : K.map(baris).join('');
+  return `<section class="card obsCard" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><label class="f">Unit kompetensi<select data-obsnav="u">${U.map(x => `<option value="${esc(x.uid)}" ${x.uid === u.uid ? 'selected' : ''}>${esc(kodePendek(x) + ' ' + (x.judul || ''))}</option>`).join('')}</select></label>
+      <label class="f">Peserta<div class="row" style="flex-wrap:nowrap"><button class="btn s" data-act="obsGeser" data-d="-1" aria-label="Peserta sebelumnya" ${si ? '' : 'disabled'}>‹</button><select data-obsnav="s" style="flex:1;min-width:0">${P.map((x, i) => `<option value="${esc(x.id)}" ${x.id === s.id ? 'selected' : ''}>${tanda(x)} ${i + 1}. ${esc(x.nama)}</option>`).join('')}</select><button class="btn s" data-act="obsGeser" data-d="1" aria-label="Peserta berikutnya" ${si < P.length - 1 ? '' : 'disabled'}>›</button></div></label></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><div class="f"><span>Penilaian ke-</span><div class="segF" role="tablist">${[0, 1, 2].map(k => `<button class="${k === ke ? 'on' : ''}" data-act="obsKe" data-k="${k}" ${k > maxKe ? 'disabled title="Belum bisa: penilaian sebelumnya belum Tidak Lulus"' : ''}>${k + 1}</button>`).join('')}</div></div>
+      <label class="f" style="max-width:190px">Tanggal<input type="date" data-obsf="tgl" value="${esc(d.tgl || '')}"></label></div>
+    <div class="row" style="justify-content:space-between"><span class="mut" style="font-size:13px">${isi} dari ${K.length} KUK diisi. ★ AK = aspek kritis (atur di Acuan penilaian di bawah).</span><button class="btn s" data-act="obsSemuaK">Isi K pada yang kosong</button></div>
+    <div class="obsList">${daftar}</div>
+    <div class="card ${sr.s === 'TL' ? 'er' : sr.s === 'L' ? 'ok' : 'wa'}" style="padding:12px 14px;box-shadow:none"><div style="font-size:13px">${esc(sr.t)}</div>
+      <div class="row" style="margin-top:8px;align-items:center"><b>Keputusan penilaian ke-${ke + 1}:</b>${A ? `<input type="number" min="0" max="100" step="any" class="na nk${nilai !== '' && nilai < pgUnit(p, u) ? ' bawah' : ''}" data-nk="${s.id}.${u.uid}.${ke}" value="${nilai === '' ? '' : esc(nilai)}" aria-label="Nilai angka penilaian ke-${ke + 1}" style="width:90px"><span class="mut" style="font-size:12px">Passing grade ${esc(fmtN(pgUnit(p, u)))}</span>` : `<button class="btn s obsB${nilai === 'L' ? ' k' : ''}" data-act="obsKep" data-v="L" aria-pressed="${nilai === 'L'}">Lulus (L)</button><button class="btn s obsB${nilai === 'TL' ? ' bk' : ''}" data-act="obsKep" data-v="TL" aria-pressed="${nilai === 'TL'}">Tidak Lulus (TL)</button>`}</div>
+      <div class="mut" style="font-size:12px;margin-top:4px">Keputusan langsung tersimpan di tabel penilaian. ${!A && sr.s && nilai && nilai !== sr.s ? '<b>Keputusan berbeda dengan saran; pastikan sudah sesuai.</b>' : ''}</div></div>
+    <label class="f">Umpan balik untuk peserta<textarea data-obsf="ub" rows="2">${esc(d.ub || '')}</textarea></label>
+    <div class="row" style="justify-content:flex-end">${si < P.length - 1 ? `<button class="btn p" data-act="obsGeser" data-d="1">Peserta berikutnya ›</button>` : `<button class="btn p" data-act="obsUnitLanjut" ${U.indexOf(u) < U.length - 1 ? '' : 'disabled'}>Unit berikutnya ›</button>`}</div></section>`;
+}
 function vPenilaian(p) {
   const U = unitDinilai(p), P = p.peserta, M = metodeNilai(p), A = M === 'angka';
   if (!U.length || !P.length) return kepala('Penilaian', 'Isi peserta dan unit kompetensi inti terlebih dahulu.') + `<div class="card" style="padding:20px;display:flex;gap:8px;flex-wrap:wrap">${!P.length ? '<button class="btn p" data-act="nav" data-p="peserta">Buka Peserta</button>' : ''}${!U.length ? '<button class="btn p" data-act="nav" data-p="kurikulum">Buka Kurikulum dan Materi</button>' : ''}</div>`;
@@ -2158,7 +2199,8 @@ function vPenilaian(p) {
     return `<div class="card" style="overflow:auto" data-gulir="nilaiT"><table class="tb kesT" style="min-width:${300 + U.length * (A ? 230 : 170)}px"><thead><tr><th rowspan="2" style="width:44px">No</th><th rowspan="2" style="position:sticky;left:0;background:var(--grs)">Nama peserta</th>${hd}<th rowspan="2" style="text-align:center;width:120px">Hasil</th></tr><tr>${sub}</tr></thead><tbody>${rw}${ft}</tbody></table></div>`; };
   return kepala('Penilaian', RINGKAS.penilaian(p), tombolUrutPes(p) + `<button class="btn" data-act="nilaiKosong">Kosongkan semua</button><button class="btn p" data-act="nilaiSemua">${A ? 'Isi semua nilai kosong' : 'Semua peserta Lulus (semua unit)'}</button>`)
     + cfg
-    + (KS ? tabelKes() : `<div class="card" style="overflow:auto" data-gulir="nilaiT"><table class="tb" style="min-width:${300 + U.length * (A ? 100 : 90)}px"><thead><tr><th style="width:44px">No</th><th style="position:sticky;left:0;background:var(--grs)">Nama peserta</th>${head}<th style="text-align:center;width:120px">Hasil</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`)
+    + `<div class="segF" role="tablist" aria-label="Cara mengisi penilaian"><button class="${S.nilaiMode === 'obs' ? '' : 'on'}" data-act="nilaiMode" data-m="">Tabel nilai</button><button class="${S.nilaiMode === 'obs' ? 'on' : ''}" data-act="nilaiMode" data-m="obs">Observasi per KUK</button></div>`
+    + (S.nilaiMode === 'obs' ? vObs(p) : KS ? tabelKes() : `<div class="card" style="overflow:auto" data-gulir="nilaiT"><table class="tb" style="min-width:${300 + U.length * (A ? 100 : 90)}px"><thead><tr><th style="width:44px">No</th><th style="position:sticky;left:0;background:var(--grs)">Nama peserta</th>${head}<th style="text-align:center;width:120px">Hasil</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`)
     + (kosong.length ? `<div class="card wa" style="padding:12px 16px" id="nilaiKosongInfo">${kosong.length} nilai belum diisi${kosong.length <= 6 ? ': ' + kosong.map(([s, u]) => `${esc(s.nama)} (${esc(kodePendek(u))})`).join(', ') : ''}.</div>` : '<div class="card ok" style="padding:12px 16px">Semua nilai sudah terisi.</div>')
     + acuan + kaki('penilaian');
 }
@@ -2424,6 +2466,49 @@ function pgDok(p) {
   B.forEach(x => { if (x.tinggi > sisa && hal[hal.length - 1].length) { hal.push([]); sisa = ar.h - 7; } hal[hal.length - 1].push(x.html); sisa -= x.tinggi; });
   return hal.map((L, i) => ({ nama: 'Dokumentasi ' + (i + 1), html: `<section class="pg pt dok">${i ? '' : kepala}${L.join('')}</section>` }));
 }
+/* Penilaian per unit, satu unit per halaman: tabel peserta (penilaian ke-1 s/d 3, hasil, catatan) berdampingan dengan
+   kolom elemen kompetensi dan KUK serta aspek kritis. Bila teks unit terlalu panjang untuk satu halaman, huruf
+   diperkecil, lalu hanya elemen yang ditampilkan (KUK lengkap ada di lembar observasi). */
+function muatSatuHalaman(html, cadangan) {
+  try { if (typeof document === 'undefined' || !document.body) return { muat: true }; let W = document.getElementById('ukurPg'); if (!W) { W = document.createElement('div'); W.id = 'ukurPg'; W.setAttribute('aria-hidden', 'true'); document.body.appendChild(W); }
+    W.innerHTML = html; const sec = W.querySelector('section.pg'); if (!sec) { W.innerHTML = ''; return { muat: true }; }
+    const mm = 96 / 25.4, ar = sec.classList.contains('pt') ? AREA.pt : AREA.ls; W.style.width = ar.w + 'mm';
+    sec.querySelectorAll('.kop.gb img').forEach(img => { const d = dimGambar(img.getAttribute('src') || ''), maxH = 30 * mm, Wc = img.parentElement.clientWidth || 1000; if (d && d[0] && d[1]) { const sc = Math.min(1, Wc / d[0], maxH / d[1]); img.style.width = d[0] * sc + 'px'; img.style.height = d[1] * sc + 'px'; } else img.style.height = maxH + 'px'; });
+    const T = sec.getBoundingClientRect().height, tb = sec.querySelector('table.main tbody'), tbH = tb ? tb.getBoundingClientRect().height / mm : 0; W.innerHTML = ''; return { muat: T <= (ar.h - 7 - (cadangan || 0)) * mm, tbH }; } catch (e) { return { muat: true }; }
+}
+function nilaiTataDua(p) { return (p.cetak || {}).nilaiTata === 'dua'; }
+function pgNilaiUnit1(p) {
+  const U = unitDinilai(p), h = hariPelatihan(p), I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}, A = metodeNilai(p) === 'angka';
+  if (!U.length) return [];
+  const ar = areaIsi(p).ls, lb = { no: 6, k: 7, hasil: 10, cat: 26, nama: 46, ak: 40 }, wKuk = ar.w - lb.no - lb.nama - 3 * lb.k - lb.hasil - lb.cat - lb.ak;
+  const fv = v => esc(v === '' || v == null ? '' : typeof v === 'number' ? fmtN(v) : v);
+  const isiUnit = (u, lv) => { const ak = akKukSet(u), fs = [6.5, 6, 5.5, 6][lv];
+    const el = (u.elemen || []).map((e, i) => `<div style="font-size:${fs}pt;margin:${i ? '.6mm' : '0'} 0 0"><b>${i + 1}. ${esc(e)}</b></div>${lv < 3 ? ((u.kuk || [])[i] || []).map((k, j) => `<div class="akI" style="font-size:${fs}pt;margin:0;padding-left:5mm;text-indent:-5mm">${i + 1}.${j + 1} ${esc(k)}${ak.has((i + 1) + '.' + (j + 1)) ? ' <b>★</b>' : ''}</div>`).join('') : ''}`).join('');
+    return { el: el || `<div style="font-size:${fs}pt;font-style:italic">Elemen kompetensi belum ada di kurikulum.</div>`, fs }; };
+  const out = [];
+  U.forEach((u, iu) => { const Ps = p.peserta.length ? p.peserta : [null];
+    const buat = (S2, r0, lv, hR) => (tot, no) => { const X = isiUnit(u, lv), n = S2.length;
+      const baris = (s, i) => { const kanan = i === 0 ? `<td rowspan="${n}" style="vertical-align:top;font-size:${X.fs}pt;padding:.5mm 1mm;line-height:1.08">${X.el}${lv === 3 ? `<div style="font-size:${X.fs}pt;font-style:italic;margin-top:.6mm">KUK lengkap ada di lembar observasi.</div>` : ''}</td><td rowspan="${n}" style="vertical-align:top;font-size:${X.fs}pt;padding:.5mm 1mm;line-height:1.08">${(u.ak || []).length ? u.ak.map((x, k) => `<div class="akI" style="font-size:${X.fs}pt;margin:0">${k + 1}. ${esc(x)}</div>`).join('') : `<div style="font-size:${X.fs}pt;font-style:italic">Belum diisi. Lengkapi di halaman Penilaian, bagian Acuan penilaian.</div>`}</td>` : '';
+        const tr = hR ? `<tr style="height:${hR.toFixed(1)}mm">` : '<tr>';
+        if (!s) return `${tr}<td class="c">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td>${kanan}</tr>`; const rr = kesRantai(p, s, u);
+        return `${tr}<td class="c">${r0 + i + 1}</td><td class="nm">${esc(UP(s.nama))}</td>${[0, 1, 2].map(k => `<td class="c">${fv(rr[k])}</td>`).join('')}<td class="c"><b>${esc(statusSel(p, s, u))}</b></td><td class="cat">${esc(catNilai(p, s.id, u.uid))}</td>${kanan}</tr>`; };
+      return `<section class="pg ls nilai nunit n1">${kop(p)}<div class="jd">PENILAIAN PELATIHAN BERBASIS KOMPETENSI</div><table class="info"><tr><td style="width:40mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td><td rowspan="4" style="text-align:right;vertical-align:bottom;font-weight:400">${tot > 1 ? `Halaman ${no} dari ${tot}` : ''}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td></tr><tr><td>Tanggal Pelaksanaan</td><td>: ${h.length ? tgl(h[0]) + ' s/d ' + tgl(h[h.length - 1]) : '-'}</td></tr></table>
+      <table class="main tetap" style="width:${ar.w}mm;margin-top:2mm;font-size:7pt"><colgroup><col style="width:${lb.no}mm"><col style="width:${lb.nama}mm"><col style="width:${lb.k}mm"><col style="width:${lb.k}mm"><col style="width:${lb.k}mm"><col style="width:${lb.hasil}mm"><col style="width:${lb.cat}mm"><col style="width:${wKuk.toFixed(1)}mm"><col style="width:${lb.ak}mm"></colgroup><thead>
+      <tr><td colspan="9" style="text-align:left;font-size:7.5pt;padding:.8mm 1.2mm"><b>Unit ${iu + 1}. ${esc(u.kode || '')}</b> ${esc(u.judul || '')}${isPenunjang(p, u) ? ' (penunjang)' : ''}${A ? ` &nbsp;|&nbsp; Passing grade: <b>${esc(fmtN(pgUnit(p, u)))}</b>` : ''}</td></tr>
+      <tr><th rowspan="2">NO</th><th rowspan="2">NAMA PESERTA</th><th colspan="3">PENILAIAN KE-</th><th rowspan="2">HASIL</th><th rowspan="2">CATATAN</th><th rowspan="2">ELEMEN KOMPETENSI DAN KRITERIA UNJUK KERJA</th><th rowspan="2">ASPEK KRITIS</th></tr><tr><th>1</th><th>2</th><th>3</th></tr></thead>
+      <tbody>${S2.map(baris).join('')}</tbody></table>
+      <div class="ket ketnilai ketRingkas"><b>Keterangan:</b> Penilaian ke-2 dan ke-3 hanya dilakukan bila penilaian sebelumnya belum lulus, paling banyak 3 kali per unit kompetensi (Permenaker 6/2025 Pasal 33 ayat 3). ${A ? 'Nilai angka dinyatakan lulus bila mencapai <i>passing grade</i> unit.' : 'Penilaian berdasarkan pemenuhan aspek kritis unit kompetensi (Pasal 33 ayat 4).'} Hasil: L = Lulus, TL = Tidak Lulus. ★ = KUK yang termasuk aspek kritis.</div><div class="ttds rapat">${samaOrang(pj(p, 'penjab'), I) ? ttd('Mengetahui,', pj(p, 'kasips').jabatan || 'Kasi Penyelenggara', pj(p, 'kasips')) : ttd('Mengetahui,', jabPenjab(p), pj(p, 'penjab'))}${ttd(tempatTgl(p, h[h.length - 1]), 'Instruktur', I)}</div></section>`; };
+    /* Cari susunan termuat: semua peserta di satu halaman dengan KUK lengkap, lalu huruf kecil, lalu hanya elemen;
+       bila tetap tidak muat, peserta dibagi ke beberapa halaman. */
+    let pilih = null;
+    for (let bag = 1; bag <= 4 && !pilih; bag++) { const nb = Math.ceil(Ps.length / bag);
+      for (let lv = 0; lv < 4 && !pilih; lv++) { const m = muatSatuHalaman(buat(Ps.slice(0, nb), 0, lv)(1, 1), 4); if (m.muat) pilih = { nb, lv, tbH: m.tbH }; } }
+    if (!pilih) pilih = { nb: Math.ceil(Ps.length / 4), lv: 3 };
+    /* Tinggi baris dibagi rata supaya di Word kolom elemen/KUK tidak menumpuk di baris terakhir. */
+    const hR = pilih.tbH ? pilih.tbH / Math.min(pilih.nb, Ps.length) : 0;
+    for (let r = 0; r < Ps.length; r += pilih.nb) out.push({ u, html: buat(Ps.slice(r, r + pilih.nb), r, pilih.lv, hR > 0 ? Math.max(hR - 0.15, 4.2) : 0) }); });
+  return out.map((x, k) => ({ nama: 'Penilaian ' + kodePendek(x.u), html: x.html(out.length, k + 1) }));
+}
 function kukAkEditor(p, u) { if (!(u.kuk || []).some(k => (k || []).length)) return '';
   const ak = akKukSet(u), n = ak.size, tebak = !Array.isArray(u.akKuk);
   return `<details style="margin-top:4px" ${S.akBuka === u.uid ? 'open' : ''}><summary class="mut" style="cursor:pointer;font-size:12px">KUK yang termasuk aspek kritis: ${n ? n + ' KUK' : 'belum ada'}${tebak && n ? ' (tebakan otomatis)' : ''}. Ditandai \u2605 di lembar observasi</summary>
@@ -2480,10 +2565,10 @@ function barisObs(u) { const ak = akKukSet(u), R = [];
 function obsUnitList(p) { const U = unitDinilai(p), f = p.cetak.obsUnit; return f ? U.filter(u => u.uid === f) : U; }
 function obsInstruktur(p) { return p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}; }
 const KOTAK = '☐', KOTAK_ISI = '☑';
-function obsInfo(p, u, ke, nama) { const I = obsInstruktur(p), kes = [1, 2, 3].map(k => `${k === ke ? KOTAK_ISI : KOTAK} ${k}`).join('&nbsp;&nbsp;&nbsp;');
+function obsInfo(p, u, ke, nama, tg) { const I = obsInstruktur(p), kes = [1, 2, 3].map(k => `${k === ke ? KOTAK_ISI : KOTAK} ${k}`).join('&nbsp;&nbsp;&nbsp;');
   const L = [...(nama ? [['Nama Peserta', `<b>${esc(UP(nama[0]))}</b>`, 'No. Peserta', String(nama[1])]] : []),
     ['Program Pelatihan', esc(namaProg(p)), 'Penilaian ke-', kes],
-    ['Unit Kompetensi', `${esc(u.kode || '')} ${esc(u.judul || '')}${isPenunjang(p, u) ? ' (penunjang)' : ''}`, 'Tanggal', '.................................'],
+    ['Unit Kompetensi', `${esc(u.kode || '')} ${esc(u.judul || '')}${isPenunjang(p, u) ? ' (penunjang)' : ''}`, 'Tanggal', tg ? esc(tgl(tg)) : '.................................'],
     ['Instruktur/Penilai', esc(I.nama || '.................................'), 'Metode', 'Observasi praktik']];
   return `<table class="info" style="margin:1mm 0 2mm"><colgroup><col style="width:32mm"><col><col style="width:26mm"><col style="width:48mm"></colgroup>${L.map(([a, b, c, d]) => `<tr><td>${a}</td><td>: ${b}</td><td>${c}</td><td>: ${d}</td></tr>`).join('')}</table>`; }
 function obsAkDaftar(u) { return (u.ak || []).length ? `<b>Aspek kritis (★):</b>${u.ak.map((a, i) => `<div>${i + 1}. ${esc(a)}</div>`).join('')}` : '<b>Aspek kritis:</b><div><i>Belum diisi. Lengkapi di halaman Penilaian, bagian Acuan penilaian.</i></div>'; }
@@ -2492,13 +2577,15 @@ function pgObsUnit(p) {
   const U = obsUnitList(p), Ps = p.peserta, I = obsInstruktur(p), h = hariPelatihan(p), akhir = h[h.length - 1];
   if (!U.length || !Ps.length) return [];
   const ar = areaIsi(p).ls, out = [], kel = [], nh = Math.ceil(Ps.length / OBS_PER_LEMBAR), uk = Math.ceil(Ps.length / nh); for (let i = 0; i < Ps.length; i += uk) kel.push([i, Ps.slice(i, i + uk)]);
+  const kosong = !!p.cetak.obsKosong;
   U.forEach(u => { const R = barisObs(u);
-    kel.forEach(([r0, G]) => { const wNo = 10, wAk = 8, wp = Math.min(12, (ar.w - wNo - wAk - 110) / G.length), wK = ar.w - wNo - wAk - G.length * wp, kolNama = Math.ceil(G.length / 4);
-      const html = `<section class="pg ls obs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${obsInfo(p, u, 0)}
+    kel.forEach(([r0, G]) => { const O = G.map(s => { const kt = kosong ? -1 : obsTerakhir(p, u.uid, s.id); return { kt, d: kt >= 0 ? obsData(p, u.uid, s.id, kt) : null, v: kt >= 0 ? kesArr(p, s.id, u.uid)[kt] : '' }; }), ada = O.filter(o => o.kt >= 0), samaKe = ada.length && ada.every(o => o.kt === ada[0].kt) ? ada[0].kt + 1 : 0, tgs = [...new Set(ada.map(o => o.d.tgl).filter(Boolean))];
+      const wNo = 10, wAk = 8, wp = Math.min(12, (ar.w - wNo - wAk - 110) / G.length), wK = ar.w - wNo - wAk - G.length * wp, kolNama = Math.ceil(G.length / 4);
+      const html = `<section class="pg ls obs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${obsInfo(p, u, samaKe, null, tgs.length === 1 ? tgs[0] : '')}
       <table class="main tetap" style="width:${ar.w}mm;font-size:8pt"><colgroup><col style="width:${wNo}mm"><col style="width:${wK.toFixed(1)}mm"><col style="width:${wAk}mm">${G.map(() => `<col style="width:${wp}mm">`).join('')}</colgroup>
       <thead><tr><th rowspan="2">No</th><th rowspan="2">Elemen kompetensi dan kriteria unjuk kerja</th><th rowspan="2">AK</th><th colspan="${G.length}">${G.length > 5 ? 'Nomor peserta (isi K atau BK)' : 'Nomor peserta'}</th></tr><tr>${G.map((s, i) => `<th>${r0 + i + 1}</th>`).join('')}</tr></thead>
-      <tbody>${R.map(r => r.el ? `<tr><th colspan="${3 + G.length}" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:6mm"><td class="c">${r.no}</td><td>${esc(r.t)}</td><td class="c"><b>${r.ak ? '★' : ''}</b></td>${G.map(() => '<td></td>').join('')}</tr>`).join('')}
-      <tr style="height:9mm"><td colspan="3"><b>Keputusan unit (L / TL)</b><div style="font-size:7pt">Lulus bila semua aspek kritis (★) Kompeten</div></td>${G.map(() => '<td></td>').join('')}</tr></tbody></table>
+      <tbody>${R.map(r => r.el ? `<tr><th colspan="${3 + G.length}" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:6mm"><td class="c">${r.no}</td><td>${esc(r.t)}</td><td class="c"><b>${r.ak ? '★' : ''}</b></td>${O.map(o => `<td class="c">${o.d ? esc(o.d.k[r.no.replace('.', '-')] || '') : ''}</td>`).join('')}</tr>`).join('')}
+      <tr style="height:9mm"><td colspan="3"><b>Keputusan unit (L / TL)</b>${ada.length && !samaKe ? '<div style="font-size:7pt">Isian dari penilaian terakhir tiap peserta; ke-2/ke-3 ditulis di bawah keputusan.</div>' : ''}</td>${O.map(o => `<td class="c"><b>${esc(o.v === '' || o.v == null ? '' : typeof o.v === 'number' ? fmtN(o.v) : o.v)}</b>${o.kt > 0 && !samaKe ? `<div style="font-size:6pt">ke-${o.kt + 1}</div>` : ''}</td>`).join('')}</tr></tbody></table>
       <div style="font-size:8pt;margin-top:1.5mm">K = Kompeten, BK = Belum Kompeten. ${(u.ak || []).length ? `<b>Aspek kritis (\u2605):</b> ${u.ak.map((a, i) => `${i + 1}) ${esc(a)}`).join('; ')}` : '<i>Aspek kritis belum diisi; lengkapi di halaman Penilaian, bagian Acuan penilaian.</i>'}</div>
       <div style="display:flex;gap:6mm;margin-top:1.5mm;font-size:8pt"><div style="flex:3"><b>Nomor peserta:</b><table style="font-size:8pt;margin-top:1mm"><tr>${[0, 1, 2, 3].map(c => `<td style="vertical-align:top;padding:0 2mm 0 0;width:25%">${G.slice(c * kolNama, c * kolNama + kolNama).map((s, i) => `${r0 + c * kolNama + i + 1}. ${esc(UP(s.nama))}`).join('<br>')}</td>`).join('')}</tr></table></div>${ttd(tempatTgl(p, akhir), 'Instruktur', I)}</div></section>`;
       out.push({ nama: 'Observasi ' + kodePendek(u) + (kel.length > 1 ? ' (' + (r0 + 1) + '-' + (r0 + G.length) + ')' : ''), html }); }); });
@@ -2509,21 +2596,22 @@ function obsPesertaList(p, u) { const f = p.cetak.obsPeserta || '';
 function pgObsPeserta(p) {
   const U = obsUnitList(p), I = obsInstruktur(p), h = hariPelatihan(p), akhir = h[h.length - 1], f = p.cetak.obsPeserta || '', out = [];
   U.forEach(u => { const R = barisObs(u);
-    obsPesertaList(p, u).forEach(({ s, no }) => { const ka = kesAktif(p, s, u), ke = (f === 'ulang' || f === 'belum') && ka >= 0 ? ka + 1 : 0;
-      const html = `<section class="pg pt obs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${obsInfo(p, u, ke, [s.nama, no])}
+    obsPesertaList(p, u).forEach(({ s, no }) => { const ka = kesAktif(p, s, u), baru = f === 'ulang' || f === 'belum', kt = baru || p.cetak.obsKosong ? -1 : obsTerakhir(p, u.uid, s.id), d = kt >= 0 ? obsData(p, u.uid, s.id, kt) : null, v = kt >= 0 ? kesArr(p, s.id, u.uid)[kt] : '', ke = d ? kt + 1 : baru && ka >= 0 ? ka + 1 : 0, lulus = v !== '' && lulusNilai(p, u, v), tl = v !== '' && !lulus;
+      const html = `<section class="pg pt obs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${obsInfo(p, u, ke, [s.nama, no], d && d.tgl)}
       <table class="main tetap" style="font-size:9pt"><colgroup><col style="width:11mm"><col><col style="width:9mm"><col style="width:10mm"><col style="width:10mm"><col style="width:45mm"></colgroup>
       <thead><tr><th>No</th><th>Elemen kompetensi dan kriteria unjuk kerja</th><th>AK</th><th>K</th><th>BK</th><th>Bukti / catatan</th></tr></thead>
-      <tbody>${R.map(r => r.el ? `<tr><th colspan="6" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:7mm"><td class="c">${r.no}</td><td>${esc(r.t)}</td><td class="c"><b>${r.ak ? '★' : ''}</b></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>
+      <tbody>${R.map(r => r.el ? `<tr><th colspan="6" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:7mm"><td class="c">${r.no}</td><td>${esc(r.t)}</td><td class="c"><b>${r.ak ? '★' : ''}</b></td>${(() => { const k = r.no.replace('.', '-'), x = d ? d.k[k] : ''; return `<td class="c"><b>${x === 'K' ? '\u2713' : ''}</b></td><td class="c"><b>${x === 'BK' ? '\u2713' : ''}</b></td><td style="font-size:8pt">${d ? esc((d.c || {})[k] || '') : ''}</td>`; })()}</tr>`).join('')}</tbody></table>
       <div style="margin-top:2mm;font-size:9pt">${obsAkDaftar(u)}</div>
-      <table class="main tetap" style="font-size:9pt;margin-top:2mm"><colgroup><col style="width:42mm"><col></colgroup><tbody><tr><td><b>Keputusan</b></td><td>${KOTAK} <b>Lulus</b> (semua aspek kritis Kompeten)&nbsp;&nbsp;&nbsp;${KOTAK} <b>Tidak Lulus</b>, penilaian ulang ke-...... tanggal ..................</td></tr>
-      <tr style="height:16mm"><td><b>Umpan balik untuk peserta</b></td><td></td></tr></tbody></table>
+      <table class="main tetap" style="font-size:9pt;margin-top:2mm"><colgroup><col style="width:42mm"><col></colgroup><tbody><tr><td><b>Keputusan</b></td><td>${lulus ? KOTAK_ISI : KOTAK} <b>Lulus</b>&nbsp;&nbsp;&nbsp;&nbsp;${tl ? KOTAK_ISI : KOTAK} <b>Tidak Lulus</b>${typeof v === 'number' ? ` (nilai ${esc(fmtN(v))})` : ''}, penilaian ulang ke-...... tanggal ..................</td></tr>
+      <tr style="height:16mm"><td><b>Umpan balik untuk peserta</b></td><td>${d ? esc(d.ub || '').replace(/\n/g, '<br>') : ''}</td></tr></tbody></table>
       <div class="ttds">${ttd('', 'Peserta', { nama: UP(s.nama) })}${ttd(tempatTgl(p, akhir), 'Instruktur/Penilai', I)}</div></section>`;
       out.push({ nama: 'Obs ' + kodePendek(u) + ' ' + String(s.nama || '').split(' ')[0], html }); }); });
   return out; }
 function opsiObs(p, perPeserta) { const U = unitDinilai(p); if (!U.length) return '';
+  const adaObs = Object.values(p.obs || {}).some(x => Object.values(x).some(y => Object.values(y).some(obsIsi))), ck = adaObs ? `<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;cursor:pointer"><input type="checkbox" style="width:auto;margin:0" data-pth="cetak.obsKosong" data-rr ${p.cetak.obsKosong ? 'checked' : ''}>Cetak kosong, tanpa isian observasi dari aplikasi</label>` : '';
   const su = `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Unit</span><select data-pth="cetak.obsUnit" data-rr><option value="">Semua unit (${U.length})</option>${U.map(u => `<option value="${esc(u.uid)}" ${p.cetak.obsUnit === u.uid ? 'selected' : ''}>${esc(kodePendek(u) + ' ' + (u.judul || ''))}</option>`).join('')}</select></label>`;
-  if (!perPeserta) return su; const f = p.cetak.obsPeserta || '';
-  return su + `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Peserta</span><select data-pth="cetak.obsPeserta" data-rr>${[['', 'Semua peserta'], ['belum', 'Yang belum dinilai di unit itu'], ['ulang', 'Yang perlu penilaian ulang (Tidak Lulus, kesempatan masih ada)']].map(([v, l]) => `<option value="${v}" ${f === v ? 'selected' : ''}>${l}</option>`).join('')}<optgroup label="Satu peserta">${p.peserta.map((s, i) => `<option value="${esc(s.id)}" ${f === s.id ? 'selected' : ''}>${i + 1}. ${esc(s.nama)}</option>`).join('')}</optgroup></select></label>`; }
+  if (!perPeserta) return su + ck; const f = p.cetak.obsPeserta || '';
+  return su + `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Peserta</span><select data-pth="cetak.obsPeserta" data-rr>${[['', 'Semua peserta'], ['belum', 'Yang belum dinilai di unit itu'], ['ulang', 'Yang perlu penilaian ulang (Tidak Lulus, kesempatan masih ada)']].map(([v, l]) => `<option value="${v}" ${f === v ? 'selected' : ''}>${l}</option>`).join('')}<optgroup label="Satu peserta">${p.peserta.map((s, i) => `<option value="${esc(s.id)}" ${f === s.id ? 'selected' : ''}>${i + 1}. ${esc(s.nama)}</option>`).join('')}</optgroup></select></label>` + ck; }
 function pgNilai(p, kes) {
   const U = unitDinilai(p), h = hariPelatihan(p), I = p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}, lastM = h.length ? namaBulan(h[h.length - 1]) + ' ' + h[h.length - 1].slice(0, 4) : '';
   const ruang = NL.lebar - NL.no - NL.nama, maksU = Math.max(1, Math.floor(ruang / (kes ? 10.5 : NL.kolMin))), nGrup = Math.max(1, Math.ceil(U.length / maksU)), perGrup = Math.ceil(U.length / nGrup) || 1;
@@ -3082,6 +3170,8 @@ function pgBaHasil(p) { const H = hasilPraktik(p), I = baInstruktur(p), K = baKe
   <table class="info" style="margin:0 0 4px"><tr><td style="width:38mm">Hasil praktik</td><td>: ${esc(H.nama)}</td></tr>${j ? `<tr><td>Jumlah</td><td>: ${fmtN(j * p.peserta.length)}${sat ? ' ' + esc(sat) : ''} (${esc(per)} per peserta)</td></tr>` : ''}</table>
   ${baPenerima(p, per)}${baPenutup(p, ['Ketua Kelas', K], 'Hasil praktik tersebut di atas telah diterima oleh masing-masing peserta pelatihan.')}</section>`; }
 
+/* Laporan yang ikut "Cetak semua (PDF)": bawaan semua, kecuali yang bertanda ikut:false (lembar observasi). */
+function ikutSemua(p, l) { const m = (p.cetak && p.cetak.ikut) || {}; return l.id in m ? !!m[l.id] : l.ikut !== false; }
 const LAPORAN = [
   { id: 'kurikulum', judul: 'Kurikulum pelatihan', ket: '1 halaman, portrait. JP teori dan praktik per unit', pages: p => [{ nama: 'Kurikulum', html: pgKurikulum(p) }] },
   { id: 'djmi', judul: 'DJMI per bulan', ket: 'Satu halaman per bulan, landscape', pages: p => bulanList(p).map(ym => ({ nama: 'DJMI ' + namaBulan(ym).slice(0, 3) + ym.slice(2, 4), html: pgDJMI(p, ym) })) },
@@ -3090,9 +3180,10 @@ const LAPORAN = [
   { id: 'hadirPen', judul: 'Daftar hadir instruktur penunjang dan industri', ket: 'Landscape, hanya minggu yang diisi instruktur berperan Penunjang atau Industri di Personil (softskill, produktivitas, instruktur industri)', pages: p => mingguNonInti(p).map(({ w, no }) => ({ nama: 'Hadir Pen M' + no, html: pgHadir(p, w, no, 'nonInti') })),
     opsi: p => adaNonInti(p) ? `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Nama instruktur penunjang/industri di <b>Daftar hadir instruktur</b></span><select data-pth="cetak.hadirNonInti" data-rr><option value="" ${hadirPisah(p) ? '' : 'selected'}>Tetap tercantum (daftar hadir ini sebagai tambahan)</option><option value="pisah" ${hadirPisah(p) ? 'selected' : ''}>Tidak tercantum, hanya di daftar hadir ini</option></select></label>` : '' },
   { id: 'jadwal', judul: 'Jadwal pelatihan', ket: 'Satu halaman per minggu, landscape', pages: p => minggu(p).map((w, i) => ({ nama: 'Jadwal M' + (i + 1), html: pgJadwal(p, w, i + 1) })) },
-  { id: 'nilaiK', judul: 'Penilaian per unit kompetensi', ket: '2 unit per halaman, landscape. Penilaian ke-1 sampai ke-3 dan aspek kritis; menjadi dasar Rekap penilaian', pages: p => pgNilaiUnit(p) },
-  { id: 'obsUnit', judul: 'Lembar observasi per unit (semua peserta)', ket: 'Landscape, satu lembar per unit untuk 16 peserta. Elemen dan KUK, tanda \u2605 untuk aspek kritis, isian K/BK per nomor peserta; dicetak kosong untuk diisi saat praktik', pages: p => pgObsUnit(p), opsi: p => opsiObs(p, false), kosong: p => !p.peserta.length ? 'Belum ada peserta.' : 'Belum ada unit yang dinilai.' },
-  { id: 'obsPeserta', judul: 'Lembar observasi per peserta', ket: 'Portrait, satu lembar per peserta per unit. Kolom K, BK, bukti/catatan, keputusan, umpan balik, dan tanda tangan peserta', pages: p => pgObsPeserta(p), opsi: p => opsiObs(p, true), kosong: p => !p.peserta.length ? 'Belum ada peserta.' : !unitDinilai(p).length ? 'Belum ada unit yang dinilai.' : 'Tidak ada peserta yang sesuai pilihan. Ubah pilihan Peserta atau Unit di atas.' },
+  { id: 'nilaiK', judul: 'Penilaian per unit kompetensi', ket: 'Landscape. Penilaian ke-1 sampai ke-3, hasil, catatan, elemen dan KUK, serta aspek kritis; menjadi dasar Rekap penilaian', pages: p => nilaiTataDua(p) ? pgNilaiUnit(p) : pgNilaiUnit1(p),
+    opsi: p => `<label class="f" style="margin-top:6px;max-width:520px"><span style="font-size:12px">Tata letak</span><select data-pth="cetak.nilaiTata" data-rr><option value="" ${nilaiTataDua(p) ? '' : 'selected'}>1 unit per halaman, dengan elemen, KUK, dan aspek kritis</option><option value="dua" ${nilaiTataDua(p) ? 'selected' : ''}>2 unit per halaman, ringkas (hemat kertas)</option></select></label>` },
+  { id: 'obsUnit', judul: 'Lembar observasi per unit (semua peserta)', ket: 'Landscape, satu lembar per unit untuk 16 peserta. Elemen dan KUK, tanda \u2605 untuk aspek kritis, isian K/BK per nomor peserta. Terisi otomatis dari Observasi per KUK di halaman Penilaian, atau dicetak kosong untuk diisi tangan', ikut: false, pages: p => pgObsUnit(p), opsi: p => opsiObs(p, false), kosong: p => !p.peserta.length ? 'Belum ada peserta.' : 'Belum ada unit yang dinilai.' },
+  { id: 'obsPeserta', judul: 'Lembar observasi per peserta', ket: 'Portrait, satu lembar per peserta per unit. Kolom K, BK, bukti/catatan, keputusan, umpan balik, dan tanda tangan peserta. Terisi otomatis dari Observasi per KUK bila sudah diisi', ikut: false, pages: p => pgObsPeserta(p), opsi: p => opsiObs(p, true), kosong: p => !p.peserta.length ? 'Belum ada peserta.' : !unitDinilai(p).length ? 'Belum ada unit yang dinilai.' : 'Tidak ada peserta yang sesuai pilihan. Ubah pilihan Peserta atau Unit di atas.' },
   { id: 'nilai', judul: 'Rekap penilaian', ket: 'Landscape. Terisi otomatis dari hasil penilaian terakhir per unit', pages: p => pgNilai(p) },
   { id: 'status', judul: 'Rekap status akhir peserta', ket: '1 halaman, landscape. Gabungan nilai dan presensi', pages: p => p.peserta.length ? [{ nama: 'Status Akhir', html: pgStatus(p) }] : [] },
   { id: 'bahan', judul: 'Pemakaian bahan pelatihan', ket: 'Satu halaman per minggu, portrait', pages: p => minggu(p).map((w, i) => ({ nama: 'Bahan M' + (i + 1), html: pgBahan(p, w, i + 1) })) },
@@ -3201,9 +3292,19 @@ function gayaHalaman(p) { const a = areaIsi(p); AREA = a; let el = document.getE
   const css = `.pg.pt{padding:${mg(a.pt.m)}}.pg.ls{padding:${mg(a.ls.m)}}@page pt{size:A4 portrait;margin:${mg(a.pt.m)}}@page ls{size:A4 landscape;margin:${mg(a.ls.m)}}@media print{#cetak .pg.pt{padding:0;min-height:${a.pt.h - 3}mm}#cetak .pg.ls{padding:0;min-height:${a.ls.h - 3}mm}}`;
   if (el.textContent !== css) el.textContent = css; }
 function warnaKepala(p) { const w = (p.cetak && p.cetak.warnaKepala) || ''; return WARNA_KEPALA.some(x => x[0] === w) ? w : '#E9E9E9'; }
+/* Pengingat penilaian di Beranda: unit yang JP-nya sudah tuntas di jurnal (sampai hari ini) tetapi masih ada peserta
+   yang belum dinilai, dan peserta Tidak Lulus yang masih punya kesempatan penilaian ulang. */
+function pengingatNilai(p) { const U = unitDinilai(p), P = p.peserta; if (!U.length || !P.length) return [];
+  const kini = iso(new Date()), jpS = {}; p.jurnal.forEach(e => { if (e.uid && e.tanggal && e.tanggal <= kini) jpS[e.uid] = (jpS[e.uid] || 0) + (+e.jp || 0); });
+  const tuntas = U.filter(u => (+u.jp || 0) > 0 && (jpS[u.uid] || 0) >= +u.jp && P.some(s => statusSel(p, s, u) === ''));
+  const ul = []; P.forEach(s => U.forEach(u => { if (statusSel(p, s, u) === 'TL' && kesAktif(p, s, u) >= 0) ul.push([s, u]); }));
+  const out = [], daf = a => a.slice(0, 4).join(', ') + (a.length > 4 ? ` dan ${a.length - 4} lainnya` : '');
+  if (tuntas.length) out.push({ c: 'wa', ic: '!', t: `${tuntas.length} unit sudah tuntas di jurnal tetapi belum dinilai semua: ${daf(tuntas.map(kodePendek))}`, bd: 'Nilai' });
+  if (ul.length) { const ps = new Set(ul.map(x => x[0].id)); out.push({ c: 'er', ic: '!', t: `${ps.size} peserta perlu penilaian ulang (${ul.length} unit): ${daf([...ps].map(id => P.find(s => s.id === id).nama))}`, bd: 'Ulang' }); }
+  return out; }
 function cekCetak(p) {
   const s = status(p), h = hariPelatihan(p), tanpaIns = entriTerurut(p).filter(e => !e.ins).length, used = [...new Set(entriTerurut(p).map(e => e.ins).filter(Boolean))].map(n => insData(p, n)).filter(i => !i.inisial);
-  const HAL = { 'Program Pelatihan': 'program', 'Kurikulum dan Materi': 'kurikulum', 'Jurnal Harian': 'jurnal', 'Instruktur pada jurnal': 'jurnal', 'Inisial instruktur (jadwal)': 'personil', 'Penilaian': 'penilaian', 'Penanda tangan': 'personil', 'Kepala Balai': 'personil', 'NIP penanda tangan': 'personil', 'Kop surat': 'program', 'Status akhir peserta': 'status', 'Bahan pelatihan': 'bahan', 'Kepala Balai (surat keterangan)': 'personil' };
+  const HAL = { 'Program Pelatihan': 'program', 'Kurikulum dan Materi': 'kurikulum', 'Jurnal Harian': 'jurnal', 'Instruktur pada jurnal': 'jurnal', 'Inisial instruktur (jadwal)': 'personil', 'Penilaian': 'penilaian', 'Acuan aspek kritis': 'penilaian', 'Penanda tangan': 'personil', 'Kepala Balai': 'personil', 'NIP penanda tangan': 'personil', 'Kop surat': 'program', 'Status akhir peserta': 'status', 'Bahan pelatihan': 'bahan', 'Kepala Balai (surat keterangan)': 'personil' };
   const c = (ok, j, d, warn) => ({ c: ok ? 'ok' : warn ? 'wa' : 'er', t: ok ? 'Siap' : warn ? 'Cek' : 'Kurang', j, d, pg: HAL[j] });
   return [c(s.program, 'Program Pelatihan', s.program ? `${namaProg(p)}, ${totalJP(p)} JP.` : 'Lengkapi nama, tanggal mulai, dan JP.'),
     c(s.kurikulum, 'Kurikulum dan Materi', s.kurikulum ? 'JP unit inti dan penunjang sesuai alokasi.' : RINGKAS.kurikulum(p)),
@@ -3211,6 +3312,8 @@ function cekCetak(p) {
     c(!tanpaIns, 'Instruktur pada jurnal', tanpaIns ? `${tanpaIns} entri belum memiliki instruktur.` : 'Semua entri memiliki instruktur.'),
     c(!used.length && !peringatanInisial(p), 'Inisial instruktur (jadwal)', used.length ? 'Belum ada inisial: ' + used.map(i => i.nama).join(', ') + '.' : peringatanInisial(p) ? 'Ada inisial ganda. Periksa di Personil.' : 'Lengkap, setiap instruktur berbeda.', true),
     c(s.penilaian, 'Penilaian', RINGKAS.penilaian(p)),
+    (() => { const U = unitDinilai(p), tanpaAk = U.filter(u => !(u.ak || []).length), tanpaBintang = U.filter(u => (u.ak || []).length && (u.kuk || []).some(k => (k || []).length) && !akKukSet(u).size);
+      return c(!tanpaAk.length && !tanpaBintang.length, 'Acuan aspek kritis', !U.length ? 'Belum ada unit yang dinilai.' : [tanpaAk.length ? `Aspek kritis belum diisi: ${tanpaAk.map(kodePendek).join(', ')}.` : '', tanpaBintang.length ? `Belum ada KUK bertanda \u2605: ${tanpaBintang.map(kodePendek).join(', ')}.` : ''].filter(Boolean).join(' ') || 'Semua unit punya aspek kritis dan KUK bertanda \u2605 untuk lembar observasi.', true); })(),
     c(!!(pj(p, 'kasips').nama && pj(p, 'penjab').nama), 'Penanda tangan', pj(p, 'kasips').nama && pj(p, 'penjab').nama ? 'Kasi Penyelenggara dan Penjab/Kajur terisi.' : 'Isi nama Kasi Penyelenggara serta Penjab Kejuruan / Ketua Jurusan di Personil.', true),
     c(!!pj(p, 'kaupt').nama, 'Kepala Balai', pj(p, 'kaupt').nama ? pj(p, 'kaupt').nama + ' (mengesahkan rekap penilaian dan surat keterangan).' : 'Isi nama Kepala Balai di Personil. Dipakai untuk mengesahkan rekap penilaian.', true),
     (() => { const kos = ['kaupt', 'kasips', 'penjab'].filter(k => pj(p, k).nama && !pj(p, k).nip).map(k => pj(p, k).nama); return c(!kos.length, 'NIP penanda tangan', kos.length ? 'NIP belum diisi: ' + kos.join(', ') + '.' : 'NIP penanda tangan lengkap.', true); })(),
@@ -3230,7 +3333,7 @@ function vHasil(p) {
         <div class="mut" id="ttdKet" style="font-size:12px">${(p.cetak.ttdMode || 'kosong') === 'kosong' ? 'Contoh: "Jember,        November 2026". Ada ruang 8 spasi sebelum bulan untuk ditulis tangan.' : p.cetak.ttdMode === 'akhir' ? 'DJMI dan Rekap DJMI memakai hari pelatihan terakhir di bulan itu; jadwal, daftar hadir, dan pemakaian bahan memakai hari terakhir minggu itu; rekap penilaian dan sisa bahan memakai hari terakhir pelatihan.' : 'Semua laporan memakai tanggal yang sama.'}</div></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Kop surat dan kota</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
         ${p.cetak.kopGambar ? `<div class="mut" style="font-size:12px">Kop gambar dipakai: <b>${esc(p.cetak.kopNama || 'tanpa nama')}</b>. Ganti di halaman <button class="btn s" data-act="nav" data-p="program">Program Pelatihan</button>.</div>` : editorKopTeks(p)}<label class="f">Kota tanda tangan<input data-pth="cetak.kota" value="${esc(p.cetak.kota || '')}"></label></div></details></section>
-      <section style="display:flex;flex-direction:column;gap:10px">${LAPORAN.map(l => { const n = l.pages(p).length; return `<div class="card row between" style="padding:12px 16px;${l.id === sel.id ? 'border:2px solid var(--pr)' : ''}"><div><b>${l.judul}</b><div class="mut">${n} halaman. ${l.ket}.</div>${l.opsi ? l.opsi(p) : ''}</div><div class="row"><button class="btn s" data-act="prev" data-l="${l.id}">Pratinjau</button>${l.hanyaWord ? '' : `<button class="btn s p" data-act="cetak" data-l="${l.id}">PDF</button>`}<button class="btn s${l.hanyaWord ? ' p' : ''}" data-act="word" data-l="${l.id}">Word</button></div></div>`; }).join('')}
+      <section style="display:flex;flex-direction:column;gap:10px">${LAPORAN.map(l => { const n = l.pages(p).length, op = l.opsi ? l.opsi(p) : ''; return `<div class="card row between" style="padding:12px 16px;flex-wrap:wrap;align-items:${op ? 'flex-start' : 'center'};${l.id === sel.id ? 'border:2px solid var(--pr)' : ''}"><div style="flex:1 1 320px;min-width:0"><b>${l.judul}</b><div class="mut">${n} halaman. ${l.ket}.</div><label style="display:inline-flex;gap:6px;align-items:center;margin-top:4px;font-size:12px;cursor:pointer"><input type="checkbox" style="width:auto;margin:0" data-act="ikutSemua" data-l="${l.id}" ${ikutSemua(p, l) ? 'checked' : ''}>Ikut dicetak di <b>Cetak semua (PDF)</b></label>${op}</div><div class="row" style="flex:none"><button class="btn s" data-act="prev" data-l="${l.id}">Pratinjau</button>${l.hanyaWord ? '' : `<button class="btn s p" data-act="cetak" data-l="${l.id}">PDF</button>`}<button class="btn s${l.hanyaWord ? ' p' : ''}" data-act="word" data-l="${l.id}">Word</button></div></div>`; }).join('')}
       <div class="mut" style="font-size:12px">PDF: pilih "Simpan sebagai PDF" di jendela cetak, ukuran A4, tanpa header dan footer browser. Orientasi halaman mengikuti laporan. Word: untuk laporan yang perlu disunting sendiri; tampilan bisa sedikit bergeser dibanding PDF.</div>
       <div><b>Pratinjau: ${sel.judul}</b> <span class="mut">(${pages.length} halaman)</span></div><div class="rpwrap"><div class="rpzoom">${pages.map(x => x.html).join('') || `<div style="color:#fff">${sel.kosong ? sel.kosong(p) : 'Belum ada halaman. Isi tanggal mulai dan jurnal terlebih dahulu.'}</div>`}</div></div></section></div>`;
 }
@@ -3280,7 +3383,7 @@ async function wordLaporan(p, id) {
   const isFlex = el => el.classList.contains('ttds') || el.classList.contains('duaInfo') || /display\s*:\s*flex/.test(el.getAttribute('style') || '');
   function isiSel(el, f, al, w) { const kids = [...el.childNodes].filter(n => !(n.nodeType === 3 && !n.textContent.trim()));
     if (kids.some(isBlok)) return kids.map(n => isBlok(n) ? blok(n, f, w, al) : para(runs({ childNodes: [n] }, f), { al })).join('') || para('', { al });
-    return para(runs(el, f), { al }); }
+    return para(runs(el, f), { al, sz: f.sz < 8 ? f.sz : 0 }); }
   function blok(el, f, w, alDef = 'left') {
     if (el.nodeType !== 1) return ''; const st = el.getAttribute('style') || '', g = { ...f }; if (ptDari(st)) g.sz = ptDari(st);
     if (el.classList.contains('halno')) return '';
@@ -3301,7 +3404,7 @@ async function wordLaporan(p, id) {
     if (el.classList.contains('ket') || el.classList.contains('ketnilai')) { if ([...el.children].some(isBlok)) return [...el.children].map(c => para(runs(c, { ...g, sz: 7 }), { sb: 20 })).join(''); return para(runs(el, { ...g, sz: 7, i: el.classList.contains('ket') && !el.classList.contains('ketnilai') }), { sb: 60 }); }
     const kids = [...el.childNodes].filter(n => !(n.nodeType === 3 && !n.textContent.trim()));
     if (kids.some(isBlok)) return kids.map(n => isBlok(n) ? blok(n, g, w, alignOf(el, alDef)) : para(runs({ childNodes: [n] }, g), { al: alignOf(el, alDef) })).join('');
-    const tx = runs(el, g), mg = jarakPx(el.getAttribute('style')); return tx ? para(tx, { al: alignOf(el, alDef), sb: mg ? mg[0] : el.tagName === 'DIV' ? 40 : 0, sa: mg ? mg[1] : 0 }) : ''; }
+    const tx = runs(el, g), mg = jarakPx(el.getAttribute('style')); return tx ? para(tx, { al: alignOf(el, alDef), sb: mg ? mg[0] : el.tagName === 'DIV' ? 40 : 0, sa: mg ? mg[1] : 0, sz: g.sz < 8 ? g.sz : 0 }) : ''; }
   /* margin:"atas kanan bawah kiri" dalam px pada style elemen -> [spasi sebelum, spasi sesudah] dalam twip. */
   function jarakPx(st) { const m = (st || '').match(/(?:^|;)\s*margin\s*:\s*([^;]+)/); if (!m) return null; const v = m[1].trim().split(/\s+/).map(x => /px$/.test(x) ? parseFloat(x) : /mm$/.test(x) ? parseFloat(x) * 3.78 : 0); if (v.some(x => x < 0)) return null; const t = v[0] || 0, b = v.length > 2 ? v[2] : t; return [Math.round(t * 15), Math.round(b * 15)]; }
   function blokTtd(el, f, w) { return [...el.children].map(d => d.classList.contains('sp') ? para('', { sa: Math.round((ls ? 9 : 14) * MM) }) : para(runs(d, { ...f, b: d.classList.contains('nm') || f.b, u: d.classList.contains('nm') }), { ind: 400, keep: true })).join(''); }
@@ -3321,7 +3424,7 @@ async function wordLaporan(p, id) {
       for (let c = 0; c < nc;) { const x = (grid[r] || [])[c]; if (!x) { o += `<w:tc><w:tcPr><w:tcW w:w="${tw[c]}" w:type="dxa"/></w:tcPr>${para('')}</w:tc>`; c++; continue; }
         const cw = tw.slice(x.c, x.c + x.cs).reduce((a, b) => a + b, 0), td = x.td, th = td.tagName === 'TH', cl = td.classList, st = td.getAttribute('style') || '';
         const vert = td.querySelector('.vt,.vt2'), gel = cl.contains('gelap'), shade = gel ? '595959' : th && main ? (warnaKepala(p) === '#FFFFFF' ? null : warnaKepala(p).slice(1)) : null;
-        const tcPr = `<w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/>${cl.contains('sela') || cl.contains('kos') ? '<w:tcBorders><w:top w:val="nil"/><w:bottom w:val="nil"/></w:tcBorders>' : ''}${x.cs > 1 ? `<w:gridSpan w:val="${x.cs}"/>` : ''}${x.rs > 1 ? (x.r === r ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>') : ''}${shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${shade}"/>` : ''}${vert ? '<w:textDirection w:val="btLr"/>' : ''}<w:vAlign w:val="${info ? 'top' : 'center'}"/></w:tcPr>`;
+        const tcPr = `<w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/>${cl.contains('sela') || cl.contains('kos') ? '<w:tcBorders><w:top w:val="nil"/><w:bottom w:val="nil"/></w:tcBorders>' : ''}${x.cs > 1 ? `<w:gridSpan w:val="${x.cs}"/>` : ''}${x.rs > 1 ? (x.r === r ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>') : ''}${shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${shade}"/>` : ''}${vert ? '<w:textDirection w:val="btLr"/>' : ''}<w:vAlign w:val="${info || /vertical-align\s*:\s*top/.test(st) ? 'top' : 'center'}"/></w:tcPr>`;
         if (x.r !== r) { o += `<w:tc>${tcPr}${para('')}</w:tc>`; c += x.cs; continue; }
         const g = { ...f, sz: ptDari(st) || fs, b: th || info || f.b, color: gel ? 'FFFFFF' : null };
         o += `<w:tc>${tcPr}${akhirP(isiSel(td, g, alignOf(td, th ? 'center' : 'left'), cw))}</w:tc>`; c += x.cs; }
@@ -3654,6 +3757,7 @@ document.addEventListener('input', e => {
   if (t.dataset.ib && S.imporBahan) { const [i, k] = t.dataset.ib.split('.'), r = S.imporBahan.rows[+i]; r[k] = k === 'pilih' ? t.checked : k === 'jumlah' ? (t.value === '' ? NaN : +t.value) : t.value; if (k === 'pilih') t.closest('tr').classList.toggle('off', !t.checked); if (k === 'jumlah') t.style.borderColor = isNaN(r.jumlah) ? 'var(--er)' : ''; return; }
   if (t.dataset.imp && S.imp && S.imp.rows) { const [i, f] = t.dataset.imp.split('.'); S.imp.rows[+i][f] = t.type === 'checkbox' ? t.checked : t.value; if (f === 'jk') S.imp.rows[+i].ragu = false; if (f !== 'nama') render(); return; }
   if (t.dataset.lne && S.libEdit) { const [i, f] = t.dataset.lne.split('.'); S.libEdit.rows[+i][f] = t.value; if (f !== 'ket') render(); return; }
+  if ((t.dataset.obsc || t.dataset.obsf) && S.cur) { const o = obsPilih(S.cur), d = obsData(S.cur, o.u.uid, o.s.id, o.ke, true); if (t.dataset.obsc) { if (t.value.trim()) d.c[t.dataset.obsc] = t.value.slice(0, 300); else delete d.c[t.dataset.obsc]; } else d[t.dataset.obsf] = t.dataset.obsf === 'ub' ? t.value.slice(0, 1000) : t.value; simpanNanti(); return; }
   if (t.dataset.nk && S.cur) { const [sid, uid, k] = t.dataset.nk.split('.'), raw = t.value.trim(), a = kesArr(S.cur, sid, uid, true); if (raw === '') a[+k] = ''; else { let v = +raw; if (isNaN(v)) return; a[+k] = Math.max(0, Math.min(100, v)); }
     const u = unitUid(S.cur, uid); t.classList.toggle('bawah', raw !== '' && a[+k] < pgUnit(S.cur, u)); simpanNanti(); return; }
   if (t.dataset.na && S.cur) { const [sid, uid] = t.dataset.na.split('.'), r = S.cur.angka[sid] = S.cur.angka[sid] || {}, raw = t.value.trim();
@@ -3708,6 +3812,7 @@ document.addEventListener('change', async e => {
   if (e.target.dataset.kes != null && S.cur) { aturKes(S.cur, e.target.checked); simpanNanti(); render(); toast(e.target.checked ? 'Penilaian sampai 3 kali aktif. Nilai yang sudah ada menjadi penilaian ke-1.' : 'Penilaian sampai 3 kali dimatikan. Nilai akhir tetap tersimpan.'); return; }
   if (e.target.dataset.nk && S.cur) { const [sid, uid, k] = e.target.dataset.nk.split('.'), a = kesArr(S.cur, sid, uid, true); setKes(S.cur, sid, uid, +k, a[+k]); simpanNanti();
     setTimeout(async () => { const ae = document.activeElement, d = ae && ae.dataset ? ae.dataset : {}, f = d.nk ? `[data-nk="${d.nk}"]` : d.act && d.s ? `[data-act="${d.act}"][data-s="${d.s}"][data-u="${d.u}"]${d.k != null ? `[data-k="${d.k}"]` : ''}` : null; await render(); if (f) document.querySelector(f)?.focus({ preventScroll: true }); }, 0); return; }
+  if (e.target.dataset.obsnav && S.cur) { if (e.target.dataset.obsnav === 'u') S.obsU = e.target.value; else S.obsS = e.target.value; S.obsKe = null; S.obsCat = null; render(); return; }
   if (e.target.id === 'refKj') { S.refKj = e.target.value; render(); return; }
   if (e.target.dataset.refinduk) { try { await RefStore.ubah(e.target.dataset.refinduk, null, e.target.value); toast('Kejuruan program diperbarui.'); } catch (x) { toast(x.message); } render(); return; }
   if (e.target.dataset.bhurut && S.cur) { S.cur.bahan.urut = e.target.value; simpanNanti(); render(); return; }
@@ -3949,6 +4054,18 @@ document.addEventListener('click', async e => {
   else if (a === 'urungTutup') { S.urung = null; render(); }
   else if (a === 'mgBawaan') { delete S.cur.cetak.margin; simpanNanti(); render(); }
   else if (a === 'akKuk' || a === 'akKukTebak') { const u = unitUid(S.cur, b.dataset.u); if (!u) return; S.akBuka = u.uid; if (a === 'akKukTebak') delete u.akKuk; else { const st = akKukSet(u); st.has(b.dataset.k) ? st.delete(b.dataset.k) : st.add(b.dataset.k); u.akKuk = [...st].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })); } simpanNanti(); render(); }
+  else if (a === 'ikutSemua') { const c = S.cur.cetak, l = LAPORAN.find(x => x.id === b.dataset.l); c.ikut = { ...(c.ikut || {}), [l.id]: !ikutSemua(S.cur, l) }; simpanNanti(); render(); }
+  else if (a === 'nilaiMode') { S.nilaiMode = b.dataset.m; render(); }
+  else if (a === 'obsGeser' || a === 'obsUnitLanjut' || a === 'obsKe' || a === 'obsCatBuka' || a === 'obsKuk' || a === 'obsSemuaK' || a === 'obsKep') { const p = S.cur, o = obsPilih(p);
+    if (a === 'obsGeser') { const n = o.P[o.si + +b.dataset.d]; if (n) { S.obsS = n.id; S.obsKe = null; S.obsCat = null; } render(); window.scrollTo({ top: (document.querySelector('.obsCard') || { offsetTop: 0 }).offsetTop - 70 }); return; }
+    if (a === 'obsUnitLanjut') { const n = o.U[o.U.indexOf(o.u) + 1]; if (n) { S.obsU = n.uid; S.obsS = o.P[0].id; S.obsKe = null; } render(); return; }
+    if (a === 'obsKe') { S.obsKe = +b.dataset.k; render(); return; }
+    if (a === 'obsCatBuka') { S.obsCat = b.dataset.k; render(); const el = document.querySelector(`[data-obsc="${b.dataset.k}"]`); if (el) el.focus(); return; }
+    if (a === 'obsKep') { setKes(p, o.s.id, o.u.uid, o.ke, kesArr(p, o.s.id, o.u.uid)[o.ke] === b.dataset.v ? '' : b.dataset.v); }
+    else { const d = obsData(p, o.u.uid, o.s.id, o.ke, true); if (!d.tgl) d.tgl = iso(new Date());
+      if (a === 'obsKuk') { if (d.k[b.dataset.k] === b.dataset.v) delete d.k[b.dataset.k]; else d.k[b.dataset.k] = b.dataset.v; }
+      else kukKunci(o.u).forEach(x => { if (!d.k[x.key]) d.k[x.key] = 'K'; }); }
+    simpanNanti(); render(); }
   else if (a === 'warnaKepala') { S.cur.cetak.warnaKepala = b.dataset.w; simpanNanti(); render(); }
   else if (a === 'unggahBon') { S.infoBon = true; render(); }
   else if (a === 'bonPilih') { S.infoBon = false; $('#fileBon').click(); render(); }
@@ -4080,7 +4197,7 @@ document.addEventListener('click', async e => {
   else if (a === 'logoHapus') { const kn = b.dataset.sisi === 'kanan'; if (!(await tanya(`Hapus logo ${kn ? 'kanan' : 'kiri'} dari kop surat?`, 'Hapus logo'))) return; if (kn) { S.cur.cetak.logoKanan = ''; try { if (lsOK) localStorage.removeItem(KEY_LOGO_KANAN); } catch (x) { } } else { S.cur.cetak.logo = ''; try { if (lsOK) localStorage.removeItem(KEY_LOGO); } catch (x) { } } simpanNanti(); render(); }
   else if (a === 'prev') { S.prev = b.dataset.l; await denganSibuk('Menyiapkan pratinjau...', () => render()); }
   else if (a === 'cetak') await denganSibuk('Menyiapkan PDF...', async () => { if (b.dataset.l === 'dok') await muatFotoKelas(S.cur); cetakLaporan(S.cur, [b.dataset.l]); });
-  else if (a === 'cetakSemua') await denganSibuk('Menyiapkan semua laporan untuk PDF, mohon tunggu...', async () => { await muatFotoKelas(S.cur); cetakLaporan(S.cur, LAPORAN.map(l => l.id)); });
+  else if (a === 'cetakSemua') await denganSibuk('Menyiapkan semua laporan untuk PDF, mohon tunggu...', async () => { await muatFotoKelas(S.cur); const ids = LAPORAN.filter(l => ikutSemua(S.cur, l)).map(l => l.id); if (!ids.length) { toast('Belum ada laporan yang dicentang untuk Cetak semua.'); return; } cetakLaporan(S.cur, ids); });
   else if (a === 'excel') excelLaporan(S.cur, b.dataset.l);
   else if (a === 'word') await denganSibuk('Menyiapkan file Word...', async () => { if (b.dataset.l === 'dok') await muatFotoKelas(S.cur); await wordLaporan(S.cur, b.dataset.l); });
   else if (a === 'unggahSk') $('#fileSk').click();
