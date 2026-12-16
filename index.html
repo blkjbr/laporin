@@ -209,7 +209,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.70', VERSI_TGL = '12 Desember 2026';
+const VERSI = '2.73', VERSI_TGL = '12 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -2621,10 +2621,11 @@ function barisObs(u) { const ak = akKukSet(u), R = [];
 function obsUnitList(p) { const U = unitDinilai(p), f = p.cetak.obsUnit; return f ? U.filter(u => u.uid === f) : U; }
 function obsInstruktur(p) { return p.personil.instruktur.find(i => i.peran === 'Inti' && i.nama) || {}; }
 const KOTAK = '☐', KOTAK_ISI = '☑';
-function obsInfo(p, u, ke, nama, tg) { const I = obsInstruktur(p), kes = [1, 2, 3].map(k => `${k === ke ? KOTAK_ISI : KOTAK} ${k}`).join('&nbsp;&nbsp;&nbsp;');
+function obsInfo(p, u, ke, nama, tg, tgTeks) { const I = obsInstruktur(p), kes = [1, 2, 3].map(k => `${k === ke ? KOTAK_ISI : KOTAK} ${k}`).join('&nbsp;&nbsp;&nbsp;');
   const L = [...(nama ? [['Nama Peserta', `<b>${esc(UP(nama[0]))}</b>`, 'No. Peserta', String(nama[1])]] : []),
-    ['Program Pelatihan', esc(namaProg(p)), 'Penilaian ke-', kes],
-    ['Unit Kompetensi', `${esc(u.kode || '')} ${esc(u.judul || '')}${isPenunjang(p, u) ? ' (penunjang)' : ''}`, 'Tanggal', tg ? esc(tgl(tg)) : '.................................'],
+    /* Lembar per peserta (tgTeks terisi atau string kosong) memakai Lokasi; lembar per unit tetap Penilaian ke-. */
+    ['Program Pelatihan', esc(namaProg(p)), tgTeks != null ? 'Lokasi' : 'Penilaian ke-', tgTeks != null ? esc(p.program.lokasi || '.................................') : kes],
+    ['Unit Kompetensi', `${esc(u.kode || '')} ${esc(u.judul || '')}${isPenunjang(p, u) ? ' (penunjang)' : ''}`, 'Tanggal', tgTeks ? tgTeks : tg ? esc(tgl(tg)) : '.................................'],
     ['Instruktur/Penilai', esc(I.nama || '.................................'), 'Metode', 'Observasi praktik']];
   return `<table class="info" style="margin:1mm 0 2mm"><colgroup><col style="width:32mm"><col><col style="width:26mm"><col style="width:48mm"></colgroup>${L.map(([a, b, c, d]) => `<tr><td>${a}</td><td>: ${b}</td><td>${c}</td><td>: ${d}</td></tr>`).join('')}</table>`; }
 function obsAkDaftar(u) { return (u.ak || []).length ? `<b>Aspek kritis (★):</b>${u.ak.map((a, i) => `<div>${i + 1}. ${esc(a)}</div>`).join('')}` : '<b>Aspek kritis:</b><div><i>Belum diisi. Lengkapi di halaman Penilaian, bagian Acuan penilaian.</i></div>'; }
@@ -2649,19 +2650,33 @@ function pgObsUnit(p) {
 function obsPesertaList(p, u) { const f = p.cetak.obsPeserta || '';
   return p.peserta.map((s, i) => ({ s, no: i + 1 })).filter(({ s }) => { if (!f) return true; const st = statusSel(p, s, u);
     if (f === 'belum') return st === ''; if (f === 'ulang') return st === 'TL' && kesAktif(p, s, u) >= 0; return s.id === f; }); }
+/* Rentang tanggal singkat: "10 Nov 2026", "10 - 12 Nov 2026", "29 Nov - 02 Des 2026", "29 Des 2026 - 02 Jan 2027". */
+function rentangTgl(T) { T = [...new Set(T)].sort(); if (!T.length) return ''; const a = new Date(T[0] + 'T00:00'), b = new Date(T[T.length - 1] + 'T00:00'), d = x => String(x.getDate()).padStart(2, '0'), m = x => BULAN[x.getMonth()].slice(0, 3), y = x => x.getFullYear();
+  if (T.length === 1) return `${d(a)} ${m(a)} ${y(a)}`;
+  if (y(a) !== y(b)) return `${d(a)} ${m(a)} ${y(a)} - ${d(b)} ${m(b)} ${y(b)}`;
+  return a.getMonth() === b.getMonth() ? `${d(a)} - ${d(b)} ${m(b)} ${y(b)}` : `${d(a)} ${m(a)} - ${d(b)} ${m(b)} ${y(b)}`; }
 function pgObsPeserta(p) {
-  const U = obsUnitList(p), I = obsInstruktur(p), h = hariPelatihan(p), akhir = h[h.length - 1], f = p.cetak.obsPeserta || '', out = [];
+  const U = obsUnitList(p), I = obsInstruktur(p), f = p.cetak.obsPeserta || '', out = [], C = '✓', X = '✗';
   U.forEach(u => { const R = barisObs(u);
-    obsPesertaList(p, u).forEach(({ s, no }) => { const ka = kesAktif(p, s, u), baru = f === 'ulang' || f === 'belum', kt = baru || p.cetak.obsKosong ? -1 : obsTerakhir(p, u.uid, s.id), d = kt >= 0 ? obsGabung(p, u.uid, s.id, kt) : null, v = kt >= 0 ? kesArr(p, s.id, u.uid)[kt] : '', ke = d ? kt + 1 : baru && ka >= 0 ? ka + 1 : 0, lulus = v !== '' && lulusNilai(p, u, v), tl = v !== '' && !lulus;
-      const html = `<section class="pg pt obs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${obsInfo(p, u, ke, [s.nama, no], d && d.tgl)}
-      <table class="main tetap" style="font-size:9pt"><colgroup><col style="width:11mm"><col><col style="width:9mm"><col style="width:10mm"><col style="width:10mm"><col style="width:45mm"></colgroup>
-      <thead><tr><th>No</th><th>Elemen kompetensi dan kriteria unjuk kerja</th><th>AK</th><th>L</th><th>TL</th><th>Bukti / catatan</th></tr></thead>
-      <tbody>${R.map(r => r.el ? `<tr><th colspan="6" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:7mm"><td class="c">${r.no}</td><td>${esc(r.t)}</td><td class="c"><b>${r.ak ? '★' : ''}</b></td>${(() => { const k = r.no.replace('.', '-'), x = d ? d.k[k] : ''; return `<td class="c"><b>${x === 'L' ? '\u2713' : ''}</b></td><td class="c"><b>${x === 'TL' ? '\u2713' : ''}</b></td><td style="font-size:8pt">${d ? (d.kunci[k] != null ? `<i>L pada penilaian ke-${d.kunci[k] + 1}</i>` : esc((d.c || {})[k] || '')) : ''}</td>`; })()}</tr>`).join('')}</tbody></table>
-      <div style="margin-top:1.5mm;font-size:8pt">L = Lulus, TL = Tidak Lulus. Unit dinyatakan Lulus bila semua KUK Lulus.</div>
+    obsPesertaList(p, u).forEach(({ s, no }) => { const kos = f === 'ulang' || f === 'belum' || p.cetak.obsKosong;
+      /* Isian tiap penilaian (ke-1 sampai ke-3) dari Observasi per KUK; KUK yang sudah L tidak dinilai lagi. */
+      const D = [0, 1, 2].map(k => kos ? null : obsData(p, u.uid, s.id, k)), ada = D.some(obsIsi), akhirK = kos ? -1 : obsTerakhir(p, u.uid, s.id), G = akhirK >= 0 ? obsGabung(p, u.uid, s.id, akhirK) : null;
+      const st = kos ? '' : statusSel(p, s, u), tgP = t => { const x = new Date(t + 'T00:00'); return `${x.getDate()} ${BULAN[x.getMonth()].slice(0, 3)} ${x.getFullYear()}`; }, tgs = rentangTgl(D.map(d => d && d.tgl).filter(Boolean));
+      const titik = '.................................', info = `<table class="info" style="margin:1mm 0 2mm"><colgroup><col style="width:32mm"><col><col style="width:18mm"><col style="width:52mm"></colgroup><tr><td>Instruktur/Penilai</td><td>: ${esc(I.nama || titik)}</td><td>Lokasi</td><td>: ${esc(p.program.lokasi || titik)}</td></tr><tr><td>Nama Peserta</td><td>: <b>${esc(UP(s.nama))}</b></td><td>Tanggal</td><td>: ${tgs ? esc(tgs) : titik}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td><td>Metode</td><td>: </td></tr></table>`;
+      const unitT = `<table class="main tetap" style="font-size:9pt;margin:0 0 2mm"><colgroup><col style="width:42mm"><col style="width:26mm"><col style="width:5mm"><col></colgroup><tbody><tr><td rowspan="2" style="vertical-align:middle"><b>Unit Kompetensi</b></td><td>Kode Unit</td><td class="c">:</td><td>${esc(u.kode || '-')}</td></tr><tr><td>Judul Unit</td><td class="c">:</td><td>${esc(u.judul || '')}${isPenunjang(p, u) ? ' (penunjang)' : ''}</td></tr></tbody></table>`;
+      const sel = r => { const k = r.no.replace('.', '-'), v = D.map(d => d ? (d.k || {})[k] : ''), fin = G ? G.k[k] || '' : '', cat = D.map(d => d && (d.c || {})[k]).filter(Boolean).join('; ');
+        return `${v.map(x => `<td class="c"><b>${x === 'L' ? C : x === 'TL' ? X : ''}</b></td>`).join('')}<td class="c"><b>${esc(fin)}</b></td><td style="font-size:8pt">${esc(cat)}</td>`; };
+      const html = `<section class="pg pt obs obsPs">${kop(p)}<div class="jd">LEMBAR OBSERVASI PENILAIAN UNIT KOMPETENSI</div>${info}${unitT}
+      <table class="main tetap" style="font-size:9pt"><colgroup><col style="width:10mm"><col><col style="width:8mm"><col style="width:8mm"><col style="width:8mm"><col style="width:11mm"><col style="width:38mm"></colgroup>
+      <thead><tr><th rowspan="2">No</th><th rowspan="2">Elemen kompetensi dan kriteria unjuk kerja</th><th colspan="3">Penilaian ke-</th><th rowspan="2">L/TL</th><th rowspan="2">Bukti / catatan</th></tr><tr><th>1</th><th>2</th><th>3</th></tr></thead>
+      <tbody>${R.map(r => r.el ? `<tr><th colspan="7" style="text-align:left">${esc(r.t)}</th></tr>` : `<tr style="height:7mm"><td class="c">${r.no}</td><td>${esc(r.t)}${r.ak ? ' <b>★</b>' : ''}</td>${sel(r)}</tr>`).join('')}</tbody></table>
+      <div style="margin-top:1.5mm;font-size:8pt">Kolom penilaian ke-1, 2, 3 diisi tanda centang (${C}) bila lulus dan tanda silang (${X}) bila tidak lulus; KUK yang sudah lulus tidak dinilai ulang. Kolom L/TL diisi hasil akhir: L (Lulus) atau TL (Tidak Lulus). Unit dinyatakan Lulus bila semua KUK Lulus. ★ = KUK yang termasuk aspek kritis.</div>
       <div style="margin-top:2mm;font-size:9pt">${obsAkDaftar(u)}</div>
-      <table class="main tetap" style="font-size:9pt;margin-top:2mm"><colgroup><col style="width:42mm"><col></colgroup><tbody><tr><td><b>Keputusan</b></td><td>${lulus ? KOTAK_ISI : KOTAK} <b>Lulus</b>&nbsp;&nbsp;&nbsp;&nbsp;${tl ? KOTAK_ISI : KOTAK} <b>Tidak Lulus</b>${typeof v === 'number' ? ` (nilai ${esc(fmtN(v))})` : ''}, penilaian ulang ke-...... tanggal ..................</td></tr>
-      <tr style="height:16mm"><td><b>Umpan balik untuk peserta</b></td><td>${d ? esc(d.ub || '').replace(/\n/g, '<br>') : ''}</td></tr></tbody></table>
-      <div class="ttds">${ttd(tempatTgl(p, akhir), 'Instruktur/Penilai', I)}${ttd('', 'Peserta', { nama: UP(s.nama) })}</div></section>`;
+      <table class="main tetap" style="font-size:9pt;margin-top:2mm"><colgroup><col style="width:42mm"><col></colgroup><tbody><tr><td><b>Keputusan</b></td><td>${st === 'L' ? KOTAK_ISI : KOTAK} <b>Lulus</b>&nbsp;&nbsp;&nbsp;&nbsp;${st === 'TL' ? KOTAK_ISI : KOTAK} <b>Tidak Lulus</b></td></tr>
+      <tr style="height:16mm"><td><b>Umpan balik untuk peserta</b></td><td>${ada ? D.map(d => d && d.ub ? esc(d.ub).replace(/\n/g, '<br>') : '').filter(Boolean).join('<br>') : ''}</td></tr></tbody></table>
+      <table class="main tetap ttdTabel" style="font-size:9pt;margin-top:3mm"><colgroup><col style="width:42mm"><col><col></colgroup><tbody>
+      <tr style="height:12mm"><td style="vertical-align:top"><b>Nama</b></td><td style="vertical-align:top"><b>Peserta:</b><div style="margin-top:1mm">${esc(UP(s.nama))}</div></td><td style="vertical-align:top"><b>Instruktur/Penilai:</b><div style="margin-top:1mm">${esc(I.nama || '')}</div>${I.nip ? `<div style="font-size:8pt">NIP. ${esc(I.nip)}</div>` : ''}</td></tr>
+      <tr style="height:20mm"><td style="vertical-align:top"><b>Tanda Tangan dan Tanggal</b></td><td></td><td></td></tr></tbody></table></section>`;
       out.push({ nama: 'Obs ' + kodePendek(u) + ' ' + String(s.nama || '').split(' ')[0], html }); }); });
   return out; }
 function opsiObs(p, perPeserta) { const U = unitDinilai(p); if (!U.length) return '';
