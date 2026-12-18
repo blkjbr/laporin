@@ -209,7 +209,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.76', VERSI_TGL = '12 Desember 2026';
+const VERSI = '2.77', VERSI_TGL = '12 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1323,19 +1323,26 @@ function hasilBantuan() {
   return obrol + `<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="mut" style="font-size:12px">${H.length} hasil${H[0].sebagian ? ' yang cocok dengan sebagian kata' : ''}. Klik judul untuk membaca.</span>${tombolAI}</div>${H.map(kartu).join('')}`;
 }
 /* Halaman Admin: pengaturan Asisten AI. API key hanya dikirim ke server dan tidak pernah ditampilkan kembali. */
-function vAdminAI(D) { const A = D.ai; if (!A) return ''; const pv = S.aiPv || A.penyedia, nm = pv === 'claude' ? 'Claude (Anthropic)' : 'Gemini (Google)', P = A.pakai || {};
+const AI_PVS = [['gemini', 'Gemini (Google)', 'Gratis dengan batas harian. API key: <b>aistudio.google.com</b> &rarr; Get API key.'], ['groq', 'Groq', 'Gratis dengan batas per menit, sangat cepat. API key: <b>console.groq.com</b> &rarr; API Keys. Batas token per menit kecil, jadi Tanya AI dengan panduan panjang bisa ditolak; cocok sebagai cadangan.'], ['openrouter', 'OpenRouter', 'Satu pintu ke banyak model. API key: <b>openrouter.ai</b> &rarr; Keys. Model berakhiran <b>:free</b> gratis dengan batas harian; model lain memotong kredit.'], ['claude', 'Claude (Anthropic)', 'Berbayar. API key: <b>console.anthropic.com</b> &rarr; API Keys; pasang batas belanja.']];
+const aiNamaPv = pv => ((AI_PVS.find(x => x[0] === pv) || [])[1] || pv).replace(/ \(.*\)$/, '');
+function vAdminAI(D) { const A = D.ai; if (!A) return ''; const P = A.pakai || {}, cd = A.cadangan || '';
   const st = A.siap ? '<span class="bd ok">Aktif</span>' : !A.aktif ? '<span class="bd gr">Nonaktif</span>' : '<span class="bd wa">Belum ada API key</span>';
-  return `<details class="card" style="padding:12px 16px" ${S.aiBuka ? 'open' : ''}><summary data-act="aiBukaTgl" style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>&#10024; Asisten AI</b> ${st} <span class="mut" style="font-size:13px">${esc(A.penyedia === 'claude' ? 'Claude' : 'Gemini')}, ${P.hariIni || 0} permintaan hari ini, ${P.bulanIni || 0} bulan ini</span></summary>
+  const opsi = (v, kosong) => (kosong ? `<option value="" ${!v ? 'selected' : ''}>Tanpa cadangan</option>` : '') + AI_PVS.map(([k, n]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${n}${A.kunci[k] ? '' : ' (belum ada API key)'}</option>`).join('');
+  const baris = ([k, n, ket]) => `<tr><td><b>${n}</b>${k === A.penyedia ? ' <span class="bd ok">Utama</span>' : k === cd ? ' <span class="bd bl">Cadangan</span>' : ''}<div class="mut" style="font-size:12px;max-width:340px">${ket}</div></td>
+    <td><input data-aim="${k}" value="${esc(A.model[k] || '')}" autocomplete="off" aria-label="Model ${n}" style="min-width:200px"></td>
+    <td><input data-aik="${k}" type="password" autocomplete="off" aria-label="API key ${n}" placeholder="${A.kunci[k] ? 'Tersimpan (' + esc(A.kunci[k]) + ')' : 'Tempel API key'}" style="min-width:180px"></td>
+    <td style="white-space:nowrap"><button class="btn s" data-act="aiUji" data-pv="${k}" ${A.kunci[k] ? '' : 'disabled'}>Uji</button>${A.kunci[k] ? ` <button class="btn d s" data-act="aiHapusKunci" data-pv="${k}" aria-label="Hapus API key ${n}">Hapus key</button>` : ''}</td></tr>`;
+  return `<details class="card" style="padding:12px 16px" ${S.aiBuka ? 'open' : ''}><summary data-act="aiBukaTgl" style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>&#10024; Asisten AI</b> ${st} <span class="mut" style="font-size:13px">${esc(aiNamaPv(A.penyedia))}${cd ? ', cadangan ' + esc(aiNamaPv(cd)) : ''}, ${P.hariIni || 0} permintaan hari ini, ${P.bulanIni || 0} bulan ini</span></summary>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
-      <div class="mut" style="font-size:13px">Dipakai untuk <b>Tanya AI</b> di Bantuan dan <b>Cocokkan dengan AI</b> di distribusi bahan. Yang dikirim ke penyedia AI hanya pertanyaan, isi panduan, daftar bahan, dan unit kompetensi; data peserta tidak pernah dikirim. Pada kuota gratis Gemini, Google dapat memakai isi permintaan untuk meningkatkan produknya.</div>
+      <div class="mut" style="font-size:13px">Dipakai untuk <b>Tanya AI</b> di Bantuan dan <b>Cocokkan dengan AI</b> di distribusi bahan. Yang dikirim ke penyedia AI hanya pertanyaan, isi panduan, daftar bahan, dan unit kompetensi; data peserta tidak pernah dikirim. Pada layanan gratis, penyedia dapat memakai isi permintaan untuk meningkatkan produknya.</div>
       <div class="row" style="gap:14px;flex-wrap:wrap;align-items:flex-end">
-        <label class="f" style="min-width:200px">Penyedia<select id="aiPv"><option value="gemini" ${pv === 'gemini' ? 'selected' : ''}>Gemini (Google)</option><option value="claude" ${pv === 'claude' ? 'selected' : ''}>Claude (Anthropic)</option></select></label>
-        <label class="f" style="min-width:200px">Model ${esc(nm)}<input id="aiModel" value="${esc(A.model[pv] || '')}" autocomplete="off"></label>
-        <label class="f" style="min-width:260px;flex:1">API key ${esc(nm)}<input id="aiKunci" type="password" autocomplete="off" placeholder="${A.kunci[pv] ? 'Tersimpan (' + esc(A.kunci[pv]) + '). Isi hanya untuk mengganti.' : 'Tempel API key di sini'}"></label>
+        <label class="f" style="min-width:220px">Penyedia utama<select id="aiPv">${opsi(A.penyedia)}</select></label>
+        <label class="f" style="min-width:220px">Penyedia cadangan<select id="aiCd">${opsi(cd, true)}</select></label>
         <label class="f" style="width:150px">Batas per orang per hari<input id="aiBatas" type="number" min="1" max="500" value="${A.batas}"></label>
         <label class="row" style="gap:6px;align-items:center;margin-bottom:8px"><input id="aiAktif" type="checkbox" ${A.aktif ? 'checked' : ''} style="width:auto"> Aktifkan</label></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" data-act="aiSimpan">Simpan pengaturan</button><button class="btn" data-act="aiUji" ${A.kunci[pv] ? '' : 'disabled'}>Uji koneksi</button>${A.kunci[pv] ? `<button class="btn d s" data-act="aiHapusKunci">Hapus API key ${esc(pv === 'claude' ? 'Claude' : 'Gemini')}</button>` : ''}</div>
-      <div class="mut" style="font-size:12px">${pv === 'claude' ? 'Buat API key di <b>console.anthropic.com</b> &rarr; API Keys. Pemakaian Claude API berbayar; pasang batas belanja di console.' : 'Buat API key gratis di <b>aistudio.google.com</b> &rarr; Get API key &rarr; Create API key. Sebaiknya buat di project baru khusus LAPORIN agar kuotanya tidak terbagi dengan aplikasi lain. Bila model tidak ditemukan, ganti nama model sesuai daftar model di dokumentasi Gemini.'} Admin tidak terkena batas harian.</div>
+      <div class="mut" style="font-size:12px">Bila penyedia utama gagal (kuota habis, gangguan, atau permintaan terlalu besar), LAPORIN otomatis mencoba penyedia cadangan. Admin tidak terkena batas harian.</div>
+      <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Penyedia</th><th>Model</th><th>API key</th><th style="width:140px"></th></tr></thead><tbody>${AI_PVS.map(baris).join('')}</tbody></table></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" data-act="aiSimpan">Simpan pengaturan</button><span class="mut" style="font-size:12px;align-self:center">API key hanya dikirim ke server dan tidak pernah ditampilkan lagi. Kosongkan kolom API key bila tidak ingin mengganti.</span></div>
       ${(P.terakhir || []).length ? `<details><summary class="mut" style="cursor:pointer;font-size:13px">30 permintaan terakhir</summary><div style="overflow-x:auto;margin-top:8px"><table class="tb"><thead><tr><th style="width:140px">Waktu</th><th>Pengguna</th><th style="width:80px">Jenis</th><th>Isi</th><th style="width:70px">Hasil</th></tr></thead><tbody>${P.terakhir.map(x => `<tr><td class="mut">${esc(x.waktu ? waktu(x.waktu) : "-")}</td><td>${esc(x.email)}</td><td>${x.jenis === 'bahan' ? 'Bahan' : 'Tanya'}</td><td>${esc(x.ringkas)}</td><td>${x.hasil === 'ok' ? '<span class="bd ok">ok</span>' : '<span class="bd er">gagal</span>'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
     </div></details>`; }
 function vBantuan() { if (!S.bantuan) return '';
@@ -3826,7 +3833,6 @@ document.addEventListener('input', e => {
   if (t.dataset.ik) { ubahImpor(t); return; }
   if (t.dataset.ej && S.ej) { const k = t.dataset.ej; S.ej[k] = k === 'jp' ? +t.value || 0 : t.value; if (k === 'materi') S.ej.manual = true; return; }
   if (t.id === 'bnQ') { if (S.bantuan) { S.bantuan.q = t.value; S.bantuan.buka = null; segarBantuan(); } return; }
-  if (t.id === 'aiPv') { S.aiPv = t.value; S.aiBuka = true; render(); return; }
   if (t.id === 'skKej') { S.skKej = t.value; render(); return; }
   if (t.id === 'skCari') { S.skCari = t.value; const pos = t.selectionStart; render(); const c = $('#skCari'); if (c) { c.focus(); c.setSelectionRange(pos, pos); } return; }
   if (t.id === 'pbCari' && S.pilihB) { S.pilihB.cari = t.value; saringPilihBahan(); return; }
@@ -4247,11 +4253,13 @@ document.addEventListener('click', async e => {
   else if (a === 'bantuan') { S.bantuan = { q: '', buka: null }; render(); setTimeout(() => { const i = document.getElementById('bnQ'); if (i) i.focus(); }, 30); }
   else if (a === 'bnTutup') { S.bantuan = null; render(); }
   else if (a === 'aiBukaTgl') { e.preventDefault(); S.aiBuka = !S.aiBuka; render(); }
-  else if (a === 'aiSimpan' || a === 'aiHapusKunci') { const g = id => document.getElementById(id), pv = g('aiPv').value, k = a === 'aiHapusKunci' ? '-' : g('aiKunci').value.trim();
-    if (a === 'aiHapusKunci' && !(await tanya('Hapus API key ini dari server? Fitur AI berhenti sampai API key baru dipasang.', 'Hapus'))) return;
-    S.aiBuka = true; await Awan.admin('aiAtur', { penyedia: pv, aktif: g('aiAktif').checked, batas: +g('aiBatas').value || 20, model: { [pv]: g('aiModel').value.trim() }, kunci: k ? { [pv]: k } : {} }); Awan.ai = !!(S.adm && S.adm.ai && S.adm.ai.siap); lsSet('laporin_c_ai', Awan.ai); }
-  else if (a === 'aiUji') { b.disabled = true; b.textContent = 'Menguji...'; const pv = document.getElementById('aiPv').value;
-    try { const r = await Awan.api('adminAksi', { jenis: 'aiUji', penyedia: pv }); S.adm = r; toast(`Tersambung ke ${pv === 'claude' ? 'Claude' : 'Gemini'}. Jawaban uji: "${r.aiUji}".`); } catch (x) { toast(x.message); } S.aiBuka = true; render(); }
+  else if (a === 'aiSimpan' || a === 'aiHapusKunci') { const g = id => document.getElementById(id), hapus = a === 'aiHapusKunci' ? b.dataset.pv : '';
+    if (hapus && !(await tanya(`Hapus API key ${aiNamaPv(hapus)} dari server? Penyedia ini tidak bisa dipakai sampai API key baru dipasang.`, 'Hapus'))) return;
+    const model = {}, kunci = {}; document.querySelectorAll('[data-aim]').forEach(x => { if (x.value.trim()) model[x.dataset.aim] = x.value.trim(); }); document.querySelectorAll('[data-aik]').forEach(x => { if (x.value.trim()) kunci[x.dataset.aik] = x.value.trim(); });
+    if (hapus) Object.keys(kunci).forEach(k => delete kunci[k]), kunci[hapus] = '-';
+    S.aiBuka = true; await Awan.admin('aiAtur', { penyedia: g('aiPv').value, cadangan: g('aiCd').value, aktif: g('aiAktif').checked, batas: +g('aiBatas').value || 20, model, kunci }); Awan.ai = !!(S.adm && S.adm.ai && S.adm.ai.siap); lsSet('laporin_c_ai', Awan.ai); }
+  else if (a === 'aiUji') { const pv = b.dataset.pv; b.disabled = true; b.textContent = 'Menguji...';
+    try { const r = await Awan.api('adminAksi', { jenis: 'aiUji', penyedia: pv }); S.adm = r; toast(`Tersambung ke ${aiNamaPv(pv)}. Jawaban uji: "${r.aiUji}".`); } catch (x) { toast(aiNamaPv(pv) + ': ' + x.message); } S.aiBuka = true; render(); }
   else if (a === 'bnAI') { tanyaAI(); }
   else if (a === 'bnAIHapus') { S.bantuan.ai = []; segarBantuan(); const i = document.getElementById('bnQ'); if (i) i.focus(); }
   else if (a === 'bnBuka') { S.bantuan.buka = S.bantuan.buka === b.dataset.k ? null : b.dataset.k; segarBantuan(); }
@@ -4349,7 +4357,7 @@ document.addEventListener('click', async e => {
 /* ================= Pemberitahuan versi baru =================
    Halaman ini (index.html di GitHub) diperiksa berkala. Bila nomor versinya lebih baru, muncul ajakan memuat ulang.
    Server juga diperiksa: administrator diberi tahu bila Code.gs belum diperbarui ke versi yang dibutuhkan aplikasi ini. */
-const API_PERLU = '1.15';
+const API_PERLU = '1.16';
 const lebihBaru = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 /* Aplikasi terpasang (PWA): sw.js di folder yang sama membuat LAPORIN tetap terbuka tanpa internet dan bisa dipasang di HP.
    Bila sw.js belum diunggah, pendaftaran gagal diam-diam dan aplikasi berjalan seperti biasa. */
