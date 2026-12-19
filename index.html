@@ -223,7 +223,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.82', VERSI_TGL = '12 Desember 2026';
+const VERSI = '2.83', VERSI_TGL = '12 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1190,7 +1190,7 @@ function vLaporan() {
     const nmB = k => (MENU.find(m => m[0] === k) || [, k])[1], belumK = URUT.filter(k => k !== 'libur' && navTanda(k, s, p)[0] !== 'ok');
     /* Langkah berikutnya: bagian persiapan yang belum lengkap; saat pelatihan berjalan, jurnal hari ini; lalu bagian lain yang belum lengkap. */
     const tuju = belumK.find(k => ['program', 'personil', 'peserta', 'kurikulum'].includes(k)) || (mulai && !selesai ? 'jurnal' : belumK[0]) || 'hasil';
-    const ingat = pengingatNilai(p).map(x => `<button class="todo" data-act="nav" data-p="penilaian"><span class="ni ${x.c}">${x.ic}</span><span class="tl">${esc(x.t)}</span><span class="bd ${x.c}">${x.bd}</span></button>`);
+    const ingat = pengingatLapor(p).concat(pengingatNilai(p)).map(x => `<button class="todo" data-act="nav" data-p="${x.pg || 'penilaian'}"><span class="ni ${x.c}">${x.ic}</span><span class="tl">${esc(x.t)}</span><span class="bd ${x.c}">${x.bd}</span></button>`);
     const sisa = ingat.concat(belumK.map(k => { const [c, ic, n] = navTanda(k, s, p), m = lencana(k, s, p).match(/>([^<]*)</);
       return `<button class="todo" data-act="nav" data-p="${k}"><span class="ni ${c}">${ic}</span><span class="tl">${(MENU.find(x => x[0] === k) || [, k])[1]}</span><span class="bd ${c === 'wa' ? 'wa' : c === 'er' ? 'er' : 'gr'}">${esc(m ? m[1] : 'Belum')}</span></button>`;  }));
     isi = `<div class="row between" style="align-items:flex-start"><div><h1 style="display:inline">${esc(namaProg(p) || 'Tanpa nama')}</h1>${tipTombol()}<div class="mut" style="margin-top:4px">${fasa}${totalJP(p) ? ' &middot; ' + totalJP(p) + ' JP' : ''}${p.program.kejuruan ? ' &middot; ' + esc(p.program.kejuruan) : ''}</div></div>
@@ -2465,7 +2465,7 @@ function pgHadirPeserta(p) {
     const wNo = 8, wNm = 60, wS = 7, wKet = 22, wD = (ar.w - 1 - wNo - wNm - 3 * wS - wKet) / D.length;
     const sel = t => st(t) ? '<td class="arsir"></td>' : '<td></td>';
     const kepala = D.map(t => { const d = new Date(t + 'T00:00'), s = st(t); return `<th rowspan="2" style="line-height:1.1">${HARI[d.getDay()]}<div style="font-weight:400">${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}</div>${s ? `<div style="font-weight:400;font-style:italic;font-size:6pt">${esc(s)}</div>` : ''}</th>`; }).join('');
-    const info = `<table class="info"><tr><td style="width:32mm">Program Pelatihan</td><td>: ${esc(namaProg(p))}</td><td style="width:22mm">Minggu ke-</td><td style="width:105mm">: ${iw + 1} dari ${W.length}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan || '')}</td><td>Tanggal</td><td>: ${tgl(D[0])} s/d ${tgl(D[D.length - 1])}</td></tr><tr><td>Program Kegiatan</td><td>: ${esc([p.program.programKegiatan, p.program.sumberDana].filter(Boolean).join(' / '))}</td><td>Lokasi</td><td>: ${esc(p.program.lokasi || '')}</td></tr></table>`;
+    const info = `<table class="info"><tr><td style="width:30mm">Program Pelatihan</td><td>: ${esc(namaProg(p))}</td><td style="width:33mm">Jumlah Jam Pelatihan</td><td style="width:32mm">: ${totalJP(p)} JP</td><td style="width:18mm">Minggu ke-</td><td style="width:72mm">: ${iw + 1} dari ${W.length}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan || '')}</td><td>Jumlah Peserta</td><td>: ${Ps.length} orang</td><td>Tanggal</td><td>: ${tgl(D[0])} s/d ${tgl(D[D.length - 1])}</td></tr><tr><td>Program Kegiatan</td><td>: ${esc([p.program.programKegiatan, p.program.sumberDana].filter(Boolean).join(' / '))}</td><td>Bulan</td><td>: ${esc(bulanWeek(D))}</td><td>Lokasi</td><td>: ${esc(p.program.lokasi || '')}</td></tr></table>`;
     const buat = tr => `<section class="pg ls hadirPs">${kop(p)}<div class="jd">DAFTAR HADIR PESERTA PELATIHAN</div>${info}
       <table class="main tetap" style="margin-top:2mm;font-size:8pt;width:${ar.w - 1}mm"><colgroup><col style="width:${wNo}mm"><col style="width:${wNm}mm">${D.map(() => `<col style="width:${wD.toFixed(1)}mm">`).join('')}<col style="width:${wS}mm"><col style="width:${wS}mm"><col style="width:${wS}mm"><col style="width:${wKet}mm"></colgroup>
       <thead><tr><th rowspan="2">NO</th><th rowspan="2">NAMA PESERTA</th>${kepala}<th colspan="3">JUMLAH</th><th rowspan="2">KET.</th></tr><tr><th>S</th><th>I</th><th>A</th></tr></thead>
@@ -3442,6 +3442,15 @@ function gayaHalaman(p) { const a = areaIsi(p); AREA = a; let el = document.getE
 function warnaKepala(p) { const w = (p.cetak && p.cetak.warnaKepala) || ''; return WARNA_KEPALA.some(x => x[0] === w) ? w : '#E9E9E9'; }
 /* Pengingat penilaian di Beranda: unit yang JP-nya sudah tuntas di jurnal (sampai hari ini) tetapi masih ada peserta
    yang belum dinilai, dan peserta Tidak Lulus yang masih punya kesempatan penilaian ulang. */
+/* Pasal 40 ayat (2) Permenaker 6/2025: pelatihan dana APBN/APBD dilaporkan ke penanggung jawab pengguna anggaran paling lambat
+   10 hari kerja sejak pelatihan selesai. Hari kerja dihitung Senin-Jumat di luar libur. Pengingat tampil sampai 2 minggu lewat batas. */
+function batasLapor(p) { const H = hariPelatihan(p); if (!H.length) return null; const akhir = H[H.length - 1], d = new Date(akhir + 'T00:00'); let n = 0;
+  while (n < 10) { d.setDate(d.getDate() + 1); const t = iso(d), w = d.getDay(); if (w > 0 && w < 6 && !ketLibur(p, t)) n++; } return { akhir, batas: iso(d) }; }
+function pengingatLapor(p) { if (!/APBN|APBD/i.test(p.program.sumberDana || '')) return []; const b = batasLapor(p), kini = iso(new Date()); if (!b || kini <= b.akhir) return [];
+  const hk = (x, y) => { let n = 0; const d = new Date(x + 'T00:00'); while (iso(d) < y) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w > 0 && w < 6 && !ketLibur(p, iso(d))) n++; } return n; };
+  const lewat = kini > b.batas; if (lewat && (new Date(kini) - new Date(b.batas)) / 864e5 > 14) return [];
+  const sisa = lewat ? 0 : hk(kini, b.batas);
+  return [{ c: lewat || sisa <= 3 ? 'er' : 'wa', ic: '!', pg: 'hasil', t: lewat ? `Batas laporan pelaksanaan (${tgl(b.batas)}) sudah lewat. Laporan ${p.program.sumberDana} wajib disampaikan paling lambat 10 hari kerja setelah pelatihan selesai (Permenaker 6/2025 Pasal 40 ayat 2).` : `Laporan pelaksanaan paling lambat ${tgl(b.batas)}: sisa ${sisa} hari kerja (Permenaker 6/2025 Pasal 40 ayat 2).`, bd: lewat ? 'Lewat' : sisa + ' hari' }]; }
 function pengingatNilai(p) { const U = unitDinilai(p), P = p.peserta; if (!U.length || !P.length) return [];
   const kini = iso(new Date()), jpS = {}; p.jurnal.forEach(e => { if (e.uid && e.tanggal && e.tanggal <= kini) jpS[e.uid] = (jpS[e.uid] || 0) + (+e.jp || 0); });
   const tuntas = U.filter(u => (+u.jp || 0) > 0 && (jpS[u.uid] || 0) >= +u.jp && P.some(s => statusSel(p, s, u) === ''));
@@ -3450,14 +3459,22 @@ function pengingatNilai(p) { const U = unitDinilai(p), P = p.peserta; if (!U.len
   if (tuntas.length) out.push({ c: 'wa', ic: '!', t: `${tuntas.length} unit sudah tuntas di jurnal tetapi belum dinilai semua: ${daf(tuntas.map(kodePendek))}`, bd: 'Nilai' });
   if (ul.length) { const ps = new Set(ul.map(x => x[0].id)); out.push({ c: 'er', ic: '!', t: `${ps.size} peserta perlu penilaian ulang (${ul.length} unit): ${daf([...ps].map(id => P.find(s => s.id === id).nama))}`, bd: 'Ulang' }); }
   return out; }
+/* Rasio instruktur : peserta per kelas (Permenaker 6/2025 Pasal 14 ayat 2): luring 1:4 s.d. 1:30, daring paling banyak 1:50.
+   Bauran/hybrid memakai batas luring karena ada tatap muka. Tanpa team teaching instruktur mengajar bergantian, jadi dihitung 1. */
+function rasioIns(p) { const n = p.peserta.length || +p.program.jumlahPeserta || 0, m = String(p.program.metode || ''), daring = /daring|online/i.test(m) && !/hybrid|bauran|blended|luring/i.test(m);
+  const k = teamTeaching(p) ? insInti(p).length : 1, r = n / k, rt = `1:${Math.round(r * 10) / 10}`, dasar = `${n} peserta, ${k} instruktur${teamTeaching(p) ? ' (team teaching)' : ''}, ${daring ? 'daring' : 'luring'}`;
+  if (!n) return { ok: false, teks: 'Jumlah peserta belum diisi.' };
+  if (daring) return r <= 50 ? { ok: true, teks: `${rt} (${dasar}); sesuai batas daring paling banyak 1:50.` } : { ok: false, teks: `${rt} (${dasar}) melebihi batas daring 1:50 (Permenaker 6/2025 Pasal 14 ayat 2).` };
+  return r > 30 ? { ok: false, teks: `${rt} (${dasar}) melebihi batas luring 1:30 (Permenaker 6/2025 Pasal 14 ayat 2). Tambah instruktur atau bagi kelas.` } : r < 4 ? { ok: false, teks: `${rt} (${dasar}) di bawah batas luring 1:4 (Pasal 14 ayat 2).` } : { ok: true, teks: `${rt} (${dasar}); sesuai batas luring 1:4 sampai 1:30.` }; }
 function cekCetak(p) {
   const s = status(p), h = hariPelatihan(p), tanpaIns = entriTerurut(p).filter(e => !e.ins).length, used = [...new Set(entriTerurut(p).map(e => e.ins).filter(Boolean))].map(n => insData(p, n)).filter(i => !i.inisial);
-  const HAL = { 'Program Pelatihan': 'program', 'Kurikulum dan Materi': 'kurikulum', 'Jurnal Harian': 'jurnal', 'Instruktur pada jurnal': 'jurnal', 'Inisial instruktur (jadwal)': 'personil', 'Penilaian': 'penilaian', 'Acuan aspek kritis': 'penilaian', 'Penanda tangan': 'personil', 'Kepala Balai': 'personil', 'NIP penanda tangan': 'personil', 'Kop surat': 'program', 'Status akhir peserta': 'status', 'Bahan pelatihan': 'bahan', 'Kepala Balai (surat keterangan)': 'personil' };
+  const HAL = { 'Program Pelatihan': 'program', 'Kurikulum dan Materi': 'kurikulum', 'Jurnal Harian': 'jurnal', 'Instruktur pada jurnal': 'jurnal', 'Inisial instruktur (jadwal)': 'personil', 'Rasio instruktur': 'personil', 'Penilaian': 'penilaian', 'Acuan aspek kritis': 'penilaian', 'Penanda tangan': 'personil', 'Kepala Balai': 'personil', 'NIP penanda tangan': 'personil', 'Kop surat': 'program', 'Status akhir peserta': 'status', 'Bahan pelatihan': 'bahan', 'Kepala Balai (surat keterangan)': 'personil' };
   const c = (ok, j, d, warn) => ({ c: ok ? 'ok' : warn ? 'wa' : 'er', t: ok ? 'Siap' : warn ? 'Cek' : 'Kurang', j, d, pg: HAL[j] });
   return [c(s.program, 'Program Pelatihan', s.program ? `${namaProg(p)}, ${totalJP(p)} JP.` : 'Lengkapi nama, tanggal mulai, dan JP.'),
     c(s.kurikulum, 'Kurikulum dan Materi', s.kurikulum ? 'JP unit inti dan penunjang sesuai alokasi.' : RINGKAS.kurikulum(p)),
     c(s.jurnal.total && s.jurnal.lengkap === s.jurnal.total, 'Jurnal Harian', `${s.jurnal.lengkap} dari ${s.jurnal.total} hari lengkap.`),
     c(!tanpaIns, 'Instruktur pada jurnal', tanpaIns ? `${tanpaIns} entri belum memiliki instruktur.` : 'Semua entri memiliki instruktur.'),
+    (() => { const r = rasioIns(p); return c(r.ok, 'Rasio instruktur', r.teks, true); })(),
     c(!used.length && !peringatanInisial(p), 'Inisial instruktur (jadwal)', used.length ? 'Belum ada inisial: ' + used.map(i => i.nama).join(', ') + '.' : peringatanInisial(p) ? 'Ada inisial ganda. Periksa di Personil.' : 'Lengkap, setiap instruktur berbeda.', true),
     c(s.penilaian, 'Penilaian', RINGKAS.penilaian(p)),
     (() => { const U = unitDinilai(p), tanpaAk = U.filter(u => !(u.ak || []).length), tanpaBintang = U.filter(u => (u.ak || []).length && (u.kuk || []).some(k => (k || []).length) && !akKukSet(u).size);
