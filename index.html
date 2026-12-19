@@ -172,6 +172,20 @@ main{padding:28px 32px}.wrap{padding:28px 24px}
   .mnPop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;min-width:0}
 }
 @media print{.bawahHP,.top{display:none!important}}
+
+/* Panel kiri terlipat dan zoom area kerja */
+#app main{zoom:var(--zm,1)}#app main .rpwrap{zoom:var(--zmi,1)}
+.lipatB{position:absolute;top:10px;right:8px;width:28px;height:28px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);cursor:pointer;font-size:15px;line-height:1;color:var(--mu);display:flex;align-items:center;justify-content:center;z-index:2}
+.lipatB:hover{color:var(--tx);background:var(--bg)}
+#zoomK{position:fixed;right:16px;bottom:14px;display:flex;align-items:center;gap:4px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:4px 6px;box-shadow:0 4px 14px rgba(16,24,40,.12);font-size:13px;z-index:40;color:var(--tx)}
+#zoomK button{border:0;background:none;min-width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:16px;color:inherit;font-family:inherit}#zoomK button:hover{background:var(--bg)}#zoomK .zp{font-size:13px;font-weight:600;min-width:48px}
+#zoomK input{width:110px;accent-color:var(--pr);margin:0;padding:0;border:0;background:none}
+#tipPanel{position:fixed;transform:translateY(-50%);background:#101828;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:60;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+@media (min-width:821px){.side{position:sticky}.side .lipatB{display:flex}
+ .shell.lipat .side{width:60px;padding:12px 8px;overflow-x:hidden}.shell.lipat .side .nl,.shell.lipat .side .sideKls,.shell.lipat .side .nc,.shell.lipat .side>div:not(.grp):not(.sideKls){display:none}
+ .shell.lipat .side .nav{justify-content:center;padding:8px 0}.shell.lipat .side .grp{display:block;height:1px;background:var(--ln);padding:0;margin:8px 6px;font-size:0;overflow:hidden}.shell.lipat .side .lipatB{position:static;margin:0 auto 8px;flex:none}}
+@media (max-width:820px){.lipatB,#zoomK,#tipPanel{display:none!important}#app main{zoom:1}}
+@media print{#zoomK,#tipPanel{display:none!important}#app main{zoom:1!important}}
 </style>
 </head>
 <body>
@@ -209,7 +223,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.77', VERSI_TGL = '12 Desember 2026';
+const VERSI = '2.78', VERSI_TGL = '12 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -803,6 +817,32 @@ const TOP = () => { const di = S.view === 'laporan' && S.cur, nm = di ? esc(nama
 const KEY_TEMA = 'silapela_tema';
 function temaAktif() { try { return (lsOK && localStorage.getItem(KEY_TEMA)) || 'light'; } catch (e) { return 'light'; } }
 function terapkanTema(t) { const r = document.documentElement; t === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', t); }
+/* ================= Panel kiri yang bisa dilipat dan zoom area kerja =================
+   Disimpan per perangkat (localStorage). Bila belum pernah diatur, panel otomatis terlipat di layar < 1280 px.
+   Zoom hanya mengubah isi kerja (main), bukan bilah atas, panel kiri, pratinjau cetak, atau hasil PDF/Word. */
+const ZOOM_MIN = 60, ZOOM_MAKS = 150;
+function panelLipat() { const v = lsGet('laporin_lipat'); return v == null ? window.innerWidth < 1280 : !!v; }
+function zoomKerja() { const z = +lsGet('laporin_zoom'); return z >= ZOOM_MIN && z <= ZOOM_MAKS ? z : 100; }
+function setZoom(z) { z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAKS, Math.round(z / 10) * 10)); lsSet('laporin_zoom', z); aturTampilan(); }
+function aturTampilan() {
+  const sh = document.querySelector('.shell'); if (sh) sh.classList.toggle('lipat', panelLipat());
+  const side = document.getElementById('side'); if (side && !side.querySelector('.lipatB')) { const t = document.createElement('button'); t.className = 'lipatB'; t.dataset.act = 'lipatPanel'; side.insertBefore(t, side.firstChild.nextSibling); }
+  const lb = document.querySelector('.lipatB'); if (lb) { const l = panelLipat(); lb.textContent = l ? '\u00bb' : '\u00ab'; lb.title = (l ? 'Tampilkan panel' : 'Sembunyikan panel') + ' (tombol [ )'; lb.setAttribute('aria-label', l ? 'Tampilkan panel menu' : 'Sembunyikan panel menu'); lb.setAttribute('aria-expanded', String(!l)); }
+  const z = zoomKerja(), adaMain = !!document.querySelector('#app main');
+  document.documentElement.style.setProperty('--zm', z / 100); document.documentElement.style.setProperty('--zmi', 100 / z);
+  let k = document.getElementById('zoomK');
+  if (!adaMain || !S.saya) { if (k) k.remove(); return; }
+  if (!k) { k = document.createElement('div'); k.id = 'zoomK'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', 'Zoom area kerja');
+    k.innerHTML = `<button type="button" data-act="zoomMin" title="Perkecil area kerja" aria-label="Perkecil">\u2212</button><input id="zoomR" type="range" min="${ZOOM_MIN}" max="${ZOOM_MAKS}" step="10" aria-label="Zoom area kerja"><button type="button" data-act="zoomPlus" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" class="zp" data-act="zoomReset" title="Kembali ke 100%"></button>`;
+    document.body.appendChild(k); }
+  k.querySelector('#zoomR').value = z; k.querySelector('.zp').textContent = z + '%';
+}
+/* Nama halaman muncul saat ikon di panel terlipat diarahkan kursor atau difokuskan. */
+function tipPanel(e) { const n = e.target.closest && e.target.closest('.shell.lipat .side .nav'); let t = document.getElementById('tipPanel');
+  if (!n) { if (t) t.remove(); return; } if (!t) { t = document.createElement('div'); t.id = 'tipPanel'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
+  const r = n.getBoundingClientRect(), nm = (n.querySelector('.nl') || {}).textContent || '', no = (n.querySelector('.ni') || {}).textContent || ''; t.textContent = (/^\d+$/.test(no.trim()) ? no.trim() + '. ' : '') + nm; t.style.left = (r.right + 8) + 'px'; t.style.top = (r.top + r.height / 2) + 'px'; }
+document.addEventListener('mouseover', tipPanel); document.addEventListener('focusin', tipPanel);
+window.addEventListener('resize', () => { if (lsGet('laporin_lipat') == null) aturTampilan(); });
 async function render() {
   if (S.cur && S.cur.cetak && S.cur.cetak.kopGambar) dimGambar(S.cur.cetak.kopGambar);
   const gulir = {}; document.querySelectorAll('[data-gulir]').forEach(el => gulir[el.dataset.gulir] = [el.scrollTop, el.scrollLeft]);
@@ -819,6 +859,7 @@ async function render() {
   document.querySelectorAll('[data-gulir]').forEach(el => { const g = gulir[el.dataset.gulir]; if (g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
   if (S.baca) document.querySelectorAll('main input, main select, main textarea').forEach(el => el.disabled = true);
   if (CLOUD && S.view === 'masuk') Awan.pasangTombol();
+  aturTampilan();
 }
 /* ================= Hubungi administrator: email dan pesan dalam aplikasi ================= */
 function emailAdmin() { const a = new Set(); (CFG.adminEmail ? String(CFG.adminEmail).split(/[,;\s]+/) : []).forEach(e => e && a.add(e.toLowerCase()));
@@ -1239,6 +1280,7 @@ function tipBuka(pg) { const st = tipSt()[pg]; return st === 'buka' || (!st && !
    Mencari di Panduan singkat, kotak "Cara mengisi" tiap halaman, dan daftar tanya jawab di bawah ini. Berjalan di browser
    saja (tanpa internet). Kata kunci yang tidak menemukan hasil dicatat untuk administrator agar panduan bisa dilengkapi. */
 const TANYA_JAWAB = [
+  ['Bagaimana memperluas area kerja di laptop atau tablet?', 'Klik tombol <b>&laquo;</b> di pojok kanan atas panel kiri (atau tekan tombol <b>[</b> di papan ketik) untuk melipat panel menjadi lajur ikon; klik <b>&raquo;</b> untuk membukanya lagi. Arahkan kursor ke ikon untuk melihat nama halamannya. Untuk memperkecil atau memperbesar isi halaman, pakai kontrol <b>zoom</b> di kanan bawah: tombol &minus; dan +, penggeser, atau klik angka persennya untuk kembali ke 100%. Pengaturan ini diingat di perangkat masing-masing dan tidak mengubah hasil cetak.', 'beranda', 'panel kiri sembunyikan lipat menu samping sidebar zoom perkecil perbesar layar kecil laptop tablet tulisan kecil besar area kerja sempit'],
   ['Kenapa di HP atau tablet Android semua halaman jadi portrait?', 'Sistem cetak Android memakai satu arah kertas untuk seluruh PDF. Karena itu di HP/tablet tombol <b>Cetak semua</b> dipisah menjadi <b>Cetak semua landscape (PDF)</b> dan <b>Cetak semua portrait (PDF)</b>. Setelah dialog cetak terbuka, atur <b>Orientasi</b> sesuai tombol yang dipilih (Lanskap atau Potret). Warna kepala tabel dan arsir selalu ikut tercetak tanpa perlu mencentang Grafis latar belakang.', 'hasil', 'android tablet hp cetak portrait landscape lanskap potret orientasi warna latar background pdf'],
   ['Bagaimana mencetak daftar hadir peserta?', 'Buka <b>Hasil dan Cetak</b>, pilih <b>Daftar hadir peserta</b>. Satu lembar per minggu untuk semua minggu pelatihan, dicetak kosong untuk ditandatangani peserta. Hari libur dan hari di luar jadwal (misalnya Senin sampai Rabu bila pelatihan mulai Kamis) tetap tercantum tetapi diarsir. Lokasi diambil dari isian Lokasi di Program Pelatihan.', 'hasil', 'daftar hadir peserta absen absensi presensi tanda tangan mingguan arsir libur'],
   ['Bagaimana mengisi observasi L/TL per KUK langsung di HP?', 'Buka <b>Penilaian</b>, pilih <b>Observasi per KUK</b> di atas tabel. Pilih unit dan peserta, lalu ketuk <b>L</b> (Lulus) atau <b>TL</b> (Tidak Lulus) untuk setiap KUK; tombol <b>Isi L pada yang kosong</b> mempercepat. Tambahkan bukti atau catatan bila perlu. Hasil unit dihitung otomatis: <b>Lulus</b> bila semua KUK L, <b>Tidak Lulus</b> bila masih ada KUK TL, dan langsung tersimpan di Penilaian ke-1, ke-2, atau ke-3. Pada penilaian ke-2 dan ke-3 hanya KUK yang masih TL atau kosong yang dinilai ulang; KUK yang sudah L terkunci. Istilah Kompeten/Belum Kompeten tidak dipakai karena itu ranah sertifikasi LSP. Observasi ini pilihan, tidak wajib: nilai tetap bisa diisi langsung di Tabel nilai. Lembar observasi di Hasil dan Cetak selalu dicetak kosong untuk diisi tangan; isian di aplikasi tidak ikut tercetak. Bisa dipakai tanpa sinyal.', 'penilaian', 'observasi hp l tl lulus tidak lulus kuk centang isi langsung tablet praktik bukti umpan balik kompeten'],
@@ -1358,7 +1400,7 @@ document.addEventListener('keydown', e => { const t = e.target;
     if (e.key === 'ArrowUp' && B.length) { e.preventDefault(); i <= 0 ? $('#bagiEmail').focus() : B[i - 1].focus(); return; }
     if (e.key === 'Escape') { tutupSaranBagi(); $('#bagiEmail').focus(); return; }
     if (e.key === 'Enter' && t.id === 'bagiEmail') { e.preventDefault(); const tb = document.querySelector('[data-act="bagi"]'); if (tb) tb.click(); return; } }
-  if (e.key === 'Escape' && S.mn) { S.mn = null; render(); return; } if (e.key === '/' && !S.bantuan && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') && S.saya) { e.preventDefault(); S.bantuan = { q: '', buka: null }; render(); setTimeout(() => { const i = document.getElementById('bnQ'); if (i) i.focus(); }, 30); return; } if (e.key === 'Escape' && S.bantuan) { S.bantuan = null; render(); } if (e.key === 'Enter' && S.bantuan && e.target && e.target.id === 'bnQ' && aiSiap()) { e.preventDefault(); tanyaAI(); } });
+  if (e.key === 'Escape' && S.mn) { S.mn = null; render(); return; } if (e.key === '[' && !e.ctrlKey && !e.metaKey && !e.altKey && !S.bantuan && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') && document.getElementById('side')) { e.preventDefault(); lsSet('laporin_lipat', !panelLipat()); aturTampilan(); return; } if (e.key === '/' && !S.bantuan && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') && S.saya) { e.preventDefault(); S.bantuan = { q: '', buka: null }; render(); setTimeout(() => { const i = document.getElementById('bnQ'); if (i) i.focus(); }, 30); return; } if (e.key === 'Escape' && S.bantuan) { S.bantuan = null; render(); } if (e.key === 'Enter' && S.bantuan && e.target && e.target.id === 'bnQ' && aiSiap()) { e.preventDefault(); tanyaAI(); } });
 document.addEventListener('click', e => { if (S.bantuan && e.target && e.target.id === 'bnOv') { S.bantuan = null; render(); } });
 /* Kata kunci tanpa hasil dicatat sekali per sesi, setelah pengguna berhenti mengetik. */
 let _bnTunda = null; const _bnSudah = new Set();
@@ -3850,6 +3892,7 @@ document.addEventListener('input', e => {
   if (t.dataset.ib && S.imporBahan) { const [i, k] = t.dataset.ib.split('.'), r = S.imporBahan.rows[+i]; r[k] = k === 'pilih' ? t.checked : k === 'jumlah' ? (t.value === '' ? NaN : +t.value) : t.value; if (k === 'pilih') t.closest('tr').classList.toggle('off', !t.checked); if (k === 'jumlah') t.style.borderColor = isNaN(r.jumlah) ? 'var(--er)' : ''; return; }
   if (t.dataset.imp && S.imp && S.imp.rows) { const [i, f] = t.dataset.imp.split('.'); S.imp.rows[+i][f] = t.type === 'checkbox' ? t.checked : t.value; if (f === 'jk') S.imp.rows[+i].ragu = false; if (f !== 'nama') render(); return; }
   if (t.dataset.lne && S.libEdit) { const [i, f] = t.dataset.lne.split('.'); S.libEdit.rows[+i][f] = t.value; if (f !== 'ket') render(); return; }
+  if (t.id === 'zoomR') { setZoom(+t.value); return; }
   if (t.id === 'bagiEmail') { saranBagi(t.value); return; }
   if (t.dataset.dbm && S.distB && S.distB.hasil) { const X = S.distB, H = X.hasil, [bid, si] = t.dataset.dbm.split('|'), i = +si, r = H.rows.find(x => x.b.id === bid); if (!r) return;
     X.manual = X.manual || {}; const m = X.manual[bid] = X.manual[bid] || {}, k = H.W[i].k;
@@ -4176,6 +4219,8 @@ document.addEventListener('click', async e => {
       else kukKunci(o.u).forEach(x => { if (!d.k[x.key] && L[x.key] == null) d.k[x.key] = 'L'; });
       obsTulisHasil(p, o.u, o.s.id, o.ke); S.obsKe = o.ke; }
     simpanNanti(); render(); }
+  else if (a === 'lipatPanel') { lsSet('laporin_lipat', !panelLipat()); const t = document.getElementById('tipPanel'); if (t) t.remove(); aturTampilan(); }
+  else if (a === 'zoomMin' || a === 'zoomPlus' || a === 'zoomReset') { setZoom(a === 'zoomReset' ? 100 : zoomKerja() + (a === 'zoomPlus' ? 10 : -10)); }
   else if (a === 'warnaKepala') { S.cur.cetak.warnaKepala = b.dataset.w; simpanNanti(); render(); }
   else if (a === 'unggahBon') { S.infoBon = true; render(); }
   else if (a === 'bonPilih') { S.infoBon = false; $('#fileBon').click(); render(); }
