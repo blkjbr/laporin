@@ -199,12 +199,14 @@ main{padding:28px 32px}.wrap{padding:28px 24px}
 #app main{zoom:var(--zm,1)}#app main .rpwrap{zoom:var(--zmi,1)}
 .lipatB{position:absolute;top:10px;right:8px;width:28px;height:28px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);cursor:pointer;font-size:15px;line-height:1;color:var(--mu);display:flex;align-items:center;justify-content:center;z-index:2}
 .lipatB:hover{color:var(--tx);background:var(--bg)}
-#zoomK{position:fixed;right:16px;bottom:14px;display:flex;align-items:center;gap:4px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:4px 6px;box-shadow:0 4px 14px rgba(16,24,40,.12);font-size:13px;z-index:40;color:var(--tx)}
+#zoomK{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;margin:14px 4px 0;padding:8px 6px 6px;border-top:1px solid var(--ln);font-size:13px;color:var(--tx)}
+#zoomK .zl{flex:1 0 100%;font-size:11px;font-weight:600;color:var(--mu);padding:0 4px 2px}#zoomK .zPlus2{display:none}
 #zoomK button{border:0;background:none;min-width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:16px;color:inherit;font-family:inherit}#zoomK button:hover{background:var(--bg)}#zoomK .zp{font-size:13px;font-weight:600;min-width:48px}
-#zoomK input{width:110px;accent-color:var(--pr);margin:0;padding:0;border:0;background:none}
+#zoomK input{flex:1;min-width:60px;width:auto;accent-color:var(--pr);margin:0;padding:0;border:0;background:none}
+.shell.lipat .side #zoomK{flex-direction:column;flex-wrap:nowrap;gap:2px;margin:10px 0 0;padding:8px 0 0}.shell.lipat .side #zoomK .zl,.shell.lipat .side #zoomK input,.shell.lipat .side #zoomK [data-act="zoomPlus"]:not(.zPlus2){display:none}.shell.lipat .side #zoomK .zPlus2{display:block}.shell.lipat .side #zoomK .zp{min-width:0;font-size:11px;padding:0}
 #tipPanel{position:fixed;transform:translateY(-50%);background:#101828;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:60;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 @media (min-width:821px){.side{position:sticky}.side .lipatB{display:flex}
- .shell.lipat .side{width:60px;padding:12px 8px;overflow-x:hidden}.shell.lipat .side .nl,.shell.lipat .side .sideKls,.shell.lipat .side .nc,.shell.lipat .side>div:not(.grp):not(.sideKls){display:none}
+ .shell.lipat .side{width:60px;padding:12px 8px;overflow-x:hidden}.shell.lipat .side .nl,.shell.lipat .side .sideKls,.shell.lipat .side .nc,.shell.lipat .side>div:not(.grp):not(.sideKls):not(#zoomK){display:none}
  .shell.lipat .side .nav{justify-content:center;padding:8px 0}.shell.lipat .side .grp{display:block;height:1px;background:var(--ln);padding:0;margin:8px 6px;font-size:0;overflow:hidden}.shell.lipat .side .lipatB{position:static;margin:0 auto 8px;flex:none}}
 @media (max-width:820px){.lipatB,#zoomK,#tipPanel{display:none!important}#app main{zoom:1}}
 @media print{#zoomK,#tipPanel{display:none!important}#app main{zoom:1!important}}
@@ -245,7 +247,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.90', VERSI_TGL = '26 Desember 2026';
+const VERSI = '2.91', VERSI_TGL = '26 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -853,10 +855,11 @@ function aturTampilan() {
   const z = zoomKerja(), adaMain = !!document.querySelector('#app main');
   document.documentElement.style.setProperty('--zm', z / 100); document.documentElement.style.setProperty('--zmi', 100 / z);
   let k = document.getElementById('zoomK');
-  if (!adaMain || !S.saya) { if (k) k.remove(); return; }
+  if (!adaMain || !S.saya || !side) { if (k) k.remove(); return; }
   if (!k) { k = document.createElement('div'); k.id = 'zoomK'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', 'Zoom area kerja');
-    k.innerHTML = `<button type="button" data-act="zoomMin" title="Perkecil area kerja" aria-label="Perkecil">\u2212</button><input id="zoomR" type="range" min="${ZOOM_MIN}" max="${ZOOM_MAKS}" step="10" aria-label="Zoom area kerja"><button type="button" data-act="zoomPlus" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" class="zp" data-act="zoomReset" title="Kembali ke 100%"></button>`;
-    document.body.appendChild(k); }
+    k.innerHTML = `<span class="zl">Zoom area kerja</span><button type="button" data-act="zoomPlus" class="zPlus2" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" data-act="zoomMin" title="Perkecil area kerja" aria-label="Perkecil">\u2212</button><input id="zoomR" type="range" min="${ZOOM_MIN}" max="${ZOOM_MAKS}" step="10" aria-label="Zoom area kerja"><button type="button" data-act="zoomPlus" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" class="zp" data-act="zoomReset" title="Kembali ke 100%"></button>`;
+  }
+  if (k.parentElement !== side) { const sv = side.querySelector('#savest'); side.insertBefore(k, sv || null); }
   k.querySelector('#zoomR').value = z; k.querySelector('.zp').textContent = z + '%';
 }
 /* Nama halaman muncul saat ikon di panel terlipat diarahkan kursor atau difokuskan. */
@@ -1288,7 +1291,7 @@ const PETUNJUK = {
   beranda: p => ['Mulai dari sini', ['Ikuti menu di samping dari atas ke bawah: <b>Persiapan</b>, <b>Pelaksanaan</b>, lalu <b>Penutupan</b>. Lencana di menu menunjukkan bagian yang sudah atau belum lengkap.', 'Semua isian <b>tersimpan otomatis</b>, tidak perlu menekan tombol simpan.', 'Bila ada hari pelatihan yang jurnalnya belum diisi, pengingatnya muncul di halaman ini.', 'Tombol <b>Kembali</b> dan <b>Lanjut</b> di bawah setiap halaman mengikuti urutan pengisian.']],
   libur: p => ['Hari libur', ['Libur nasional dan cuti bersama sudah <b>terisi otomatis</b> dari data yang diterbitkan administrator.', 'Tambahkan libur lain (libur daerah, kegiatan balai) dengan tombol <b>+ Tambah libur lain</b>.', 'Hilangkan centang pada libur nasional yang tetap dipakai berlatih.', 'Setiap perubahan libur langsung menggeser tanggal selesai pelatihan. Bila jurnal sudah terisi, aplikasi menawarkan cara menggeser jadwalnya.']],
   instansi: p => ['Lembaga', ['Atur <b>kop surat</b> yang dipakai di semua laporan cetak: unggah screenshot kop instansi (PNG/JPG) atau pilih dari bank kop. Bila tidak memakai kop gambar, isi kop teks.', 'Isi <b>kota tanda tangan</b> untuk baris tempat dan tanggal di atas tanda tangan.', 'Pejabat (Kepala, Kasi, penanggung jawab kejuruan) diisi di halaman <b>Personil</b>.']],
-  program: p => ['Program pelatihan', ['Isi combobox berurutan: <b>Program kegiatan</b>, <b>Kejuruan</b>, lalu <b>Program pelatihan</b>, karena daftar program menyesuaikan kejuruan yang dipilih. Bila pilihan belum ada, pilih <b>+ Tambah ...</b> di bagian bawah combobox.', 'Isi <b>Kelas/Rombel</b> (mis. A, B) bila ada kelas paralel; di laporan tertulis "Nama Program A".', 'Isi <b>tanggal mulai</b>, total <b>JP inti dan penunjang</b>, JP per hari, jam mulai, dan hari kerja. Tanggal selesai dihitung otomatis dari hari libur.', 'Pilih <b>Tipe</b> dan <b>Metode pelatihan</b>; di laporan tertulis "Tipe/Metode : Luring/Non Boarding".', 'Pilih atau unggah <b>kop surat</b> untuk semua laporan.']],
+  program: p => ['Program pelatihan', ['Isi combobox berurutan: <b>Program kegiatan</b>, <b>Kejuruan</b>, lalu <b>Program pelatihan</b>, karena daftar program menyesuaikan kejuruan yang dipilih. Bila pilihan belum ada, pilih <b>+ Tambah ...</b> di bagian bawah combobox.', 'Isi <b>Kelas/Rombel</b> (mis. A, B) bila ada kelas paralel; di laporan tertulis "Nama Program A".', 'Isi <b>tanggal mulai</b>, total <b>JP inti dan penunjang</b>, JP per hari, jam mulai, dan hari kerja. Tanggal selesai dihitung otomatis dari hari libur.', 'Pilih <b>Tipe</b> dan <b>Metode pelatihan</b>; di laporan tertulis "Tipe/Metode : Luring/Non Boarding".', 'Kop surat diatur di halaman <b>Lembaga</b>.']],
   personil: p => ['Personil', ['Tambahkan <b>instruktur</b> beserta perannya: inti, industri, atau penunjang. Peran menentukan siapa yang muncul di jurnal untuk tiap jenis materi.', 'Isi <b>pejabat penanda tangan</b>: Kepala Balai, Kasi Penyelenggara, Penjab atau Ketua Jurusan, dan Petugas barang.', 'Kolom <b>Jabatan</b> dipakai apa adanya di laporan. Bila kosong, dipakai sebutan bawaan.', 'Untuk Penjab/Kajur, pilih jenisnya: Penanggung Jawab Kejuruan atau Ketua Jurusan.']],
   peserta: p => ['Peserta', ['<b>Punya file Excel, CSV, atau Word</b> (mis. data nominatif SIAPkerja)? Buka <b>Impor daftar peserta</b>, klik <b>Pilih file</b>, lalu pilih arti tiap kolom: Nama, L/P, NIK, tempat dan tanggal lahir, alamat. Kolom lain pilih <b>Abaikan</b>.', '<b>Punya tabel di layar?</b> Salin dari Excel lalu tempel di kotak teks impor.', '<b>Hanya ada gambar atau tangkapan layar?</b> Tempel gambarnya (Ctrl+V) atau klik <b>Pilih gambar</b>. Cocokkan hasilnya dengan gambar asli sebelum disimpan.', 'Atau ketik manual dengan tombol tambah di bawah tabel. Pilih <b>satu ketua kelas</b>; namanya dipakai di berita acara serah terima.', 'Klik <b>Urutkan A&ndash;Z</b> atau <b>Z&ndash;A</b> untuk mengurutkan nama; urutan ini dipakai di semua laporan. Salah impor? Klik <b>Kosongkan daftar peserta</b>, lalu impor ulang.']],
   kurikulum: p => p.kurikulum.inti.length ? ['Kurikulum dan materi', ['Periksa <b>JP</b> tiap unit. <b>Hitung JP otomatis</b> membagi kuota JP inti menurut beban materi; centang <b>Kunci</b> pada unit yang JP-nya sudah Anda tetapkan.', 'Atur <b>urutan unit</b> dengan tombol &#9650; &#9660;; urutan ini dipakai saat menyusun jurnal.', 'Periksa <b>aspek kritis</b> tiap unit; dipakai di laporan penilaian per unit.', 'Tambahkan <b>materi penunjang</b> (mis. Fisik, Mental, Disiplin) di bagian bawah.', 'Kurikulum sudah rapi? Klik <b>Simpan ke bank kurikulum</b> agar instruktur lain dengan program yang sama bisa memakainya.']]
@@ -1448,9 +1451,8 @@ const URUT = ['instansi', 'libur', 'program', 'personil', 'peserta', 'kurikulum'
 /* Lembaga: data lembaga yang dipakai di semua dokumen (kop surat dan kota tanda tangan). Pejabat tetap di Personil. */
 function vInstansi(p) {
   return `<div><h1 style="display:inline">Lembaga</h1>${tipTombol()}</div>${tipKotak()}${kartuKop(p)}
-  <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:10px"><h2>${p.cetak.kopGambar ? 'Kota tanda tangan' : 'Kop teks dan kota tanda tangan'}</h2>
-    ${p.cetak.kopGambar ? `<div class="mut" style="font-size:13px">Kop gambar <b>${esc(p.cetak.kopNama || 'tanpa nama')}</b> sedang dipakai, jadi kop teks tidak diperlukan.</div>` : `<div class="mut" style="font-size:13px">Belum memakai kop gambar. Kop disusun dari teks berikut dan logo.</div>${editorKopTeks(p)}`}
-    <label class="f">Kota tanda tangan<input data-pth="cetak.kota" value="${esc(p.cetak.kota || '')}" placeholder="Contoh: Jember"></label><div class="mut" style="font-size:12px">Dipakai pada baris tempat dan tanggal di atas tanda tangan, misalnya "Jember, 30 Desember 2026".</div></section>${kaki('instansi')}`;
+  <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:10px"><h2>Kota tanda tangan</h2>
+    <input data-pth="cetak.kota" value="${esc(p.cetak.kota || '')}" placeholder="Contoh: Jember" aria-label="Kota tanda tangan"><div class="mut" style="font-size:12px">Dipakai pada baris tempat dan tanggal di atas tanda tangan, misalnya "Jember, 30 Desember 2026".</div></section>${kaki('instansi')}`;
 }
 function kaki(pg) { const i = URUT.indexOf(pg), nm = k => MENU.find(m => m[0] === k)[1]; return `<div class="row between">${i > 0 ? `<button class="btn" data-act="nav" data-p="${URUT[i - 1]}">Kembali: ${nm(URUT[i - 1])}</button>` : '<span></span>'}<button class="btn p" data-act="nav" data-p="${URUT[i + 1]}">Lanjut: ${nm(URUT[i + 1])}</button></div>`; }
 const jum = a => a.reduce((x, u) => x + (+u.jp || 0), 0);
