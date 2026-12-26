@@ -247,7 +247,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.91', VERSI_TGL = '26 Desember 2026';
+const VERSI = '2.92', VERSI_TGL = '26 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -847,7 +847,7 @@ function terapkanTema(t) { const r = document.documentElement; t === 'auto' ? r.
 const ZOOM_MIN = 60, ZOOM_MAKS = 150;
 function panelLipat() { const v = lsGet('laporin_lipat'); return v == null ? window.innerWidth < 1280 : !!v; }
 function zoomKerja() { const z = +lsGet('laporin_zoom'); return z >= ZOOM_MIN && z <= ZOOM_MAKS ? z : 100; }
-function setZoom(z) { z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAKS, Math.round(z / 10) * 10)); lsSet('laporin_zoom', z); aturTampilan(); }
+function setZoom(z) { z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAKS, Math.round(z / 5) * 5)); lsSet('laporin_zoom', z); aturTampilan(); }
 function aturTampilan() {
   const sh = document.querySelector('.shell'); if (sh) sh.classList.toggle('lipat', panelLipat());
   const side = document.getElementById('side'); if (side && !side.querySelector('.lipatB')) { const t = document.createElement('button'); t.className = 'lipatB'; t.dataset.act = 'lipatPanel'; side.insertBefore(t, side.firstChild.nextSibling); }
@@ -857,7 +857,7 @@ function aturTampilan() {
   let k = document.getElementById('zoomK');
   if (!adaMain || !S.saya || !side) { if (k) k.remove(); return; }
   if (!k) { k = document.createElement('div'); k.id = 'zoomK'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', 'Zoom area kerja');
-    k.innerHTML = `<span class="zl">Zoom area kerja</span><button type="button" data-act="zoomPlus" class="zPlus2" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" data-act="zoomMin" title="Perkecil area kerja" aria-label="Perkecil">\u2212</button><input id="zoomR" type="range" min="${ZOOM_MIN}" max="${ZOOM_MAKS}" step="10" aria-label="Zoom area kerja"><button type="button" data-act="zoomPlus" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" class="zp" data-act="zoomReset" title="Kembali ke 100%"></button>`;
+    k.innerHTML = `<span class="zl">Zoom area kerja</span><button type="button" data-act="zoomPlus" class="zPlus2" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" data-act="zoomMin" title="Perkecil area kerja" aria-label="Perkecil">\u2212</button><input id="zoomR" type="range" min="${ZOOM_MIN}" max="${ZOOM_MAKS}" step="5" aria-label="Zoom area kerja"><button type="button" data-act="zoomPlus" title="Perbesar area kerja" aria-label="Perbesar">+</button><button type="button" class="zp" data-act="zoomReset" title="Kembali ke 100%"></button>`;
   }
   if (k.parentElement !== side) { const sv = side.querySelector('#savest'); side.insertBefore(k, sv || null); }
   k.querySelector('#zoomR').value = z; k.querySelector('.zp').textContent = z + '%';
@@ -4348,7 +4348,7 @@ document.addEventListener('click', async e => {
       obsTulisHasil(p, o.u, o.s.id, o.ke); S.obsKe = o.ke; }
     simpanNanti(); render(); }
   else if (a === 'lipatPanel') { lsSet('laporin_lipat', !panelLipat()); const t = document.getElementById('tipPanel'); if (t) t.remove(); aturTampilan(); }
-  else if (a === 'zoomMin' || a === 'zoomPlus' || a === 'zoomReset') { setZoom(a === 'zoomReset' ? 100 : zoomKerja() + (a === 'zoomPlus' ? 10 : -10)); }
+  else if (a === 'zoomMin' || a === 'zoomPlus' || a === 'zoomReset') { setZoom(a === 'zoomReset' ? 100 : zoomKerja() + (a === 'zoomPlus' ? 5 : -5)); }
   else if (a === 'warnaKepala') { S.cur.cetak.warnaKepala = b.dataset.w; simpanNanti(); render(); }
   else if (a === 'unggahBon') { S.infoBon = true; render(); }
   else if (a === 'bonPilih') { S.infoBon = false; $('#fileBon').click(); render(); }
