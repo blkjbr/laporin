@@ -46,7 +46,7 @@ main{flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px
 .step{display:flex;align-items:center;gap:8px;flex:1;min-width:150px;font-weight:600}
 .step b{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--grs);color:var(--gr);font-size:13px}
 .step.on b{background:var(--pr);color:var(--onp)}.step.on{color:var(--pr)}
-.opt{padding:14px;display:flex;gap:10px;cursor:pointer}.opt.on{border:2px solid var(--pr);background:var(--prs)}
+.opt input[type=radio]{width:18px;height:18px;flex:0 0 auto;margin-top:2px}.opt{padding:14px;display:flex;gap:10px;cursor:pointer}.opt.on{border:2px solid var(--pr);background:var(--prs)}
 #toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:90}
 #toast div{background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600;max-width:360px}
 .ov{position:fixed;inset:0;background:rgba(10,15,25,.5);display:grid;place-items:center;padding:16px;z-index:80}
@@ -244,7 +244,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.88', VERSI_TGL = '12 Desember 2026';
+const VERSI = '2.89', VERSI_TGL = '26 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -588,7 +588,7 @@ function pilihan(msg, opsi, saring) {
     o.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:${saring ? 640 : 560}px;width:100%;max-height:88vh;padding:20px;display:flex;flex-direction:column;gap:12px"><b class="pm"></b><div class="ps"></div><div class="po" style="display:flex;flex-direction:column;gap:8px;overflow:auto"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-r="">Batal</button></div></div>`;
     o.querySelector('.pm').textContent = msg;
     opsi.forEach(([v, l, d, kj]) => { const b = document.createElement('button'); b.className = 'card opt'; b.dataset.r = v; b.style.cssText = 'text-align:left;cursor:pointer;padding:12px 14px;display:block'; b.innerHTML = '<b></b><span class="mut" style="display:block;font-size:13px"></span>'; b.querySelector('b').textContent = l; b.querySelector('span').textContent = d || ''; b._kj = (kj || []).filter(Boolean); b._t = (l + ' ' + (d || '')).toLowerCase(); o.querySelector('.po').appendChild(b); });
-    if (saring) { const B = [...o.querySelectorAll('.po button')], ada = new Set(B.flatMap(b => b._kj)), daftar = [...new Set([...RefStore.list('kejuruan').map(r => r.nama), ...ada])].sort((a, b) => a.localeCompare(b, 'id'));
+    if (saring) { const B = [...o.querySelectorAll('.po button')], ada = new Set(B.flatMap(b => b._kj)), daftar = semuaKejuruan([...ada]);
       const awal = daftar.find(k => samaTeks(k, saring.awal || '')) || '';
       o.querySelector('.ps').innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="mut" style="font-size:13px">Kejuruan</label><select class="psk salinPilih" style="flex:1;min-width:180px" aria-label="Saring menurut kejuruan"><option value="">Semua kejuruan</option>${daftar.map(k => `<option${k === awal ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select><input class="psq" placeholder="Cari nama atau kode" aria-label="Cari" style="flex:1;min-width:160px"></div><div class="mut psn" style="font-size:12px;margin-top:6px"></div>`;
       const sel = o.querySelector('.psk'), q = o.querySelector('.psq'), info = o.querySelector('.psn');
@@ -1101,8 +1101,8 @@ const RefStore = {
   pasang(d) { if (d && d.ref) { lsSet(KEY_REF_C, d.ref); Awan.refV = d.refV; lsSet('laporin_c_refv', d.refV); } }
 };
 /* Combobox referensi: daftar pilihan + nilai lama kelas (bila tidak ada di daftar) + "Tambah baru". */
-function pilihRef(jenis, f, nilai, induk, kosong) { const L = RefStore.list(jenis, induk), ada = L.some(r => samaTeks(r.nama, nilai)), nm = (REF_JENIS.find(x => x[0] === jenis) || [])[1] || jenis;
-  return `<select data-f="${f}" data-ref="${jenis}" ${jenis === 'kejuruan' ? 'data-rr' : ''}><option value="">${esc(kosong || 'Pilih ' + nm.toLowerCase())}</option>${L.map(r => `<option ${samaTeks(r.nama, nilai) ? 'selected' : ''} value="${esc(r.nama)}">${esc(r.nama)}</option>`).join('')}${nilai && !ada ? `<option selected value="${esc(nilai)}">${esc(nilai)}${RefStore.cariNama(jenis, nilai) ? '' : ' (belum di daftar)'}</option>` : ''}<option value="__ref">+ Tambah ${esc(nm.toLowerCase())} baru</option></select>`; }
+function pilihRef(jenis, f, nilai, induk, kosong, kejuruan) { const L = jenis === 'kejuruan' ? semuaKejuruan().map(n => ({ nama: n })) : RefStore.list(jenis, induk), grup = jenis === 'program' && kejuruan ? rjGrup(kejuruan, nilai, L.map(r => r.nama)) : '', ada = L.some(r => samaTeks(r.nama, nilai)) || grup.includes('<option selected'), nm = (REF_JENIS.find(x => x[0] === jenis) || [])[1] || jenis;
+  return `<select data-f="${f}" data-ref="${jenis}" ${jenis === 'kejuruan' || jenis === 'program' ? 'data-rr' : ''}><option value="">${esc(kosong || 'Pilih ' + nm.toLowerCase())}</option>${L.map(r => `<option ${samaTeks(r.nama, nilai) ? 'selected' : ''} value="${esc(r.nama)}">${esc(r.nama)}</option>`).join('')}${nilai && !ada ? `<option selected value="${esc(nilai)}">${esc(nilai)}${RefStore.cariNama(jenis, nilai) || (jenis === 'program' && RJ.sama.has(rjN(nilai))) ? '' : ' (belum di daftar)'}</option>` : ''}${grup}<option value="__ref">+ Tambah ${esc(nm.toLowerCase())} baru</option></select>`; }
 function indukProgram(p) { const kj = RefStore.cariNama('kejuruan', p.program.kejuruan); return kj ? kj.id : undefined; }
 function vRef() {
   const tab = S.refTab || 'kejuruan', A = isAdmin(), kj = RefStore.list('kejuruan'), fk = S.refKj || '';
@@ -1111,10 +1111,1031 @@ function vRef() {
   const rows = L.map(r => `<tr><td>${esc(r.nama)}</td>${tab === 'program' ? `<td>${A ? `<select data-refinduk="${r.id}" aria-label="Kejuruan ${esc(r.nama)}"><option value="">Tanpa kejuruan</option>${kj.map(k => `<option value="${k.id}" ${r.induk === k.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>` : esc(nmKj(r.induk))}</td>` : ''}<td class="mut" style="font-size:12px">${esc(r.olehNama || (String(r.id).startsWith('D_') ? 'Bawaan' : r.oleh || ''))}</td>
     ${A ? `<td><div class="row" style="gap:4px"><button class="btn s" data-act="refUbah" data-id="${r.id}">Ubah</button><button class="btn s d" data-act="refHapus" data-id="${r.id}">Hapus</button></div></td>` : ''}</tr>`).join('');
   return `<div class="wrap" style="max-width:980px"><div class="row between"><div><h1>Referensi pilihan</h1><div class="mut">Daftar pilihan untuk kejuruan, program pelatihan, program kegiatan, sumber dana, tipe pelatihan, dan metode pelatihan.${CLOUD ? ' Dipakai bersama semua pengguna.' : ''} ${A ? 'Sebagai administrator Anda bisa menambah, mengubah, dan menghapus.' : 'Pengguna bisa menambah pilihan lewat combobox; mengubah dan menghapus hanya oleh administrator.'}</div></div><button class="btn" data-act="daftar">Kembali</button></div>
-    <div class="tema" role="tablist" style="align-self:flex-start;flex-wrap:wrap">${REF_JENIS.map(([v, l]) => `<button role="tab" data-act="refTab" data-t="${v}" class="${tab === v ? 'on' : ''}" aria-selected="${tab === v}">${l} (${RefStore.list(v).length})</button>`).join('')}</div>
+    <div class="tema" role="tablist" style="align-self:flex-start;flex-wrap:wrap">${REF_JENIS.map(([v, l]) => `<button role="tab" data-act="refTab" data-t="${v}" class="${tab === v ? 'on' : ''}" aria-selected="${tab === v}">${l} (${RefStore.list(v).length})</button>`).join('')}<button role="tab" data-act="refTab" data-t="kepdirjen" class="${tab === 'kepdirjen' ? 'on' : ''}" aria-selected="${tab === 'kepdirjen'}">Kepdirjen (${RJ.list.length})</button></div>${tab === 'kepdirjen' ? vKepdirjen() + '</div>' : `
     <div class="row" style="align-items:flex-end">${tab === 'program' ? `<label class="f" style="min-width:260px">Tampilkan kejuruan<select id="refKj"><option value="">Semua kejuruan</option>${kj.map(k => `<option value="${k.id}" ${fk === k.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}<option value="-" ${fk === '-' ? 'selected' : ''}>Tanpa kejuruan</option></select></label>` : ''}<button class="btn p" data-act="refTambah">+ Tambah ${esc(((REF_JENIS.find(x => x[0] === tab) || [])[1] || '').toLowerCase())}</button></div>
-    <div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th>Nama</th>${tab === 'program' ? '<th style="width:280px">Kejuruan</th>' : ''}<th style="width:180px">Ditambahkan oleh</th>${A ? '<th style="width:150px">Aksi</th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="4" class="mut" style="text-align:center;padding:20px">Belum ada pilihan.</td></tr>`}</tbody></table></div></div>`;
+    <div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th>Nama</th>${tab === 'program' ? '<th style="width:280px">Kejuruan</th>' : ''}<th style="width:180px">Ditambahkan oleh</th>${A ? '<th style="width:150px">Aksi</th>' : ''}</tr></thead><tbody>${rows || `<tr><td colspan="4" class="mut" style="text-align:center;padding:20px">Belum ada pilihan.</td></tr>`}</tbody></table></div></div>`}`;
 }
+/* ================= Rujukan Kepdirjen: kejuruan, bidang kompetensi, judul program, durasi =================
+   Kejuruan, inisial, kode, dan bidang: Kepdirjen Binalavotas 2/404/HK.03.01/III/2024.
+   Judul dan durasi (JP): Kepdirjen Binalavotas 2/1125/HK.03.01/II/2026; urutan baris = nomor program di lampirannya.
+   Baris: indeks kejuruan | kode bidang (atau nama bidang bila tidak ada di nomenklatur) | judul | JP.
+   Tersimpan di aplikasi (bukan di server), hanya untuk dibaca. Isian kelas tetap kejuruan dan program pelatihan. */
+const RJ_KEJ = [["Bahasa","BHS",["Bahasa Indonesia","Bahasa Daerah","Bahasa Asing","Bahasa Isyarat"]],["Bisnis dan Manajemen","BSM",["Kewirausahaan","Logistik","Manajemen Perkantoran","Pemasaran","Retail","Keuangan dan Perbankan"]],["Elektronika","ELK",["Home Appliance Service","Mekatronika","Otomatisasi Elektronika","Telekomunikasi"]],["Fashion Technology","FAS",["Fashion Design","Garment Apparel","Pengolahan Tekstil","Tata Busana"]],["Industri Kreatif","IKR",["Digital Art","Industri Kulit","Kerajinan Tangan","Seni"]],["Kehutanan","HUT",["Konservasi","Pemanfaatan Hutan","Perencanaan"]],["Kemaritiman","MAR",["Jasa Kelautan","Konservasi","Tata Kelola Laut","Teknik Perkapalan","Underwater Services"]],["Kesehatan","KES",["Tenaga Medis","Tenaga Non Medis","Alat Kesehatan"]],["Konstruksi","KON",["Arsitektur","Furniture","Manajemen Konstruksi","Mekanikal","Sipil","Tata Lingkungan","Arsitektur Lanskap, Iluminasi, dan Desain Interior"]],["Las","LAS",["Fabrikasi","Inspeksi dan Pengujian Pengelasan","Pengelasan","Perencanaan dan Perekayasaan"]],["Pelayanan Transportasi","TRA",["Transportasi Darat","Transportasi Laut","Transportasi Udara"]],["Listrik","LIS",["Distribusi","Pemanfaatan","Pembangkit","Transmisi"]],["Manufaktur","MAN",["CNC dan CAD CAM","Coating/Pelapisan Logam","Kerja Pelat","Mesin Produksi","Pengecoran Logam","Molding/Pencetakan Plastik","Inspeksi dan Quality Control Manufaktur","Tool Maker"]],["Mekanisasi Pertanian","MKP",["Alat dan Mesin Pertanian (ALSINTAN)","Rekayasa Lingkungan dan Bangunan Pertanian","Rekayasa Teknik Pertanian","Bangunan Pertanian"]],["Otomotif","OTO",["Mekanik Alat Berat","Body Repair","Kendaraan Ringan","Ototronik (Otomotif Elektronik)","Sepeda Motor","Kendaraan Listrik"]],["Pariwisata","PAR",["Layanan Hotel (Hotel Services)","Layanan Perjalanan (Travel Services)","MICE (Meeting, Incentive, Convention Event)"]],["Pelayanan Sosial dan Masyarakat","PST",["Asisten Pekerja Sosial","Generalis","Pengasuh Kesehatan Rumah Tangga","Spesialis","Tata Laksana Rumah Tangga"]],["Perikanan","IKN",["Budidaya Perikanan Air Tawar","Budidaya Perikanan Air Laut","Penangkapan"]],["Pertambangan","TAM",["Pertambangan Bawah Tanah","Pertambangan Terbuka"]],["Pertanian","TAN",["Perkebunan","Tanaman Pangan dan Hortikultura","Teknologi Rekayasa Tanaman"]],["Peternakan","TER",["Budidaya Ternak","Satwa Harapan Non Ternak","Teknologi Pembuatan Pakan","Reproduksi Ternak"]],["Produktivitas","PRD",["Peningkatan Produktivitas"]],["Refrigerasi","REF",["Pendingin","Tata Udara"]],["Tata Kecantikan","KEC",["Kecantikan Kulit","Kecantikan Rambut","Tata Rias"]],["Teknologi Informasi dan Komunikasi","TIK",["Blockchain","Data Management System","Hardware and Digital Peripheral","Information System and Technology Development","Integrated Application System","IT and Computing Facilities Management","IT Consultancy and Advisory","IT Enterprise Architecture","IT Governance and Management","IT Mobility and Internet of Things","IT Multimedia","IT Project Management","IT Security and Compliance","IT Services Management System","Network and Infrastructure","Operation and System Tools","Programming and Software Development","Broadcasting","Fotografi","Kehumasan","Penerbitan","Animasi","Desain Komunikasi Visual","Perposan","Periklanan"]],["Teknologi Pelatihan","TPL",["Manajemen Pelatihan","Metodologi Pelatihan","Asesmen Kompetensi dan Kelembagaan"]],["Teknologi Pengolahan Agroindustri","TPA",["Pengolahan Hasil Kehutanan","Pengolahan Hasil Perikanan","Pengolahan Hasil Perkebunan","Pengolahan Hasil Pertanian","Pengolahan Hasil Peternakan"]],["Jasa Pengamanan","JPM",["Manajemen Pengamanan","Tenaga Pengamanan"]]];
+const RJ_PROG = `0|3|Bahasa Mandarin Komunikatif untuk Wawancara Kerja|40
+0|3|English for Business Telephoning|40
+0|3|Membaca dan Menulis Hiragana|40
+0|3|Membaca dan Menulis Katakana|40
+0|3|Memperkenalkan Diri dalam Bahasa Korea|40
+0|3|Menggunakan Angka/Bilangan dalam Bahasa Jepang|40
+0|3|Practical English Conversation Phrases at Work|40
+0|3|Using The Six Most Common English Tenses|40
+0|3|English for Front Liner|180
+0|3|English for Housekeeping Attendant|180
+0|3|English for Contact Center Agent|230
+0|3|Bahasa Korea EPS TOPIK 1|260
+0|3|English for Junior Administrative Assistant|260
+0|3|Kemahiran Bahasa Arab Menengah|260
+0|3|Bahasa Mandarin HSK1 dan 2|300
+0|3|Bahasa Inggris|340
+0|3|English for Administrative Assistant|340
+0|3|Kemahiran Bahasa Arab Dasar|340
+0|3|Bahasa Jepang Level N4|360
+0|3|Bahasa Jepang Level N5|360
+0|3|Bahasa Korea Dasar untuk Calon Pekerja|360
+0|3|Business Chinese Proficiency Standard BCT|380
+0|3|Mandarin for Front Liner|380
+0|3|Bahasa Mandarin Taiwan untuk CPMI|460
+0|3|Bahasa Arab untuk Calon Pekerja Migran Indonesia|640
+0|3|Bahasa Inggris untuk Calon Pekerja Migran Indonesia|640
+0|3|Bahasa Jepang untuk Calon Pekerja Migran Indonesia|640
+0|3|Bahasa Korea untuk Calon Pekerja Migran Indonesia|640
+0|3|Bahasa Mandarin untuk Calon Pekerja Migran Indonesia|640
+0|3|Bahasa Jepang untuk Caregiver|660
+0|3|Bahasa Jepang N4 untuk Caregiver|1300
+1|6|Menerapkan Prinsip Dasar Koperasi Desa/Kelurahan Merah Putih Bagi Pengurus|16
+1|4|Melakukan Personal Branding di Media Sosial|20
+1|3|Menyusun Materi Presentasi|30
+1|6|Pengurus Koperasi Desa/Kelurahan Merah Putih Pemula|32
+1|4|Basic Content for Social Media|40
+1|3|Basic Skills for Customer Service|40
+1|4|Digital Marketing Dasar|40
+1|3|Implementing 5 Star Service Excellence|40
+1|3|Mail Handling|40
+1|4|Managing Social Media|40
+1|1|Membuat Rencana Usaha|40
+1|3|Menangani Itinerary Perjalanan Bisnis|40
+1|3|Menangani Konflik dalam Pelayanan|40
+1|2|Mengelola Administrasi Pergudangan|40
+1|3|Mengelola Surat Elektronik|40
+1|1|Penyusunan Laporan Keuangan untuk UMKM|40
+1|4|Digital Marketing untuk Instruktur|100
+1|4|Host Live Shopping|120
+1|1|Junior Entrepreneur|120
+1|6|Pengelolaan Keuangan UMKM|120
+1|3|Contact Center Agent|140
+1|4|Petugas Penjualan Melalui Sarana Telepon (Telesales)|140
+1|6|Kasir|160
+1|3|Staf (Administrasi) Sumber Daya Manusia dan Pengupahan (KKNI Jenjang 3)|160
+1|5|Trainee Store Administration (Jenjang 2)|160
+1|2|Administrasi Ekspor|180
+1|4|Content Marketing|180
+1|6|Customer Service Perbankan|180
+1|4|Digital Marketing and Strategi Spesialist|180
+1|2|Logistics Administrative Officer|180
+1|3|Pelayanan Pelanggan|180
+1|3|Pengelolaan Aplikasi Perkantoran|180
+1|3|Supervisor Sumber Daya Manusia (KKNI Jenjang 4)|180
+1|6|Teknisi Akuntansi Junior|180
+1|6|Teller Bank|180
+1|3|Digital Office Administration Berbasis Google Workspace|200
+1|4|Pembuatan Konten Pemasaran Berbasis Aplikasi Smartphone|200
+1|2|Pengelolaan Logistik Melalui Teknologi Monitoring dan Tracking Digital|200
+1|6|Personal Financial Advisor|220
+1|3|Pengendalian Dokumen (Document Control)|240
+1|2|Supply Chain Officer|240
+1|6|Administrasi Perpajakan|260
+1|4|Digital Marketing|260
+1|4|Internet Marketing|260
+1|3|Office Administrative|260
+1|3|Pengelola Administrasi Perkantoran|260
+1|5|Pramuniaga (KKNI Jenjang 3)|260
+1|4|Social Media Officer|260
+1|3|Staf Administrasi|260
+1|2|Warehouse Development Program|260
+1|3|Junior Sekretaris (KKNI Jenjang 3)|340
+1|5|Staf Administrasi Store|380
+1|4|Analis Media Sosial (Social Media Analyst)|440
+1|3|Business Development Specialist|460
+1|3|Administrative Human Resource|560
+1|3|Administrative Assistant (KKNI Jenjang 4)|880
+2|4|Senior Drafter Fiber Optik|80
+2|3|Embedded System IoT (Upskilling Instruktur)|100
+2|4|Senior Teknisi Instalasi Satelit (VSAT-IP)|100
+2|2|Operator Industrial Robotik|140
+2|4|Team Leader Installation & Activation|160
+2|1|Pemasangan Sistem Keamanan Bangunan Sederhana Berbasis WiFi|180
+2|4|Teknisi Instalasi Base Transceiver Station (BTS)|220
+2|2|Perancangan Bangun Dasar Robotic|240
+2|1|Perbaikan Dasar untuk Peralatan Listrik Rumah Tangga|240
+2|4|Drafter Fiber Optik|260
+2|4|Instalasi Fiber Optik|260
+2|1|Instalasi Panel Surya|260
+2|4|Jointer Fiber Optik|260
+2|4|Jointer Junior Fiber Optik|260
+2|4|Menginstalasi Telekomunikasi|260
+2|3|Operator Mesin Insert SMT|260
+2|3|Operator Pengoperasian Otomasi Elektronika Industri|260
+2|2|PCB Designer (KKNI Jenjang 4)|260
+2|2|Pemeliharaan Alat Kesehatan|260
+2|4|Pengawas Lapangan Instalasi Fiber Optik|260
+2|3|Pengoperasian HMI dan PLC Networking|260
+2|3|Pengoperasian Instrumen dan Kontrol|260
+2|1|Pengoperasian Instrumentasi Elektronika Industri|260
+2|1|Perakitan dan Monitoring Baterai Pak|260
+2|1|Perakitan dan Perawatan Perangkat Audio Sound System|260
+2|1|Soldering Operator (KKNI Jenjang 2)|260
+2|1|Teknisi Audio Video|260
+2|4|Teknisi Drive Test Telekomunikasi|260
+2|3|Teknisi Embedded System (Microcontroller)|260
+2|4|Teknisi Instalasi dan Aktivasi Fiber Optik|260
+2|4|Teknisi Instalasi Satelit (VSAT)|260
+2|4|Teknisi Telepon Seluler Perangkat Keras|260
+2|3|Teknisi Maintenance Perangkat Elektronika Industri (KKNI Jenjang 4)|260
+2|4|Teknisi Telepon Seluler Perangkat Lunak|260
+2|4|Instalasi BTS dan Microwave|280
+2|3|Pembuatan Program Human Machine Interface Berbasis PLC|340
+2|3|Kualifikasi 4 Bidang Otomasi Industri|360
+2|1|Pemrograman Smart Home (Rumah Cerdas)|360
+2|3|Pengoperasian Industrial Manufacturing System|360
+2|3|Teknisi Smart Factory (KKNI Jenjang 4)|360
+2|Autonomous Mobile Robotic|Penerapan Sistem Autonomous Mobile Robotics Berbasis Standar Worldskills Competition|360
+2|Collaborative Robot Systems Integration|Mengintegrasi Sistem Collaborative Robot Pada Lingkungan Otomasi Industri Berbasis Standar Worldskills Competition|360
+2|Industry 4.0|Menerapkan Digital Assistance Integrasi Enterprise Resource Planning Untuk Transformasi Industri Berbasis Standar Worldskills Competition|360
+2|Electronics|Membangun Prototipe Perangkat Elektronika Berbasis Standar Worldskills Competition|360
+2|Industrial Automation|Mengintegrasikan Sistem Industrial Automation Berbasis Standar Worldskills Competition|360
+2|Industrial Control|Mengintegrasikan Sistem Kontrol Industri Berbasis Standar Worldskills Competition|360
+2|Mechatronics|Mengintegrasikan Sistem Mekatronika Industri Berbasis Standar Worldskills Competition|360
+2|3|Internet of Things (IoT) Berbasis Microcontroller|380
+2|3|IoT Programmer (KKNI Jenjang 6)|380
+2|3|Marine Automation and Instrumentation|380
+2|3|Pemrograman Embedded System Berbasis IoT|380
+2|3|Pemrograman Mesin SMT|380
+2|3|Teknisi Prototipe dan Pemrograman Elektronika|380
+2|3|Kualifikasi 4 Bidang Elektronika Prototipe dan Pemrograman|480
+2|3|Installation and Programming Mechatronics|560
+2|2|Teknisi Elektro Mekanikal|560
+2|3|Teknisi Industrial Automation|560
+2|4|Teknisi Instalasi Fiber Optik|900
+2|3|Teknisi Pemeliharaan Otomasi Elektronika Industri (Maintenance Industri 40)|960
+2|3|Teknisi Otomasi Elektronika Industri|1200
+3|3|Pembuatan Outer Berbahan Zero Waste|20
+3|1|Basic Draping for Design|40
+3|1|Basic Fashion Illustration|40
+3|1|Basic Pattern Maker|40
+3|1|Coloring Fashion Design|40
+3|1|Digital Moodboard Fashion Design|40
+3|4|Memasang Payet Pada Busana|40
+3|3|Membuat Aksesoris dengan Teknik Rajut|40
+3|1|Membuat Eksperimen Warna|40
+3|3|Membuat Gorden Smokring|40
+3|1|Membuat Pola Bustier|40
+3|1|Membuat Pola Kebaya Modifikasi|40
+3|3|Membuat Produk Cushion Pelengkap Furnitur|40
+3|3|Membuat Seprei Anti Geser dan Bed Cover|40
+3|1|Membuat Technical Drawing dengan Smartphone|40
+3|1|Menentukan Trend Sebagai Acuan Pembuatan Koleksi Ready To Wear|40
+3|1|Menggambar Ilustrasi Mode Menggunakan Smartphone|40
+3|3|Menghias Hantaran Pernikahan Bahan Tekstil|40
+3|4|Menjahit Bustier|40
+3|2|Menjahit dengan Mesin Single Needle|40
+3|3|Modern Hand Embroidery for Shirt Components|40
+3|1|Office Modern Fashion Styling|40
+3|1|Pembuatan Digital Lookbook berbasis AI|40
+3|1|Pembuatan Pola Digital Busana Wanita|40
+3|3|Upcycling Fashion|40
+3|2|Operator Quality Control Sewing Garmen|80
+3|4|Menjahit Busana Pesta (Upskilling Instruktur)|100
+3|1|Fashion Illustrator|160
+3|2|Penjahit Kaos|160
+3|1|Asisten Desainer Busana (KKNI Jenjang 4)|180
+3|2|Asisten Junior Pattern Maker (Kualifikasi 3)|180
+3|2|Asisten Pembuat Pakaian|180
+3|2|Operator Garmen|180
+3|2|Operator Sewing|180
+3|1|Fashion Modeling|200
+3|2|Teknisi Mesin Garmen|200
+3|2|Pembuat Pakaian|220
+3|3|Pengolah Tekstil Ikat Celup (Tie-Dye) Pewarna Alam|220
+3|2|Asisten Operator Custom Made Wanita|260
+3|1|Desain Mode dan Tekstil|260
+3|1|Desainer Motif Batik|260
+3|1|Desainer Pakaian Kreasi|260
+3|1|Digital Fashion Creator|260
+3|1|Fashion Advertiser|260
+3|1|Fashion Drawing|260
+3|2|Fashion Merchandiser|260
+3|2|Membuat Busana Ecoprint|260
+3|1|Menggambar Sketsa Mode|260
+3|4|Menjahit Busana Modiste|260
+3|2|Menjahit dengan Mesin Lockstich|260
+3|4|Menjahit Kebaya|260
+3|2|Menjahit Pakaian Anak|260
+3|2|Menjahit Pakaian Dasar Pria dan Wanita|260
+3|2|Menjahit Pakaian dengan Mesin|260
+3|4|Menjahit Pakaian sesuai Style|260
+3|2|Menjahit Pakaian Wanita Dewasa|260
+3|2|Menjahit Set Bed Cover|260
+3|2|Operator Jahit (KKNI Jenjang 2)|260
+3|2|Operator Pola (Kualifikasi 2)|260
+3|2|Pembuatan Alas Kaki|260
+3|3|Pembuatan Batik Tulis|260
+3|2|Pembuatan Hiasan Busana dengan Mesin Bordir Komputer|260
+3|2|Pembuatan Hiasan Busana dengan Mesin Bordir Manual|260
+3|3|Pembuatan Reka Bahan Tekstil dengan Teknik Block Printing|260
+3|2|Pembuatan Sampel Garmen|260
+3|3|Penenun Tradisional Motif Tenun Datar dengan Alat Tenun Gedogan|260
+3|2|Penerapan Tata Niaga Mode|260
+3|3|Pengelola Usaha Eco Fashion|260
+3|1|Promosi dan Branding Fashion|260
+3|2|Supervisor Sewing (Kualifikasi 4)|260
+3|1|Asisten Fashion Stylist|280
+3|2|Drapping Pattern Maker|320
+3|1|Zero Waste Fashion|320
+3|1|Asisten Junior Sample Maker (KKNI Jenjang 3)|360
+3|1|Junior Fashion Designer (Kualifikasi 4)|360
+3|2|Junior Pattern Maker (Kualifikasi 4)|360
+3|2|Pattern Maker (Kualifikasi 3)|360
+3|2|Sewing Leader (Kualifikasi 3)|360
+3|1|Fashion Technology|360
+3|1|Asisten Junior Desainer (Kualifikasi 3)|440
+3|1|Memproduksi Rancangan Desain Busana|440
+3|1|Perancangan Desain Busana|440
+3|1|Fashion Technology World Skills Standard|560
+3|1|Fashion Desainer|1200
+4|4|Virtual Event Organizer Dasar|40
+4|4|Penyiaran Radio|140
+4|3|Anyaman|180
+4|4|Games Shoutcaster|180
+4|3|Pembuatan Souvenir|180
+4|3|Pembuatan Ukiran Kayu|180
+4|3|Penataan Hantaran|180
+4|3|Sablon|180
+4|2|Menjahit Upper Sepatu|220
+4|4|Mengoperasikan Alat Musik|240
+4|3|Recycling Specialist|240
+4|1|Social Media Influencer|240
+4|3|Custom Box Audio Mobil|260
+4|3|Pembuatan Kerajinan Kayu|260
+4|4|Food Stylist|280
+4|4|Fotografer Junior|280
+4|2|Menjahit Tas Kulit|320
+5|2|Penerapan Agroforestri Berbasis Budidaya Lebah Madu|40
+5|2|Penerapan Agroforestri Berbasis Ekowisata|40
+5|2|Penerapan Agroforestri Berbasis Pengolahan Ikan dan Hidangan Laut|40
+5|2|Penerapan Agroforestri Berbasis Tanaman Kakao|40
+5|2|Penerapan Agroforestri Berbasis Tanaman Perkebunan|40
+5|2|Penerapan Dasar Agroforestri Berbasis Kopi dengan Tanaman Hortikultura|40
+5|2|Penerapan Dasar Agroforestri Berbasis Tanaman Kopi|40
+5|2|Penebangan Hasil Hutan Kayu|60
+5|2|Penerapan Agroforestri Berbasis Kopi dengan Tanaman Hortikultura|80
+5|2|Penerapan Agroforestri Berbasis Pariwisata dengan Ekowisata|80
+5|2|Penerapan Agroforestri Berbasis Pengolahan Biji Kopi Pascapanen|80
+5|2|Penerapan Agroforestri Berbasis Penyangraian Biji Kopi|80
+5|2|Penerapan Agroforestri Berbasis Tanaman Kakao dengan Budidaya Lebah Madu|80
+5|2|Penerapan Agroforestri Berbasis Tanaman Kopi dengan Budidaya Lebah Madu|80
+5|2|Penginterpretasian Ekowisata|80
+5|2|Pemasaran Multi Usaha Kehutanan|88
+5|1|Manggala Agni 2 (Fire Crew 2) (KKNI Jenjang 2)|100
+5|3|Penganalisisan Tutupan Lahan untuk Penghitungan Karbon Hutan|100
+5|1|Merehabilitasi Mangrove|120
+5|3|Pengukuran dan Penghitungan Karbon Hutan|120
+5|3|Pengukuran Kawasan Hutan dengan Global Positioning System (GPS)|120
+5|1|Perbanyakan Tanaman Jenis MPTS Secara Vegetatif|120
+5|1|Penanganan Benih Tanaman Hutan|140
+6|4|Pemeliharaan Motor Tempel (Upskilling Instruktur)|80
+6|4|Mengoperasikan Mesin Bending Perkapalan|160
+6|4|Perawatan Berkala Motor Tempel|160
+6|4|Perawatan Motor Serba Guna untuk Perahu Nelayan|160
+6|4|Mengoperasikan Plasma Cutting Perkapalan|180
+6|4|Plate Fitter Perkapalan|180
+6|4|Teknisi Pemasangan Mesin Tempel Speed Boat|180
+6|4|Pembuatan Perahu Berbahan Dasar Fiberglass|240
+6|4|Pemeliharaan Peralatan Kelistrikan dan Elektronika Kapal|240
+6|4|Perawatan dan Pengecatan Kapal|240
+6|4|Welder 3 FCAW Perkapalan|240
+6|4|Welder 3 GMAW Perkapalan|240
+6|4|Welder 3 SMAW Perkapalan|240
+6|4|Mekanik Motor Tempel|260
+6|4|Melaksanakan Pembuatan Production Drawing|260
+6|4|Pemasangan Instalasi Kelistrikan Kapal|280
+6|4|Pemeliharaan Motor Tempel|280
+6|4|Pemeliharaan Sistem Kontrol Kelistrikan Kapal|280
+6|4|Pemeliharaan Mesin Diesel Kapal|300
+6|4|Pembuatan Perahu Fiberglass Bermesin Tempel|360
+6|4|Pembuatan Kapal Boat Fiber|380
+7|2|Spa Tradisional Oukup Karo|180
+7|2|Terapis Spa Wajah dan Badan|200
+7|2|Spa Therapist|300
+7|2|Body Therapist (Kualifikasi 3)|320
+7|2|Terapis Spa Perawatan Aroma Therapy|340
+7|2|Terapis Spa Perawatan Badan Tradisional|380
+7|2|Terapis Spa Perawatan Pijat Tradisional|456
+7|2|Terapis Spa Perawatan Kecantikan|600
+7|2|Terapis Spa Perawatan Kuku, Tangan, dan Kaki|600
+7|2|Terapis Spa Perawatan Wajah|600
+8|5|Konstruksi Baja Ringan (Upskilling Instruktur)|80
+8|3|Petugas Keselamatan dan Kesehatan Kerja (K3) Konstruksi (Kualifikasi 3)|80
+8|3|Cost Estimator Bidang Konstruksi|100
+8|5|Tukang Cat Bangunan Gedung (Kualifikasi 1)|120
+8|3|Estimator Biaya Jalan|136
+8|3|Perhitungan RAB Pekerjaan Bangunan|160
+8|2|Mengerjakan Konstruksi (Machining)|180
+8|2|Mengerjakan Pembahanan (Rough Mill)|180
+8|2|Mengerjakan Perakitan (Assembling)|180
+8|4|Operator Scaffolding (Kualifikasi 2)|180
+8|5|Pemasangan Aluminium Composite Panel (ACP)|180
+8|5|Tukang Pasang Baja Ringan (Kualifikasi 1)|180
+8|5|Tukang Pasang Rangka Atap Baja Ringan (Kualifikasi 1)|180
+8|7|Tukang Taman pada Bangunan Gedung (Kualifikasi 1)|180
+8|2|Pembuatan Perabotan Sederhana Menggunakan HPL|200
+8|5|Pemetaan Lahan dengan Aplikasi Digital Sistem Informasi Geografis (SIG)|200
+8|5|Juru Ukur (Surveyor) (Kualifikasi 2)|240
+8|2|Cabinet Making|260
+8|1|Juru Gambar Bangunan Gedung (Kualifikasi 4)|260
+8|5|Juru Gambar Pekerjaan Jalan dan Jembatan (Kualifikasi 4)|260
+8|5|Juru Ukur (Surveyor) (Kualifikasi 3)|260
+8|2|Mengerjakan Finishing dengan Teknik Semprot|260
+8|4|Operator Mobile Crane (Kualifikasi 2)|260
+8|4|Operator Mobile Crane Kapasitas di atas 50 Ton (Kualifikasi 3)|280
+8|2|Mengerjakan Finishing dengan Teknik Oles|300
+8|7|Pelaksana Pekerjaan Interior (Kualifikasi 4)|320
+8|5|Tukang Bangunan Gedung (Kualifikasi 2)|320
+8|5|Konstruksi Bangunan Kayu|340
+8|2|Mengerjakan Proses Produksi dan Finishing Kayu|340
+8|2|Mengerjakan Proses Produksi Furniture Kayu|340
+8|2|Teknik Konstruksi Furnitur dan Kriya Kayu|340
+8|Cabinet Making|Memproduksi Produk Furnitur Kabinet Berbasis Standar Worldskills Competition|360
+8|Carpentry|Membangun Konstruksi Kayu Berbasis Standar Worldskills Competition|360
+8|Plumbing and Heating|Melaksanakan Instalasi Plumbing dan Heating Berbasis Standar Worldskills Competition|360
+8|Wall and Floor Tiling|Mengaplikasikan Pemasangan Dinding dan Lantai Keramik Berbasis Standar Worldskills Competition|360
+8|5|Tukang Kayu Konstruksi|480
+8|2|Joinery|920
+8|6|Teknisi Ahli Aerial dan Terestrial Survey|960
+9|3|Plate Welder GMAW 3G-Up-PF (Upskilling Instruktur)|100
+9|2|NDT Ultrasonic Test (UT)|120
+9|3|Pengelasan SMAW-FCAW Root Industry Kualifikasi Korea|120
+9|3|Fillet Welder SMAW 1F/PA (Kualifikasi 2)|140
+9|2|Welding Inspector Basic (Kualifikasi 3)|140
+9|3|Group Leader (Kualifikasi 3)|150
+9|3|Fillet Welder FCAW 2F/PB (Kualifikasi 2)|160
+9|3|Fillet Welder GMAW 2F/PB (Kualifikasi 2)|160
+9|3|Fillet Welder GTAW 2F/PB (Kualifikasi 2)|160
+9|3|Fillet Welder OAW 2F/PB (Kualifikasi 2)|160
+9|3|Fillet Welder SMAW 2F/PB (Kualifikasi 2)|160
+9|3|Fillet Welder FCAW 3F/PF (Kualifikasi 2)|180
+9|3|Fillet Welder GMAW 3F/PF (Kualifikasi 2)|180
+9|3|Fillet Welder GTAW 3F/PF (Kualifikasi 2)|180
+9|3|Fillet Welder SMAW 3F/PF (Kualifikasi 2)|180
+9|2|NDT Penetrant Test (PT) dan Magnetic Test (MT)|180
+9|1|Perakitan Komponen Fabrikasi|180
+9|2|Welding Inspector Standard (Kualifikasi 4)|180
+9|3|Fillet Welder GTAW Aluminium (Kualifikasi 2)|220
+9|3|Fillet Welder GTAW Stainless Steel (Kualifikasi 2)|220
+9|3|Pipe Welder GTAW 1G/PA (Kualifikasi 3)|220
+9|3|Pipe Welder SMAW 1G/PA (Kualifikasi 3)|220
+9|3|Plate Welder FCAW 1G/PA (Kualifikasi 2)|220
+9|3|Plate Welder GMAW 1G/PA (Kualifikasi 2)|220
+9|3|Plate Welder GMAW Aluminium (Kualifikasi 2)|220
+9|3|Plate Welder GMAW Stainless Steel (Kualifikasi 2)|220
+9|3|Plate Welder GTAW 1G/PA (Kualifikasi 2)|220
+9|3|Plate Welder SMAW 1G/PA (Kualifikasi 2)|220
+9|1|Fitter Structure|240
+9|3|Pengelasan Bawah Air|240
+9|4|Operator Robotic Welding|260
+9|1|Pipe Fitter|260
+9|3|Pipe Welder FCAW-SMAW 1G/PA (Kualifikasi 3)|260
+9|3|Pipe Welder SMAW 2G/PC (Kualifikasi 3)|260
+9|3|Plate Welder FCAW 2G/PC (Kualifikasi 2)|260
+9|3|Plate Welder GMAW 2G/PC (Kualifikasi 2)|260
+9|3|Plate Welder GTAW 2G/PC (Kualifikasi 2)|260
+9|3|Plate Welder SMAW 2G/PC (Kualifikasi 2)|260
+9|3|Pipe Welder GMAW 1G/PA (Kualifikasi 3)|340
+9|3|Plate Welder FCAW 3G-UP/PF (Kualifikasi 2)|340
+9|3|Plate Welder GMAW 3G-UP/PF (Kualifikasi 2)|340
+9|3|Plate Welder GTAW 3G-UP/PF (Kualifikasi 2)|340
+9|3|Plate Welder GTAW-SMAW 3G UP/PF (Kualifikasi 2)|340
+9|3|Plate Welder SMAW 3G-UP/PF (Kualifikasi 2)|340
+9|3|Plate Welder SMAW-FCAW 1G Up/PF (Kualifikasi 2)|340
+9|3|Pipe Welder GMAW 2G/PC (Kualifikasi 3)|360
+9|3|Pipe Welder GTAW 2G/PC (Kualifikasi 3)|360
+9|3|Plate Welder GTAW-GMAW 3G-Up/PF (Kualifikasi 2)|360
+9|3|Pengelasan Untuk Produk Struktural dan Pipa Berbasis Standar Worldskills Competition|360
+9|3|Pipe Welder SMAW 5G Up Hill/PF (Kualifikasi 3)|400
+9|3|Plate Welder FCAW 4G/PE (Kualifikasi 2)|400
+9|3|Plate Welder GMAW 4G/PE (Kualifikasi 2)|400
+9|3|Plate Welder GTAW 4G/PE (Kualifikasi 2)|400
+9|3|Plate Welder SMAW 4G/PE (Kualifikasi 2)|400
+9|3|Pipe Welder GMAW 6G Up Hill/HLO-45 (Kualifikasi 3)|420
+9|3|Pipe Welder GTAW 6G Up Hill/HLO-45 (Kualifikasi 3)|420
+9|3|Pipe Welder GTAW-SMAW 6G Up Hill/Hlo-45 (Kualifikasi 3)|420
+9|3|Pipe Welder SMAW 6G Up Hill/HLO-45 (Kualifikasi 3)|420
+9|3|Pipe Welder SMAW-FCAW 6G Up Hill/HLO-45 (Kualifikasi 3)|420
+9|4|Welding Engineering (Kualifikasi 6)|460
+9|3|Pengelasan FCAW 3G Kualifikasi Korea|560
+9|3|Kualifikasi 4 Sub Bidang Pengelasan|1200
+9|4|Welding Foreman (Jenjang 4)|1200
+9|2|Welding Inspector Comprehensive (Kualifikasi 5)|1200
+10|2|Freight Forwarding|100
+10|2|Tenaga Kerja Bongkar Muat (TKBM) Muatan Barang Umum di Pelabuhan|100
+10|2|Penanganan dan Pengangkutan Barang Berbahaya di Pelabuhan|120
+10|2|Penanganan dan Pengangkutan Barang Curah Padat di Pelabuhan|120
+10|2|Operator Mooring/Unmooring|140
+10|1|Mengemudi Mobil Ambulance|160
+10|1|Pengemudi Angkutan Barang Pengangkat Peti Kemas|200
+10|1|Pengemudi Angkutan Barang Pengangkut Alat Berat|200
+10|1|Pengemudi Angkutan Taksi|200
+10|1|Pengemudi Mobil Bus Antar Kota Antar Provinsi|200
+10|1|Pengemudi Mobil Keluarga (Family Driver)|200
+10|1|Pengemudi Angkutan Bus Pariwisata|220
+11|2|Pengoperasian Instalasi Kontrol Industri Berbasis PLC (Upskilling Instruktur)|100
+11|3|Upskilling Teknisi Hybrid Pembangkit Listrik Tenaga Surya-Diesel (Pengoperasian dan Pemeliharaan)|100
+11|3|Pemasangan Pembangkit Listrik Tenaga Surya On-Grid|180
+11|3|Pemasangan PLTS Solar Home System (SHS) dan Penerangan Jalan Umum (PJU)|180
+11|3|Pemasangan Solar Water Pumping|180
+11|3|Teknisi Instalasi Tenaga|180
+11|2|Pemasangan Sistem Integrasi Bangunan Cerdas|200
+11|1|Pemeliharaan Jaringan Tegangan Menengah|200
+11|2|Teknisi Sistem Integrasi Bangunan Cerdas|240
+11|4|Teknisi Kelistrikan Pesawat Lift dan Eskalator|250
+11|2|Operator Kelistrikan dan Pneumatik Berbasis PLC|260
+11|2|Operator Motor Listrik Berbasis VSD (Variabel Speed Drive) dan PLC|260
+11|3|Operator Pengoperasian dan Pemeliharaan Pembangkit Listrik Tenaga Mikro Hidro|260
+11|2|Pemasangan Instalasi Listrik Bangunan Sederhana|260
+11|3|Pemasangan Pembangkit Listrik Tenaga Surya Off-Grid|260
+11|3|Pemasangan PLTS Off Grid Tipe Rooftop|260
+11|3|Pemasangan PLTS On Grid Tipe Rooftop|260
+11|2|Pengoperasian Kontrol Kelistrikan dan Pneumatik Berbasis PLC|260
+11|3|Teknisi Pembangkit Listrik Tenaga Surya (Instalasi, Operasi, dan Pemeliharaan)|270
+11|2|Pemasangan Instalasi Listrik Menggunakan Smart Wall Switch|280
+11|2|Maintenance and Troubleshooting Pneumatic System|320
+11|2|Operating Control Speed and Positioning of Servo/Stepper Motor|320
+11|2|Operator Listrik Industri|320
+11|2|Operator Sistem SCADA|340
+11|2|Pemasangan Instalasi Otomasi Listrik Industri|340
+11|2|Pengoperasian Instalasi Kontrol Industri Berbasis PLC|340
+11|2|Pengoperasian Sistem Manufaktur Fleksibel (SMF)|340
+11|Electrical Installations|Menginstal Sistem Kelistrikan Terintegrasi Berbasis Standar Worldskills Competition|360
+11|2|Electrical Instalator|560
+11|2|Teknisi Listrik Industri|1200
+11|2|Teknisi Madya Listrik Industri|1200
+11|2|Teknisi Mekatronik Industri|1200
+11|2|Teknisi Muda Listrik (Kualifikasi 4)|1200
+12|7|Penerapan Keselamatan dan Kesehatan Kerja Lingkungan (K3L) pada Industri Manufaktur di Negara Korea Selatan|6
+12|1|Pembuatan Bentuk Dasar dengan Mesin CNC Bubut|40
+12|4|Pembuatan Desain Produk Plastik dengan Simulasi 3D Printer|40
+12|1|Pembuatan Program CNC dengan CAM 2D|40
+12|4|Pengoperasian Mesin 3D Printer Tingkat Dasar|40
+12|4|Pengoperasian Mesin Bubut Kompleks|40
+12|4|Pengoperasian Mesin Frais Kompleks|40
+12|1|Penggambaran Mekanik dengan CAD Tingkat Dasar|80
+12|4|Pengoperasian Mesin Bubut Kompleks|80
+12|4|Pengoperasian Mesin Bubut Tingkat Dasar|80
+12|1|Program CNC Milling untuk Pemula|80
+12|4|Pengoperasian Bubut Kompleks (Upskilling Instruktur)|100
+12|1|Pembuatan Bracket Motor Listrik Penggerak Pada Kendaraan Ringan|160
+12|4|Pembuatan Perangkat Predictive Maintenance Untuk Mesin Produksi|200
+12|4|Pembuatan Perangkat Quality Control Berbasis Vision Sensor|200
+12|1|Drafter Mesin|240
+12|1|Pembuatan File Kode 3D dengan Sistem CAM|240
+12|1|Drafter CAD 3D Mekanikal|260
+12|4|Operator Mesin Frais (Kualifikasi 2)|260
+12|3|Pembentukan Sheet Metal|260
+12|4|Pembuatan Perkakas Presisi|260
+12|1|Penggambaran Model 3D dengan CAD|260
+12|4|Pengoperasian Mesin Bubut|260
+12|1|Pengoperasian Mesin CNC Bubut|260
+12|1|Pengoperasian Mesin CNC Bubut Dasar|260
+12|1|Pengoperasian Mesin CNC Milling Dasar|260
+12|4|Pengoperasian Mesin Frais|260
+12|1|Pengoperasian Mesin Milling CNC|260
+12|4|Pengoperasian Mesin Produksi|260
+12|4|Perawatan Mesin Perkakas|260
+12|4|Pengoperasian Mesin Gerinda Alat Potong|280
+12|5|Pengoperasian Mesin Pengecoran Logam|320
+12|6|Mengoperasikan Mesin Plastic Injection Moulding|340
+12|6|Pembuatan Mould Dasar|340
+12|1|Pengoperasian Mesin CNC dengan Program CAM|340
+12|1|Mechanical Senior Drafter|360
+12|4|Mengoperasikan Mesin Frais Dasar dan Kompleks|360
+12|7|Menguji Kualitas Logam Pada Produk Aksesori|360
+12|4|Pembuatan Jig dan Fixture|360
+12|8|Pembuatan Press Tool|360
+12|8|Pembuatan Roda Gigi|360
+12|4|Pengoperasian Mesin Bubut Dasar dan Kompleks|360
+12|1|Pengoperasian Mesin CNC|360
+12|4|Pengoperasian Mesin Gerinda|360
+12|6|Pengoperasian Mesin Printer 3D|360
+12|CNC Maintenance|Melakukan Pemeliharaan Mesin CNC Berbasis Standar Worldskills Competition|360
+12|Mechanical Engineering CAD|Merekayasa Model Mekanik Menggunakan CAD Berbasis Standar Worldskills Competition|360
+12|1|Mechanical Engineering CAD|560
+12|1|Pemeliharaan Sistem Kendali Mesin Computer Numerical Control (CNC)|560
+12|4|Leader Mesin Produksi|1200
+12|8|Teknisi Manufaktur|1200
+12|2|Pelapisan Krom Dasar|260
+13|3|Pembuatan Instalasi Hidroponik|40
+13|1|Pembuatan Mesin Tetas Sederhana|40
+13|3|Pengolahan Sampah Rumah Tangga|40
+13|1|Service Ringan Traktor Roda 2|40
+13|3|Pembuatan Bio Briket Sampah Organik|140
+13|4|Pembuatan Kandang Rangka Baja Ringan|140
+13|1|Pembuatan Mesin Tetas Telur|140
+13|1|Pemeliharaan Traktor Roda Dua|140
+13|1|Pengelolaan Pakan Ikan dengan Smart Feeder System|140
+13|3|Pengolahan Sampah Organik|140
+13|1|Pengoperasian Traktor Pertanian|140
+13|3|Perancangan Desain Kemasan Makanan dan Minuman|140
+13|1|Perbaikan Alsintan Prapanen|160
+13|3|Pemasangan Konstruksi Baja Ringan UV Dryer|180
+13|3|Automatic Irrigation System|200
+13|1|Hydroponic Automation System|200
+13|1|Otomatisasi Pencampuran Nutrisi Hidroponik dengan Smart Nutrition System|220
+13|3|Pengelolaan Sistem Irigasi Menggunakan Smart Farming System|220
+13|2|Urban Farmer|240
+13|2|Ecologist|260
+13|1|Merancang Mesin Grading Buah Kopi dengan Metode Semi dan Full Wash|260
+14|3|General Check Kendaraan Ringan|40
+14|5|Melaksanakan Diagnosis dan Troubleshooting Sistem Injeksi Sepeda Motor|40
+14|3|Melakukan Diagnosis dan Troubleshooting Sistem Injeksi Kendaraan Ringan|40
+14|3|Pemasangan Kaca Film pada Kendaraan|40
+14|2|Pemasangan Water Transfer Printing|40
+14|4|Pembuatan Modul dan Pemasangan Battery Management System (BMS) Pak Baterai|40
+14|5|Pemeliharaan CVT Sepeda Motor|40
+14|3|Pemeliharaan Kendaraan Ringan Klaster Chassis (Tire Changer)|40
+14|3|Pemeliharaan Power Steering Mobil|40
+14|3|Pemeliharaan Servis Sistem Rem pada Kendaraan Ringan|40
+14|3|Pemeliharaan Transmisi Tipe Otomatis|40
+14|3|Pemeriksaan Kondisi Mobil Tingkat Dasar|40
+14|2|Pengecatan Bunglon pada Kendaraan|40
+14|2|Pengecatan Candy pada Kendaraan|40
+14|2|Pengecatan Matte pada Kendaraan|40
+14|5|Penyetelan Velg Spoke Wheel Sepeda Motor|40
+14|4|Perawatan Baterai Kendaraan|40
+14|5|Perawatan Instrumen Kelistrikan (Sistem Sinyal dan Penerangan) Sepeda Motor|40
+14|5|Perawatan Sistem Pengapian Sepeda Motor Sistem Alternating Current Generator (ACG)|40
+14|5|Perawatan Sistem Rem Sepeda Motor|40
+14|3|Perawatan Sistem Suspensi Kendaraan Ringan|40
+14|3|Menginspeksi Mobil|80
+14|6|Pemasangan dan Troubleshooting Sistem Penggerak Sepeda Motor Listrik|80
+14|3|Service Cepat Kendaraan Ringan|80
+14|5|Servis Ringan Sepeda Motor Bagian 1|80
+14|4|Technical Service Sistem Kelistrikan|80
+14|6|Service Mobil Listrik Konversi|100
+14|2|Custom Paint Sepeda Motor|120
+14|3|Perbaikan Transmisi Otomatis Kendaraan Ringan|120
+14|6|Instalasi dan Perawatan Baterai Pak Mobil Listrik|160
+14|3|Pemeliharaan Transmisi|160
+14|2|Pendempulan Panel Bodi Kendaraan Ringan|160
+14|3|Perawatan AC Mobil|180
+14|3|Remap ECU Mobil Stage 1|180
+14|6|Perawatan Mobil Listrik|200
+14|3|Memodifikasi Kendaraan Konvensional dengan Sistem Kendali Jarak Jauh|200
+14|6|Servis Sepeda Motor Listrik|220
+14|3|Spooring Balancing Kendaraan Ringan|220
+14|3|Kualifikasi 2 Bidang Otomotif Subbidang Perawatan dan Perbaikan|240
+14|5|Kualifikasi 2 Bidang Teknik Sepeda Motor|240
+14|3|Kualifikasi 2 Otomotif Kendaraan Ringan Roda 4 Subbidang Body Repair|240
+14|1|Mekanik Hidrolik Alat Berat Yunior (Kualifikasi 2)|240
+14|3|Modifikasi Penambahan Subwoofer Audio pada Kendaraan|240
+14|1|Pemeliharaan Forklift|240
+14|2|Pendempulan Body Kendaraan Ringan|240
+14|2|Pengecatan Body Kendaraan Ringan|240
+14|2|Pengecatan Panel Bodi Kendaraan Ringan|240
+14|2|Perbaikan Body Kendaraan Ringan|240
+14|3|Modifikasi Kendaraan Ringan Stage 1|260
+14|3|Pemeliharaan Kendaraan Mesin Diesel|260
+14|3|Pemeliharaan Kendaraan Ringan Sistem Konvensional|260
+14|6|Teknisi Sepeda Motor Listrik|260
+14|5|Service Sepeda Motor Konvensional|280
+14|5|Service Sepeda Motor Sistem Injeksi|280
+14|3|Engine Tune Up Diesel|300
+14|5|Modifikasi Mesin Sepeda Motor|300
+14|6|Pemeliharaan Berkala Kendaraan Ringan Listrik Konversi|300
+14|3|Pemeliharaan Berkala Kendaraan Ringan Sistem Injeksi|300
+14|3|Pemeliharaan Kendaraan Ringan Sistem Injeksi|300
+14|5|Service Sepeda Motor Berkapasitas 900-1800cc|300
+14|3|Tune Up Mesin Diesel|300
+14|3|Automotive Service Career Advancement|300
+14|1|Mekanik Hidrolik Alat Berat Senior (Kualifikasi 3)|320
+14|3|Chassis Junior Technician (Kualifikasi 3)|340
+14|3|Engine Junior Technician (Kualifikasi 3)|340
+14|5|Tune Up Sepeda Motor Konvensional|340
+14|3|Modifikasi Kaki-Kaki Kendaraan Ringan|360
+14|Automobile Technology|Perbaikan Kendaraan Ringan Berbasis Standar WorldSkills Competition|360
+14|3|Chassis Senior Technician (Kualifikasi 4)|480
+14|4|Electrical Senior Technician (Kualifikasi 4)|480
+14|3|Engine Senior Technician (Kualifikasi 4)|480
+14|1|Mekanik Dasar Alat Berat|480
+14|3|Automobile Technology|560
+14|1|Teknisi Mekanik Alat Berat (Maintenance Troubleshooting)|1152
+14|3|Kualifikasi 4 Bidang Otomotif Subbidang Perawatan dan Perbaikan|1200
+14|3|Mekanik Junior Kendaraan Ringan|1200
+15|1|Pembuatan Aneka Sup|24
+15|1|Manual Brewing|40
+15|1|Pembuatan Espresso dan Latte Art|40
+15|1|Pembuatan Hidangan Pembuka dan Salad|40
+15|1|Pembuatan Variasi Sandwich|40
+15|1|Pengolahan Ikan dan Hidangan Laut|40
+15|1|Pengolahan Masakan Unggas|40
+15|1|Manual Brewing and Latte Art|50
+15|2|Kepemanduan Wisata Outbound|80
+15|1|Pemandu Karaoke|80
+15|1|Grooming and Public Speaking for LC|110
+15|2|Pemandu Wisata Hiking (Hiking Tour Guide) (KKNI Jenjang 3)|120
+15|1|Penyiapan Hidangan Hotel|120
+15|1|Pramu Golf/Caddy|120
+15|1|Penyeduhan Teh Artisan|140
+15|2|Scuba Jenjang Dasar (A1)|140
+15|3|Event Logistic (MICE)|160
+15|3|Event Registration (MICE)|160
+15|1|Menyiapkan dan Mengolah Hidangan India|160
+15|1|Menyiapkan dan Mengolah Hidangan Jepang|160
+15|1|Menyiapkan dan Mengolah Hidangan Malaysia|160
+15|1|Menyiapkan dan Mengolah Hidangan Thailand|160
+15|2|Open Water Scuba Diver (A1)|160
+15|1|Penyajian Kudapan dan Hidangan Utama|160
+15|2|Porter Gunung (Mountain Porter) (KKNI Jenjang 2)|160
+15|3|Stand Building (MICE)|160
+15|2|Advance Scuba Diver (A2)|180
+15|1|Chinese Foods|180
+15|3|Event Marketing Communication (MICE)|180
+15|1|Front Liner|180
+15|1|Hotel Receptionist (KKNI Level 3)|180
+15|1|Housekeeping|180
+15|1|Housekeeping for Hospital|180
+15|2|Kepemanduan Ekowisata|180
+15|2|Kepemanduan Geowisata|180
+15|2|Kepemanduan Wisata|180
+15|3|Liaison Officer|180
+15|1|Mengolah Makanan Komersial|180
+15|1|Menyediakan Layanan Front Office|180
+15|1|Menyiapkan Hidangan Fusion Foods|180
+15|1|Menyiapkan Hidangan Western Foods|180
+15|1|Menyiapkan Produk Pastry dan Kue|180
+15|1|Menyiapkan Produk Roti|180
+15|1|Mixing Drinks|180
+15|1|Operator Laundry|180
+15|1|Pengelolaan Homestay|180
+15|1|Pengolahan Makanan Komersial|180
+15|1|Pengujian Cita Rasa Kopi Sangrai|180
+15|1|Penyiapan Produk Pastry dan Kue|180
+15|1|Penyiapan Produk Roti|180
+15|1|Peracikan Minuman Kopi|180
+15|1|Peracikan Minuman Kopi|180
+15|1|Perangkai Bunga Junior|180
+15|2|Pramuwisata Lokal (Local Tour Guide) (KKNI Jenjang 3)|180
+15|1|Restaurant Attendant|180
+15|1|Restaurant Service|180
+15|2|Pelayanan Perjalanan Wisata|180
+15|2|Pembuatan Sistem Informasi Pariwisata Berbasis Website|200
+15|1|Menyediakan Layanan Kebersihan Kamar|220
+15|3|Event Venue Management (MICE)|224
+15|1|General Purpose Attendant (ASEAN Certificate II)|240
+15|1|Kitchen Helper (ASEAN Certificate II)|240
+15|1|Pastry Commis (ASEAN Certificate II)|240
+15|2|Porter Gunung Senior (Senior Mountain Porter) (KKNI Jenjang 3)|240
+15|1|Receptionist (ASEAN Certificate II)|260
+15|2|Tour Guide (ASEAN Certificate II)|260
+15|1|Pembuatan Produk Roti dan Pattiserie|280
+15|2|Pemandu Wisata Snorkeling|300
+15|2|Pemandu Wisata Selam (Dive Tour Guide)|320
+15|1|Maintenance Engineering|340
+15|Bakery|Memproduksi Produk Bakery Berbasis Standar Worldskills Competition|360
+15|Cooking|Mengolah Hidangan Dalam Bidang Culinary Arts Berbasis Standar Worldskills Competition|360
+15|Hotel Reception|Memberikan Layanan Front Office Hotel Berbasis Standar Worldskills Competition|360
+15|Restaurant Service|Melaksanakan Layanan Restoran Profesional Berbasis Standar Worldskills Competition|360
+15|2|Pimpinan Trip Snorkeling|400
+15|2|Tour Guide Management Basic|400
+15|2|Pemandu Wisata Gunung Trekking (Trekking Mountain Tour Guide) (KKNI Jenjang 4)|480
+15|2|Upskilling Tour Guide Management|520
+15|1|Certificate III in Food and Beverage Services (Waiting)|560
+15|1|Certificate III in Front Office|560
+15|2|Certificate III in Tour Operation (Guiding)|560
+15|2|Pemandu Wisata Gunung Jungle Trekking (Jungle Trekking Mountain Tour Guide) (KKNI Jenjang 5)|720
+15|1|Housekeeping Management|800
+15|1|Front Office Management|920
+15|1|Kitchen Management|920
+15|2|Pramuwisata Muda (City Tour Guide)|920
+15|1|Restaurant Management|920
+16|3|Caregiver Pelaksana (KKNI Jenjang 3)|160
+16|2|Pet Care (KKNI Jenjang 1)|240
+16|3|Caretaker (KKNI Jenjang 1)|260
+16|5|Family Cook (KKNI Jenjang 1)|280
+16|3|Baby and Child Care (KKNI Jenjang 2)|320
+16|3|Baby Spa (KKNI Jenjang 2)|320
+16|3|Babysitter (KKNI Jenjang 2)|320
+16|3|Caretaker (KKNI Jenjang 2)|320
+16|5|Family Cook (KKNI Jenjang 2)|320
+16|5|Family Driver (KKNI Jenjang 2)|320
+16|2|Gardener (KKNI Jenjang 1)|320
+16|5|Housekeeper (KKNI Jenjang 1)|320
+17|1|Pembesaran Lobster Air Tawar|40
+17|1|Pembenihan Ikan Nila|140
+17|1|Pembesaran Ikan Air Tawar sistem RAS|140
+17|1|Pembesaran Ikan Catfish|140
+17|1|Pembudidayaan Ikan Air Tawar|140
+17|1|Pembudidayaan Ikan Gurame|140
+17|1|Pembudidayaan Ikan Hias|140
+17|1|Pembudidayaan Ikan Mas|140
+17|1|Pembudidayaan Lobster Air Tawar|140
+17|1|Manajemen Pembudidayaan Ikan Gurame|640
+18|2|Pengoperasian Tanur|100
+18|2|Operator Dump Truck|160
+18|2|Operator Peleburan (KKNI Jenjang 3)|160
+18|2|Penggantian Tyre Alat Berat|160
+18|2|Pengikatan Muatan pada Alat Angkat|180
+18|1|Juru Peledak (Blaster)|260
+18|2|Operator Backhoe Loader|280
+18|2|Operator Bulldozer|280
+18|2|Operator Forklift|280
+18|2|Operator Loader|280
+18|2|Operator Track Excavator|280
+18|2|Operator Wheel Excavator Junior|280
+18|1|Pengeboran Terperinci|280
+18|2|Penyambungan Pipa Polietilena|320
+18|2|Survey Technician (Juru Ukur Tambang)|360
+18|2|Pemuatan Darat Batu Bara|480
+19|1|Mandor Hama dan Penyakit Tanaman (HPT)|40
+19|1|Mandor Parcella|40
+19|2|Pembuatan Baglog Jamur|40
+19|1|Kepala Bagian Pasca Panen|100
+19|1|Kepala Seksi Kebun|100
+19|1|Kualifikasi 2 Subbidang Pelaksanaan Budidaya Kelapa Sawit|140
+19|2|Pemasaran Hasil Pertanian|140
+19|2|Pembibitan Jamur Konsumsi|140
+19|2|Pembudidayaan Bibit Sayuran|140
+19|2|Pembudidayaan Buah Hidroponik|140
+19|2|Pembudidayaan Jamur|140
+19|2|Pembudidayaan Sayuran Menggunakan Sistem Hidroponik|140
+19|2|Pembudidayaan Tanaman Biofarmaka|140
+19|2|Pembudidayaan Tanaman Buah|140
+19|2|Pembudidayaan Tanaman Kopi|140
+19|2|Pembudidayaan Tanaman Pangan|140
+19|3|Perbanyakan Bibit Kentang G0 secara In Vitro|140
+19|3|Pembibitan Tanaman Anggrek Secara Kultur Jaringan|140
+19|1|Budidaya Kelapa Sawit Berkelanjutan|160
+19|1|Mandor Kebun|160
+19|1|Operator Pelaksana Kebun|160
+19|2|Pembudidayaan Vegetatif Tanaman Buah|160
+19|2|Budidaya Kedelai|180
+19|2|Pembudidayaan Tanaman Buah Hidroponik|180
+19|2|Pembudidayaan Krisan Potong Hidroponik|200
+19|2|Pembudidayaan Sayuran Cabe|220
+19|2|Pembudidayaan Tanaman Edamame|220
+19|1|Pengelolaan Kebun Terpadu|1200
+20|1|Melaksanakan Vaksinasi Ayam|40
+20|1|Pembuatan Pakan Konsentrat Ayam|40
+20|1|Pembuatan Silase Ternak|40
+20|1|Pemeliharaan Ayam Broiler Fase Starter|40
+20|2|Pembudidayaan Lebah Madu|80
+20|1|Butcher Junior (KKNI Jenjang 3)|140
+20|1|Operator Kesehatan Unggas/Vaksinator|140
+20|3|Pembuatan Pakan Ikan|140
+20|3|Pembuatan Pakan Ternak Ruminansia|140
+20|3|Pembuatan Pakan Unggas|140
+20|1|Pembudidayaan Ayam Pedaging|140
+20|1|Pembudidayaan Ayam Petelur Omega 3|140
+20|1|Pembudidayaan Burung Puyuh|140
+20|1|Pembudidayaan Domba|140
+20|1|Pembudidayaan Itik Pedaging|140
+20|1|Pembudidayaan Kelinci|140
+20|1|Pembudidayaan Kelinci Pedaging|140
+20|2|Pembudidayaan Maggot BSF|140
+20|4|Penetasan Telur Itik|140
+20|1|Pengelolaan Ternak Domba|140
+20|1|Penggemukan Sapi Potong (Feedlot)|140
+20|2|Pengolahan Limbah Peternakan|140
+20|1|Penyamakan Kulit|140
+20|1|Penyembelihan Hewan Halal|140
+20|2|Perawat Hewan Peliharaan|140
+20|1|Pengelolaan Ayam Broiler dengan Closed House System|750
+21|1|Jenjang 4 Bidang Produktivitas|40
+21|1|Jenjang 5 Bidang Produktivitas|40
+21|1|Jenjang 6 Bidang Produktivitas|40
+21|1|Peningkatan Produktivitas|40
+21|1|Pengorganisasian Masyarakat|60
+21|1|Konsultan Produktivitas (KKNI Jenjang 6)|80
+21|1|Penyusunan Laporan Keuangan|80
+21|1|Pemeliharaan Hasil Peningkatan Produktivitas|88
+21|1|Ahli Produktivitas (KKNI Jenjang 7)|90
+21|1|Fasilitator Pemberdayaan Masyarakat|90
+21|1|Auditor Peningkatan Kinerja dan Produktivitas (KKNI Jenjang 5)|120
+21|1|Pengukur Produktivitas (KKNI Jenjang 5)|140
+21|1|Pendamping UMKM Pratama I|160
+21|1|Persiapan Usaha Baru|160
+22|2|Melakukan Penanganan Refrigeran|40
+22|1|Teknisi Refrigerasi Komersial dan Industri Refrigeran F-GAS (Upskilling Instruktur)|80
+22|2|Teknisi Unit Tata Udara Komersial dan Sistem VRF (Upskilling Instruktur)|80
+22|2|Perawat AC Residential (Kualifikasi 2)|100
+22|1|Asisten Teknisi Refrigerasi dan AC (RAC) (Kualifikasi 1)|180
+22|2|Perawatan Sistem AC|180
+22|2|Teknisi Perawatan AC Residential (Kualifikasi 2)|180
+22|2|Pemeliharaan dan Perbaikan AC untuk Rumah Tangga|240
+22|2|Teknisi Perawatan Refrigerasi dan AC (RAC) (Kualifikasi 4)|240
+22|2|Teknisi Refrigerasi Domestik (Kualifikasi 3)|240
+22|2|Teknisi AC Residential (Kualifikasi 3)|260
+22|2|Teknisi Refrigerasi Komersial dan Industri Refrigeran F-Gas|320
+22|2|Teknisi Pemasangan Refrigerasi dan AC (RAC) (Kualifikasi 4)|340
+22|2|Teknisi Refrigerasi dan Teknisi Tata Udara (Kualifikasi 3)|340
+22|2|Teknisi Tata Udara Komersial dan Sistem VRF|340
+22|2|Teknisi Tata Udara Sentral dan Chiller|340
+22|2|Perawatan dan Perbaikan Mobile Refrigeration|360
+22|1|Perawatan dan Perbaikan Peralatan Listrik Rumah Tangga|360
+22|Refrigeration and Air Conditioning|Pemelihara Sistem Refrigerasi Tata Udara (RAC) Berbasis Standar Worldskills Competition|360
+22|1|Kualifikasi 4 Teknisi Refrigerasi dan Teknisi Tata Udara|960
+23|3|Commercial Make Up Artist (Kualifikasi 3)|160
+23|3|Junior Make Up Artist (Kualifikasi 2)|160
+23|3|Merias Wajah|160
+23|3|Merias Wajah Artis Panggung|160
+23|2|Asisten Hairdresser (Kualifikasi 2)|180
+23|3|Junior Beautician (Kualifikasi 2)|180
+23|1|Junior Body Therapist/Terapis Badan Pratama (Kualifikasi 2)|180
+23|2|Junior Hairdresser (Kualifikasi 3)|180
+23|1|Manicuris dan Pedicuris (Kualifikasi 2)|180
+23|3|Merias Pengantin Gaun Panjang|180
+23|3|Merias Pengantin Modifikasi Bali|180
+23|3|Merias Pengantin Modifikasi Padang Pesisir|180
+23|3|Merias Pengantin Muslim Modifikasi|180
+23|2|Penata Rambut Junior/Junior Stylist|180
+23|1|Perawatan Tangan, Kaki dan Bulu Mata|180
+23|3|Merias Pengantin dan Hantaran|220
+23|2|Barber (Kualifikasi 3)|240
+23|2|Merawat dan Menata Rambut|300
+23|2|Merias Wajah dan Menata Rambut|300
+23|1|Beauty Therapist (Kualifikasi 2)|320
+23|3|Penata Modifikasi Rias Pengantin Bugis Makassar Senior (Madya)|320
+23|Beauty Therapy|Melaksanakan Layanan Perawatan Kecantikan Berbasis Standar Worldskills Competition|360
+23|Hairdressing|Menciptakan Tatanan Rambut Kreatif Berbasis Standar Worldskills Competition|360
+24|9|Membuat Lembar Sebar (Spreadsheet) Tingkat Dasar|40
+24|19|Membuat Stok Fotografi|40
+24|23|Membuat Stok Vektor|40
+24|9|Mengoperasikan Aplikasi Office Dasar|40
+24|19|Pelaksanaan Pemotretan Produk|40
+24|23|Pembuatan Desain Layout Cetak dan Digital|40
+24|11|Penggunaan Aplikasi Capcut untuk Pembuatan Konten|40
+24|9|Penggunaan Fungsi pada Lembar Sebar|40
+24|23|Perancangan Desain Logo|40
+24|9|Practical Office pada Tingkat Lanjut|40
+24|11|Shopee Affiliate|40
+24|11|Tiktok Affiliate|40
+24|23|Pembuatan Desain Kreatif dengan Artificial Intelligence (AI)|88
+24|20|Optimalisasi Pemasaran Melalui Media Sosial|200
+24|23|Pembuatan Game dengan Artificial Intelligence (AI)|200
+24|23|Pembuatan Konten Visual untuk Media Sosial|200
+24|23|Pembuatan Pascaproduksi Compositing dengan Implementasi Artificial Intelligence (AI)|200
+24|14|Pengembangan Web dengan Nodejs dan React|200
+24|4|Pengoperasian Tools Generative AI untuk Konten Digital dan Bisnis|200
+24|19|Fotografi Dasar|40
+24|10|Internet of Things|40
+24|23|Product Design Dasar|40
+24|11|Videografi Dasar|40
+24|17|Junior Annotator|60
+24|15|Network Administrator Muda (Upskilling Instruktur)|80
+24|11|NFT Creator|140
+24|2|Data Scientist|150
+24|2|Cloud Computing Dasar/Basic|160
+24|11|Intermediate 3D Animator|160
+24|20|Public Speaking|160
+24|18|Crew Film|180
+24|11|3D Rigger Artist|190
+24|11|3D Property Artist|200
+24|13|Information Security Analyst|220
+24|4|Artificial Intelligence untuk Data Science|240
+24|1|Blockchain Developer|240
+24|16|Junior Computer Technician|240
+24|9|Practical Office|240
+24|11|Video Editor|240
+24|2|Big Data Specialist|260
+24|11|Cinematography|260
+24|9|Computer Operator Assistant|260
+24|16|Computer repair technician|260
+24|9|Computer Technical Support|260
+24|11|Content Creator|260
+24|23|Desainer Grafis Madya|260
+24|23|Desainer Grafis Muda|260
+24|18|Food Vlogger|260
+24|19|Fotografer Iklan|260
+24|11|Intermediate 3D Modeller|260
+24|13|IT Security Management Staff|260
+24|13|Junior Cyber Security|260
+24|6|Junior Mobile Computing|260
+24|17|Junior Mobile Programmer|260
+24|14|Junior Web Developer|260
+24|17|Junior Web Programmer|260
+24|9|Komputer Technical Support|260
+24|15|Memasang dan Mengoperasikan Jaringan Informasi Data Center|260
+24|17|Mobile Programming|260
+24|15|Network Profesional|260
+24|16|Operator Komputer Muda|260
+24|15|Pemasangan Jaringan Komputer|260
+24|23|Pendesainan Komunikasi Visual|260
+24|6|Pengadministrasian Cloud Computing|260
+24|16|Perakitan Komputer|260
+24|9|Practical Office Advance|260
+24|11|Animator Muda (Junior Animator)|280
+24|4|Machine Learning Specialist|280
+24|11|Pengembangan Perangkat Lunak Video Game 2D|280
+24|11|Videografer|280
+24|18|Voice Over Artist|280
+24|20|E-Sport Management|300
+24|20|Content Management|320
+24|19|Fotografer Kehumasan|320
+24|15|Network Administrator Muda|320
+24|23|Pembuatan Desain Grafis|320
+24|2|Associate Data Scientist|340
+24|17|Client Server Programming|340
+24|11|Desainer Multimedia Muda|340
+24|14|IT Software Solution for Business|340
+24|11|Junior Animator Compositor|340
+24|11|Motion Graphic Arts|340
+24|11|Pembuatan Aset Animasi 3D|340
+24|11|Pembuatan Gerak Animasi 3D|340
+24|2|Pemrograman Berbasis Data|360
+24|17|Pemrograman Web|360
+24|Cyber Security|Melaksanakan Pengujian Keamanan Siber Berbasis Standar Worldskills Competition|360
+24|Graphic Design Technology|Menciptakan Karya Desain Berbasis Standar Worldskills Competition|360
+24|Internet of Things|Mengintegrasikan Sistem Pengembangan Teknologi IoT Berbasis Standar WorldSkills Competition|360
+24|IT Network Systems Administration|Mengelola Sistem Administrasi Server dan Jaringan Berbasis Standar WorldSkills Competition|360
+24|IT Software Applications Development|Pengembangan Aplikasi Perangkat Lunak Desktop dan Mobile Terintegrasi Berbasis Worldskills Competition|360
+24|Web Technologies|Membangun Aplikasi Web Terintegrasi Berbasis Standar Worldskills Competition|360
+24|Information Network Cabling|Mengintegrasikan Sistem Infrastruktur Jaringan Data Berbasis Standar Worldskills Competition|360
+24|3D Digital Game Art|Mengembangkan Produksi Aset Game Art Berbasis Standar Worldskills Competition|360
+24|14|IoT Software Developer|380
+24|11|Mengembangkan Aset Visual Video Game (Game Art)|380
+24|11|Mengembangkan Desain Permainan Video Game (Game Design)|380
+24|11|Mengembangkan Perangkat Lunak Video Game (Game Programming)|380
+24|6|Senior Mobile Computing|380
+24|2|Cloud Computing Support|440
+24|15|Teknisi Utama Jaringan Komputer|440
+24|13|Cyber Attack Agent|460
+24|11|Movie Animator|960
+24|14|Mobile Application and Technology|1200
+25|1|Asesor Akreditasi LPK|16
+25|1|Penyelenggara Pelatihan|40
+25|1|Asesor Kompetensi (Kualifikasi 4)|48
+25|2|Instruktur (KKNI Jenjang 4)|80
+25|2|Instruktur Pertama (KKNI Jenjang 4)|80
+25|2|Instruktur Terampil (KKNI Jenjang 3)|80
+25|2|Pengajar Vokasi (KKNI Jenjang 4)|80
+25|2|Instruktur Madya (KKNI Jenjang 6)|100
+25|2|Instruktur Muda (KKNI Jenjang 5)|100
+25|1|Mentor Pemagangan (KKNI Jenjang 3)|100
+26|5|Pembuatan Rendang dan Pengemasan|80
+26|4|Keamanan Pangan untuk UMKM|96
+26|3|Coffee Roasting|140
+26|4|Menghias Kue|140
+26|4|Pembuatan Aneka Keripik|140
+26|2|Pembuatan Ikan Asap dan Sambal Ikan|140
+26|4|Pembuatan Jajanan Pasar|140
+26|4|Pembuatan Kue Kering|140
+26|5|Pembuatan Olahan Puyuh|140
+26|4|Pembuatan Roti dan Kue|140
+26|3|Pengelolaan Kedai Kopi|140
+26|5|Pengendalian Mutu Susu|140
+26|5|Pengolahan Air Susu|140
+26|4|Pengolahan Biofarmaka|140
+26|4|Pengolahan Buah|140
+26|5|Pengolahan Daging Ternak Ruminansia|140
+26|2|Pengolahan Ikan|140
+26|4|Pengolahan Jamur|140
+26|3|Pengolahan Pascapanen Biji Kopi|140
+26|4|Pengoperasian Proses Fermentasi|140
+26|3|Pengolahan Coklat|200
+26|4|Pemrosesan Komoditas Pangan: Ikan, Buah dan Roti (Upskilling Instruktur)|240`;
+const RJ_MULAI = '2026-12-26'; /* keterangan bidang hanya untuk kelas yang mulai sejak tanggal ini; kelas sebelumnya dibiarkan */
+const rjN = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+/* Judul tanpa keterangan jenjang, mis. "(Kualifikasi 2)" atau "(KKNI Jenjang 3)"; tanda (S) swadana juga diabaikan. */
+const rjInti = s => rjN(String(s || '').replace(/\((?:s|kualifikasi[^)]*|kkni[^)]*|jenjang[^)]*)\)/gi, ' '));
+const RJ = (() => {
+  const list = RJ_PROG.split('\n').map((s, i) => { const a = s.split('|'), k = RJ_KEJ[+a[0]], n = +a[1]; return { no: i + 1, kej: k[0], ini: k[1], kode: n ? ('0' + n).slice(-2) : '', bidang: n ? k[2][n - 1] : a[1], judul: a[2], jp: +a[3] }; });
+  const sama = new Map(), inti = new Map();
+  list.forEach(r => { if (!sama.has(rjN(r.judul))) sama.set(rjN(r.judul), r); const k = rjInti(r.judul); inti.set(k, inti.has(k) ? null : r); });
+  return { list, sama, inti };
+})();
+/* Judul yang sama persis, atau satu-satunya judul yang sama bila keterangan jenjang diabaikan. */
+function rjCari(nama) { return nama ? RJ.sama.get(rjN(nama)) || RJ.inti.get(rjInti(nama)) || null : null; }
+const rjKode = r => r.kode ? r.ini + ' ' + r.kode : r.ini + ', tanpa kode';
+/* Nama kejuruan: daftar LAPORIN ditambah kejuruan nomenklatur yang belum ada di sana. */
+function semuaKejuruan(lain) { const a = []; [...RefStore.list('kejuruan').map(r => r.nama), ...RJ_KEJ.map(k => k[0]), ...(lain || [])].forEach(n => { if (n && !a.some(x => samaTeks(x, n))) a.push(n); }); return a.sort((x, y) => x.localeCompare(y, 'id')); }
+/* Kejuruan nomenklatur yang belum ada di daftar bersama didaftarkan dulu saat pengguna menambah program baru di dalamnya. */
+async function indukPasti(p) { const id = indukProgram(p); if (id || !p.program.kejuruan || !RJ_KEJ.some(k => samaTeks(k[0], p.program.kejuruan))) return id || ''; const r = await RefStore.tambah('kejuruan', p.program.kejuruan); return r ? r.id : ''; }
+function rjInfo(p) {
+  const g = p.program, r = rjCari(g.nama); if (!r || (g.tglMulai && g.tglMulai < RJ_MULAI)) return '';
+  const T = totalJP(p);
+  return `<div class="card" id="rjInfo" style="grid-column:1/-1;padding:10px 14px;font-size:13px"><b>Bidang kompetensi: ${esc(r.bidang)}</b> (${esc(rjKode(r))}) &middot; durasi di Kepdirjen: ${r.jp} JP${T && T !== r.jp ? ` (total JP kelas ini ${T})` : ''}${rjN(r.judul) !== rjN(g.nama) ? `<br><span class="mut" style="font-size:12px">Judul di Kepdirjen: ${esc(r.judul)}</span>` : ''}</div>`;
+}
+/* Pilihan judul Kepdirjen di combobox program, dikelompokkan per bidang; judul yang sudah ada di daftar LAPORIN tidak diulang. */
+function rjGrup(kejuruan, nilai, ada) {
+  const G = new Map(), sudah = new Set(ada.map(rjN));
+  RJ.list.forEach(r => { const k = rjN(r.judul); if (!samaTeks(r.kej, kejuruan) || sudah.has(k)) return; sudah.add(k); if (!G.has(r.bidang)) G.set(r.bidang, []); G.get(r.bidang).push(r); });
+  return [...G].sort((a, b) => a[0].localeCompare(b[0], 'id')).map(([b, L]) => `<optgroup label="${esc(b)}">${L.sort((x, y) => x.judul.localeCompare(y.judul, 'id')).map(r => `<option ${samaTeks(r.judul, nilai) ? 'selected' : ''} value="${esc(r.judul)}">${esc(r.judul)} (${r.jp} JP)</option>`).join('')}</optgroup>`).join('');
+}
+async function rjPilih(p) {
+  const id = await pilihan('Cari judul program di daftar Kepdirjen 2026', RJ.list.slice().sort((a, b) => a.judul.localeCompare(b.judul, 'id')).map(r => [String(r.no), r.judul, `${r.bidang} (${rjKode(r)}), ${r.jp} JP`, [r.kej]]), { awal: p.program.kejuruan });
+  const r = id && RJ.list[+id - 1]; if (!r) return false;
+  p.program.nama = r.judul; p.program.kejuruan = semuaKejuruan().find(k => samaTeks(k, r.kej)) || r.kej; return true;
+}
+function rjSaring() { const fk = S.rjKj || '', q = rjN(S.rjQ); return RJ.list.filter(r => (!fk || r.kej === fk) && (!q || rjN(r.judul + ' ' + r.bidang + ' ' + r.ini + r.kode).includes(q))); }
+function rjTabel(L) { return `<div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th style="width:60px">No</th><th>Judul program</th><th style="width:80px">JP</th><th>Bidang kompetensi/keahlian</th><th>Kejuruan</th></tr></thead><tbody>${L.map(r => `<tr><td>${r.no}</td><td>${esc(r.judul)}</td><td>${r.jp}</td><td>${esc(r.bidang)}<div class="mut" style="font-size:12px">${esc(rjKode(r))}</div></td><td>${esc(r.kej)}</td></tr>`).join('') || '<tr><td colspan="5" class="mut" style="text-align:center;padding:20px">Tidak ada yang cocok.</td></tr>'}</tbody></table></div>`; }
+function vKepdirjen() {
+  const fk = S.rjKj || '', L = rjSaring();
+  return `<div class="row" style="align-items:flex-end"><label class="f" style="min-width:240px">Tampilkan kejuruan<select id="rjKj"><option value="">Semua kejuruan</option>${RJ_KEJ.map(k => `<option ${fk === k[0] ? 'selected' : ''} value="${esc(k[0])}">${esc(k[0])} (${k[1]})</option>`).join('')}</select></label><label class="f" style="min-width:220px;flex:1">Cari judul atau bidang<input id="rjQ" value="${esc(S.rjQ || '')}" placeholder="Contoh: merias"></label></div>
+    <div class="mut" style="font-size:13px"><span id="rjN">${L.length}</span> dari ${RJ.list.length} judul. Sumber: Kepdirjen Binalavotas 2/404/HK.03.01/III/2024 (kejuruan dan bidang) dan 2/1125/HK.03.01/II/2026 (judul dan durasi). Hanya untuk dibaca.</div>
+    <div id="rjIsi">${rjTabel(L)}</div>`;
+}
+document.addEventListener('input', e => { if (e.target.id !== 'rjQ') return; S.rjQ = e.target.value; const L = rjSaring(); document.getElementById('rjIsi').innerHTML = rjTabel(L); document.getElementById('rjN').textContent = L.length; });
+/* Total JP atau tanggal mulai berubah: keterangan ikut diperbarui tanpa menggambar ulang form. */
+document.addEventListener('input', e => { if (!e.target.dataset || !e.target.dataset.f) return; setTimeout(() => { const w = document.getElementById('rjW'), p = S.view === 'baru' ? S.draft : S.cur; if (w && p) w.innerHTML = rjInfo(p); }, 0); });
+document.addEventListener('change', e => { if (e.target.id === 'rjKj') { S.rjKj = e.target.value; render(); } });
 function urutBahan(p, D) { const m = (p.bahan && p.bahan.urut) || 'az', A = [...D];
   if (m === 'asli') return A;
   A.sort((a, b) => a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' }) || String(a.spek || '').localeCompare(String(b.spek || ''), 'id'));
@@ -1125,8 +2146,9 @@ function formProgram(p) {
   return `<section class="card" style="padding:20px;display:flex;flex-direction:column;gap:14px"><h2>Informasi pelatihan</h2><div class="fg">
     <label class="f">Program kegiatan${pilihRef('kegiatan', 'programKegiatan', g.programKegiatan)}</label>
     <label class="f">Kejuruan${pilihRef('kejuruan', 'kejuruan', g.kejuruan)}</label>
-    <label class="f">Program pelatihan${pilihRef('program', 'nama', g.nama, indukProgram(p), g.kejuruan ? 'Pilih program pelatihan' : 'Pilih kejuruan dulu, atau pilih dari semua')}</label>
+    <label class="f">Program pelatihan${pilihRef('program', 'nama', g.nama, indukProgram(p) || (g.kejuruan && RJ_KEJ.some(k => samaTeks(k[0], g.kejuruan)) ? '-' : undefined), g.kejuruan ? 'Pilih program pelatihan' : 'Pilih kejuruan dulu, atau pilih dari semua', g.kejuruan)}${S.baca ? '' : `<button type="button" class="btn s" data-act="rjCari" style="align-self:flex-start">Cari di daftar Kepdirjen</button>`}</label>
     <label class="f">Kelas/Rombel<input data-f="rombel" value="${esc(g.rombel || '')}" maxlength="20" placeholder="Opsional, contoh: A, B, 1, 2" title="Isi bila program yang sama dibuka lebih dari satu kelas dalam satu gelombang. Di laporan tertulis: ${esc(g.nama || 'Practical Office')} A"></label>
+    <div id="rjW" style="display:contents">${rjInfo(p)}</div>
     <label class="f">Sumber dana${pilihRef('sumberDana', 'sumberDana', g.sumberDana)}</label>
     <label class="f">Tahun anggaran<input type="number" data-f="tahun" data-n value="${esc(g.tahun)}"></label>
     <label class="f">Tipe pelatihan${pilihRef('metode', 'metode', g.metode)}</label>
@@ -1284,7 +2306,7 @@ const KEY_TIP = 'laporin_tips', KEY_TIPOFF = 'laporin_tips_off';
 const PETUNJUK = {
   beranda: p => ['Mulai dari sini', ['Ikuti menu di samping dari atas ke bawah: <b>Persiapan</b>, <b>Pelaksanaan</b>, lalu <b>Penutupan</b>. Lencana di menu menunjukkan bagian yang sudah atau belum lengkap.', 'Semua isian <b>tersimpan otomatis</b>, tidak perlu menekan tombol simpan.', 'Bila ada hari pelatihan yang jurnalnya belum diisi, pengingatnya muncul di halaman ini.', 'Tombol <b>Kembali</b> dan <b>Lanjut</b> di bawah setiap halaman mengikuti urutan pengisian.']],
   libur: p => ['Hari libur', ['Libur nasional dan cuti bersama sudah <b>terisi otomatis</b> dari data yang diterbitkan administrator.', 'Tambahkan libur lain (libur daerah, kegiatan balai) dengan tombol <b>+ Tambah libur lain</b>.', 'Hilangkan centang pada libur nasional yang tetap dipakai berlatih.', 'Setiap perubahan libur langsung menggeser tanggal selesai pelatihan. Bila jurnal sudah terisi, aplikasi menawarkan cara menggeser jadwalnya.']],
-  program: p => ['Program pelatihan', ['Isi combobox berurutan: <b>Program kegiatan</b>, <b>Kejuruan</b>, lalu <b>Program pelatihan</b>, karena daftar program menyesuaikan kejuruan yang dipilih. Bila pilihan belum ada, pilih <b>+ Tambah ...</b> di bagian bawah combobox.', 'Isi <b>Kelas/Rombel</b> (mis. A, B) bila ada kelas paralel; di laporan tertulis "Nama Program A".', 'Isi <b>tanggal mulai</b>, total <b>JP inti dan penunjang</b>, JP per hari, jam mulai, dan hari kerja. Tanggal selesai dihitung otomatis dari hari libur.', 'Pilih <b>Tipe</b> dan <b>Metode pelatihan</b>; di laporan tertulis "Tipe/Metode : Luring/Non Boarding".', 'Pilih atau unggah <b>kop surat</b> untuk semua laporan.']],
+  program: p => ['Program pelatihan', ['Isi combobox berurutan: <b>Program kegiatan</b>, <b>Kejuruan</b>, lalu <b>Program pelatihan</b>, karena daftar program menyesuaikan kejuruan yang dipilih. Bila pilihan belum ada, pilih <b>+ Tambah ...</b> di bagian bawah combobox.', 'Combobox program juga berisi judul dari <b>Kepdirjen 2026</b>, dikelompokkan per bidang kompetensi. Tombol <b>Cari di daftar Kepdirjen</b> mencari di 970 judul sekaligus mengisi kejuruannya. Bidang, kode, dan durasi tampil sebagai keterangan; <b>JP tetap diisi sendiri</b>.', 'Isi <b>Kelas/Rombel</b> (mis. A, B) bila ada kelas paralel; di laporan tertulis "Nama Program A".', 'Isi <b>tanggal mulai</b>, total <b>JP inti dan penunjang</b>, JP per hari, jam mulai, dan hari kerja. Tanggal selesai dihitung otomatis dari hari libur.', 'Pilih <b>Tipe</b> dan <b>Metode pelatihan</b>; di laporan tertulis "Tipe/Metode : Luring/Non Boarding".', 'Pilih atau unggah <b>kop surat</b> untuk semua laporan.']],
   personil: p => ['Personil', ['Tambahkan <b>instruktur</b> beserta perannya: inti, industri, atau penunjang. Peran menentukan siapa yang muncul di jurnal untuk tiap jenis materi.', 'Isi <b>pejabat penanda tangan</b>: Kepala Balai, Kasi Penyelenggara, Penjab atau Ketua Jurusan, dan Petugas barang.', 'Kolom <b>Jabatan</b> dipakai apa adanya di laporan. Bila kosong, dipakai sebutan bawaan.', 'Untuk Penjab/Kajur, pilih jenisnya: Penanggung Jawab Kejuruan atau Ketua Jurusan.']],
   peserta: p => ['Peserta', ['<b>Punya file Excel, CSV, atau Word</b> (mis. data nominatif SIAPkerja)? Buka <b>Impor daftar peserta</b>, klik <b>Pilih file</b>, lalu pilih arti tiap kolom: Nama, L/P, NIK, tempat dan tanggal lahir, alamat. Kolom lain pilih <b>Abaikan</b>.', '<b>Punya tabel di layar?</b> Salin dari Excel lalu tempel di kotak teks impor.', '<b>Hanya ada gambar atau tangkapan layar?</b> Tempel gambarnya (Ctrl+V) atau klik <b>Pilih gambar</b>. Cocokkan hasilnya dengan gambar asli sebelum disimpan.', 'Atau ketik manual dengan tombol tambah di bawah tabel. Pilih <b>satu ketua kelas</b>; namanya dipakai di berita acara serah terima.', 'Klik <b>Urutkan A&ndash;Z</b> atau <b>Z&ndash;A</b> untuk mengurutkan nama; urutan ini dipakai di semua laporan. Salah impor? Klik <b>Kosongkan daftar peserta</b>, lalu impor ulang.']],
   kurikulum: p => p.kurikulum.inti.length ? ['Kurikulum dan materi', ['Periksa <b>JP</b> tiap unit. <b>Hitung JP otomatis</b> membagi kuota JP inti menurut beban materi; centang <b>Kunci</b> pada unit yang JP-nya sudah Anda tetapkan.', 'Atur <b>urutan unit</b> dengan tombol &#9650; &#9660;; urutan ini dipakai saat menyusun jurnal.', 'Periksa <b>aspek kritis</b> tiap unit; dipakai di laporan penilaian per unit.', 'Tambahkan <b>materi penunjang</b> (mis. Fisik, Mental, Disiplin) di bagian bawah.', 'Kurikulum sudah rapi? Klik <b>Simpan ke bank kurikulum</b> agar instruktur lain dengan program yang sama bisa memakainya.']]
@@ -3911,7 +4933,7 @@ async function simpanKeBank(L, U, berkas, kejuruan) { const meta = metaSKKNI(L),
   const r = { id: 'SK' + idBaru(), ...meta, nama: '', berkas, kejuruan: (kejuruan || []).filter(Boolean), unit: U.map(unitBank), sidik: sidikSK(U), status: 'berlaku', oleh: S.saya ? S.saya.nama : '', dibuat: new Date().toISOString() };
   BankSK.save(r); return { r }; }
 const bolehSK = r => !CLOUD || isAdmin() || !!(r.olehEmail && S.saya && r.olehEmail === S.saya.email);
-const daftarKejuruan = (lain) => [...new Set([...RefStore.list('kejuruan').map(r => r.nama), ...(lain || []).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'id'));
+const daftarKejuruan = lain => semuaKejuruan(lain);
 function vBankSK() {
   const B = BankSK.list(), q = (S.skCari || '').toLowerCase(), A = isAdmin(), kj = S.skKej || '', L = B.filter(r => !kj || (kj === '-' ? !(r.kejuruan || []).length : (r.kejuruan || []).some(x => samaTeks(x, kj)))).filter(r => !q || (namaSK(r) + ' ' + r.unit.map(u => u.kode + ' ' + u.judul).join(' ')).toLowerCase().includes(q)).sort((a, b) => (a.status === 'tidak') - (b.status === 'tidak') || namaSK(a).localeCompare(namaSK(b), 'id'));
   const kartu = r => { const dipakai = S.semua.filter(p => p.kurikulum.inti.some(u => r.unit.some(x => x.kode && x.kode === u.kode))).length;
@@ -4060,7 +5082,7 @@ document.addEventListener('change', async e => {
   if (e.target.dataset.ref && e.target.value === '__ref') { const j = e.target.dataset.ref, f = e.target.dataset.f, p = S.view === 'baru' ? S.draft : S.cur, nm = (REF_JENIS.find(x => x[0] === j) || [])[1];
     const contoh = { kejuruan: 'Contoh: Seni dan Budaya', program: 'Contoh: Teknisi Pendingin Komersial', kegiatan: 'Contoh: ABT III - APBN', sumberDana: 'Contoh: Dana Desa, CSR', metode: 'Contoh: Hybrid, Pemagangan', metodeLat: 'Contoh: Semi Boarding' }[j];
     const nama = await tanyaTeks(`Nama ${nm.toLowerCase()} baru${j === 'program' && p.program.kejuruan ? ' untuk kejuruan ' + p.program.kejuruan : ''}. ${contoh}${CLOUD ? '. Pilihan baru dapat dipakai semua pengguna.' : ''}`);
-    if (nama && nama.trim()) { try { const r = await RefStore.tambah(j, nama, j === 'program' ? (indukProgram(p) || '') : ''); p.program[f] = r ? r.nama : nama.trim(); hitungUlang(p); if (S.view === 'laporan') simpanNanti(); toast(`${nm} "${p.program[f]}" ditambahkan.`); } catch (x) { toast(x.message); } }
+    if (nama && nama.trim()) { try { const r = await RefStore.tambah(j, nama, j === 'program' ? await indukPasti(p) : ''); p.program[f] = r ? r.nama : nama.trim(); hitungUlang(p); if (S.view === 'laporan') simpanNanti(); toast(`${nm} "${p.program[f]}" ditambahkan.`); } catch (x) { toast(x.message); } }
     render(); return; }
   if (e.target.dataset.hk || e.target.dataset.hkd != null) { const p = S.view === 'baru' ? S.draft : S.cur, g = p.program;
     if (e.target.dataset.hk) { const v = e.target.value; if (v === 'pilih') S.hkSendiri = p.id; else { S.hkSendiri = null; g.hariKerja = HK_PRESET.find(x => x[0] === v)[1].slice(); } }
@@ -4376,6 +5398,7 @@ document.addEventListener('click', async e => {
   else if (a === 'menuToggle') { S.menu = !S.menu; render(); }
   else if (a === 'saringKls') { S.saringKls = b.dataset.f; render(); }
   else if (a === 'bankSK') { S.view = 'skkni'; render(); }
+  else if (a === 'rjCari') { const p = S.view === 'baru' ? S.draft : S.cur; if (!p) return; if (await rjPilih(p)) { hitungUlang(p); if (S.view === 'laporan') simpanNanti(); toast(`Program ${p.program.nama} dipilih.`); render(); } }
   else if (a === 'refBuka') { S.view = 'ref'; S.cur = null; render(); }
   else if (a === 'refTab') { S.refTab = b.dataset.t; render(); }
   else if (a === 'refTambah') { const j = S.refTab || 'kejuruan', nm = REF_JENIS.find(x => x[0] === j)[1], nama = await tanyaTeks(`Nama ${nm.toLowerCase()} baru`); if (!nama || !nama.trim()) return;
