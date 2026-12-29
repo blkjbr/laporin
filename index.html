@@ -249,7 +249,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '3.01', VERSI_TGL = '29 Desember 2026';
+const VERSI = '3.02', VERSI_TGL = '30 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1710,7 +1710,7 @@ async function blkMasukGoogle(bolehSandi) {
   const v = await j; if (v === 'sandi') return blkMasuk(false); if (!v) return false; toast('Tersambung sebagai ' + Blk.st.nama + '.'); await Blk.segar(true); return true;
 }
 async function blkMasuk(pilihNama) {
-  let L = null; if (pilihNama) { try { L = await Blk.api('nama', {}); } catch (e) { toast(e.message); return false; } if (!L.length) { toast('Belum ada instruktur yang punya sandi. Hubungi petugas ' + BLK.nama + '.'); return false; } }
+  let L = null; if (pilihNama) { try { L = await denganSibuk('Memuat daftar instruktur...', () => Blk.api('nama', {})); } catch (e) { toast(e.message); return false; } if (!L.length) { toast('Belum ada instruktur yang punya sandi. Hubungi petugas ' + BLK.nama + '.'); return false; } }
   const j = blkKotak(`<b id="blkJ" style="font-size:17px">Sambungkan ke ${BLK.nama}</b>${L ? `<label class="f">Nama Anda<select id="blkN"><option value="">Pilih nama</option>${L.map(x => `<option value="${esc(x.id)}">${esc(x.nama)}</option>`).join('')}</select></label>` : `<div>Memakai akun <b>${esc(S.saya.email)}</b></div>`}
     <label class="f">Sandi instruktur<input type="password" id="blkS" autocomplete="off"></label><div class="mut" style="font-size:13px">Sama dengan sandi Ruang Instruktur, cukup sekali di tiap perangkat. Bila lupa, minta petugas ${BLK.nama} membuatkan yang baru.</div><div id="blkE" role="alert" style="color:var(--er);font-size:14px"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-b="0">Batal</button><button class="btn p" data-b="1">Sambungkan</button></div>`), o = blkKotak.o, E = o.querySelector('#blkE'), b = o.querySelector('[data-b="1"]');
@@ -1726,7 +1726,7 @@ async function blkLihatBeda(p, K) {
     <div style="overflow-x:auto"><table class="tb" style="min-width:620px"><thead><tr><th style="width:150px">Data</th><th>Di LAPORIN</th><th>Di ${BLK.nama}</th><th style="width:110px">Pakai</th></tr></thead><tbody>${A.map(x => `<tr><td><b>${esc(x.l)}</b></td><td>${n0(x.a)}</td><td>${n0(x.b)}</td><td><label class="row" style="gap:6px;flex-wrap:nowrap;align-items:center"><input type="checkbox" data-bk="${esc(x.k)}" style="width:18px;height:18px" ${x.off ? '' : 'checked'} ${x.wajib ? 'disabled' : ''}><span style="font-size:13px">${x.wajib ? 'Diatur petugas' : x.aksi || 'Pakai'}</span></label></td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-b="0">Nanti</button><button class="btn p" data-b="1"></button></div>`, 900), o = blkKotak.o, b = o.querySelector('[data-b="1"]'), hit = () => { const n = o.querySelectorAll('[data-bk]:checked').length; b.textContent = p.blk ? (n ? `Pakai ${n} perubahan` : 'Tetap pakai data saya') : 'Sambungkan'; }; hit(); o.addEventListener('change', hit);
   o.addEventListener('click', e => { const x = e.target.closest('[data-b]'); if (x) o.tutup(x.dataset.b === '1' ? [...o.querySelectorAll('[data-bk]:checked')].map(c => c.dataset.bk) : null); }); b.focus(); const v = await j; if (!v) return;
-  const baru = !p.blk, n = await blkPakai(p, K, v); toast((baru ? 'Kelas tersambung ke ' + BLK.nama + '.' : 'Data kelas diperbarui.') + (n ? ` ${n} entri jurnal dipindah.` : '')); render();
+  const baru = !p.blk, n = await denganSibuk(baru ? `Menyambungkan kelas ke ${BLK.nama}...` : 'Memperbarui data kelas...', () => blkPakai(p, K, v)); toast((baru ? 'Kelas tersambung ke ' + BLK.nama + '.' : 'Data kelas diperbarui.') + (n ? ` ${n} entri jurnal dipindah.` : '')); render();
 }
 function blkBanner() {
   if (!Blk.siap()) return ''; const s = Blk.st, kotak = (j, t, b) => `<div class="card row between" style="padding:14px 18px;gap:12px"><div style="flex:1;min-width:240px"><b>${j}</b><div class="mut" style="margin-top:2px">${t}</div></div><div class="row">${b}</div></div>`;
@@ -1754,7 +1754,7 @@ function blkPilihKelas() {
 }
 /* Pilih kelas BLK untuk kelas ini. Daftarnya diambil baru; kelas yang sudah dipakai kelas LAPORIN lain bisa dipindahkan ke sini. */
 async function blkCariKelas(p) {
-  try { const r = await Blk.api('kelas', { tiket: Blk.st.tiket }); Blk.set({ kelas: r.kelas, nama: r.nama }); } catch (e) { toast(e.message); if (!Blk.st.tiket) render(); return null; }
+  try { const r = await denganSibuk(`Mencari kelas Anda di ${BLK.nama}...`, () => Blk.api('kelas', { tiket: Blk.st.tiket })); Blk.set({ kelas: r.kelas, nama: r.nama }); } catch (e) { toast(e.message); if (!Blk.st.tiket) render(); return null; }
   const L = Blk.st.kelas || [], K = x => x.th + '|' + x.id, M = new Map(S.semua.map(blkKini).filter(x => x.blk && x.id !== p.id && aksesSaya(x, S.saya) === 'pemilik').map(x => [K(x.blk), x]));
   if (!L.length && Blk.st.g) { const j = blkKotak(`<b id="blkJ" style="font-size:17px">Belum ada kelas yang bisa disambungkan</b><div>Email Anda belum didaftarkan di kelas mana pun, atau kelasnya belum punya tanggal mulai. Minta instruktur melaporkannya ke petugas ${BLK.nama}, lalu petugas mengisi <b>Pembuat laporan</b> di kelas itu.</div><div class="row" style="justify-content:flex-end"><button class="btn p" data-b="0">Mengerti</button></div>`, 520), o = blkKotak.o; o.addEventListener('click', e => { if (e.target.closest('[data-b]')) o.tutup(null); }); o.querySelector('button').focus(); await j; return null; }
   if (!L.length) { const j = blkKotak(`<b id="blkJ" style="font-size:17px">Belum ada kelas yang bisa disambungkan</b><div>Akun ini tersambung sebagai <b>${esc(Blk.st.nama || '')}</b>, dan di data ${BLK.nama} belum ada kelas dengan instruktur itu.</div><div>Minta petugas memeriksa di DaTaBes:<ul style="margin:6px 0 0;padding-left:20px;line-height:1.6"><li>kelasnya sudah dibuat dan tanggal mulainya terisi;</li><li>nama instruktur di kelas itu sama dengan nama di menu Instruktur;</li><li>kelasnya tahun ${new Date().getFullYear() - 1} sampai ${new Date().getFullYear() + 1}.</li></ul></div><div class="mut" style="font-size:13px">Bila namanya bukan Anda, putuskan sambungan di menu Akun, lalu sambungkan lagi dengan nama yang benar.</div><div class="card" style="padding:12px 14px"><b>Anda membuatkan laporan untuk instruktur lain?</b><div class="mut" style="margin:2px 0 10px;font-size:13px">Sambungkan dengan Gmail yang sudah didaftarkan petugas di kelas itu.</div><button class="btn p" data-b="g">Sambungkan sebagai pembuat laporan</button></div><div class="row" style="justify-content:flex-end"><button class="btn" data-b="0">Tutup</button></div>`, 520), o = blkKotak.o; o.addEventListener('click', e => { const x = e.target.closest('[data-b]'); if (x) o.tutup(x.dataset.b === 'g' ? 'g' : null); }); o.querySelector('button').focus(); return (await j) === 'g' && (await blkMasukGoogle(false)) ? blkCariKelas(p) : null; }
@@ -1770,13 +1770,13 @@ async function blkAksi(a, b, id) {
   else if (a === 'blkMode') { S.mode = b.dataset.m === 'blk' ? 'blk' : 'kosong'; if (S.mode === 'kosong') S.draft = profilBaru(); render(); }
   else if (a === 'blkKetua') { const s = p && blkKetua(p); if (!s) return; p.ketuaPilih = s.id; b.disabled = true; if (s.db) { await blkKetuaKirim(p); } else await Store.save(p); blkKetuaSegar(p); }
   else if (a === 'blkQ') S.blkQ = b.value;
-  else if (a === 'blkAmbil') { if (!S.blkQ) return; const [th, ...r] = S.blkQ.split('|'); b.disabled = true; b.textContent = 'Mengambil data...'; try { const q = await blkAmbil(+th, r.join('|')); S.semua.push(q); S.cur = q; S.view = 'laporan'; S.page = 'beranda'; render(); toast('Kelas diambil. Lanjutkan dengan mengisi unit inti di Kurikulum dan Materi.'); } catch (e) { toast(e.message); render(); } }
+  else if (a === 'blkAmbil') { if (!S.blkQ) return; const [th, ...r] = S.blkQ.split('|'); try { const q = await denganSibuk(`Mengambil data kelas dari ${BLK.nama}...`, () => blkAmbil(+th, r.join('|'))); S.semua.push(q); S.cur = q; S.view = 'laporan'; S.page = 'beranda'; render(); toast('Kelas diambil. Lanjutkan dengan mengisi unit inti di Kurikulum dan Materi.'); } catch (e) { toast(e.message); render(); } }
   else if (a === 'blkBeda') { const K = p && Blk.baru(p); if (K) await blkLihatBeda(p, K); }
   else if (a === 'blkLepas') { if (!p || !(await tanya(`Jadikan "${namaProg(p)}" kelas mandiri? Semua isinya tetap ada, dan tidak lagi mengikuti data ${BLK.nama}.`, 'Jadikan mandiri'))) return; Blk.catat(p, true); blkLepas(p); p.diubah = new Date().toISOString(); await Store.save(p); Blk.lupa(p.id); toast('Kelas menjadi mandiri.'); render(); }
   else if (a === 'blkMirip' || a === 'blkSambung') {
     if (!p) return; let k = a === 'blkMirip' ? blkMirip(p) : null; let lain = null; if (a === 'blkSambung') { const h = await blkCariKelas(p); if (!h) return; k = h.k; lain = h.lain; }
     if (!k) return; if (a === 'blkMirip') { const j = await pilihan(`"${namaProg(p)}" mirip dengan kelas ${BLK.nama} ${blkNamaKelas(k)}, mulai ${blkTgl(k.mulai)}.`, [['ya', 'Sambungkan', 'Anda melihat perbedaan datanya dulu sebelum ada yang diganti.'], ['abai', 'Abaikan', 'Kelas ini tetap mandiri dan tidak ditanyakan lagi.']]); if (!j) return; if (j === 'abai') { p.blkAbai = 1; await Store.save(p); render(); return; } }
-    try { const r = await Blk.api('ambil', { tiket: Blk.st.tiket, th: k.th, id: k.id }); await blkLihatBeda(p, r.kelas); if (lain && p.blk) { const x = blkKini(lain); blkLepas(x); x.diubah = new Date().toISOString(); await Store.save(x); Blk.lupa(x.id); render(); } } catch (e) { toast(e.message); }
+    try { const r = await denganSibuk(`Mengambil data kelas dari ${BLK.nama}...`, () => Blk.api('ambil', { tiket: Blk.st.tiket, th: k.th, id: k.id })); await blkLihatBeda(p, r.kelas); if (lain && p.blk) { const x = blkKini(lain); blkLepas(x); x.diubah = new Date().toISOString(); await Store.save(x); Blk.lupa(x.id); render(); } } catch (e) { toast(e.message); }
   }
 }
 
@@ -1857,7 +1857,7 @@ async function arsAksi(a, b, id) {
   if (a === 'arsBuka') { const p = blkKini(S.semua.find(x => x.id === id)); if (!p) return; S.cur = p; S.view = 'laporan'; S.page = 'hasil'; await render(); window.scrollTo(0, 0); return; }
   const p = S.cur, k = b.dataset.ar || ''; if (!arsBisa(p)) return; if (a === 'arsKirim') return arsKirim(p, k);
   if (a === 'arsBiar') { p.blk.arsAbai = Object.assign({}, p.blk.arsAbai, { [k]: arsSidik(p, k) }); await Store.save(p); render(); return; }
-  if (a === 'arsTarik') { const x = arsData(p).b[k]; if (!(await tanya(`Tarik kiriman ${ARS[k].n.toLowerCase()}? Petugas ${BLK.nama} tidak lagi memeriksanya, dan bisa dikirim lagi kapan saja.`, 'Tarik'))) return; try { const r = await Blk.api('tarik', { tiket: Blk.st.tiket, th: p.blk.th, id: p.blk.id, a: x.id }); arsTaruh(p, r.arsip); toast('Kiriman ditarik.'); } catch (e) { toast(e.message); } render(); }
+  if (a === 'arsTarik') { const x = arsData(p).b[k]; if (!(await tanya(`Tarik kiriman ${ARS[k].n.toLowerCase()}? Petugas ${BLK.nama} tidak lagi memeriksanya, dan bisa dikirim lagi kapan saja.`, 'Tarik'))) return; try { const r = await denganSibuk('Menarik kiriman...', () => Blk.api('tarik', { tiket: Blk.st.tiket, th: p.blk.th, id: p.blk.id, a: x.id })); arsTaruh(p, r.arsip); toast('Kiriman ditarik.'); } catch (e) { toast(e.message); } render(); }
 }
 
 /* ================= Skema paket dan tahap =================
@@ -3815,9 +3815,15 @@ LAPORAN.forEach(l => { const asli = l.pages; l.pages = p => { if (typeof documen
   const P = asli(p).flatMap(pecahHalaman), kh = warnaKepala(p), out = P.map((x, i) => ({ ...x, html: x.html.replace('<section class="pg', `<section style="--kh:${kh}" class="pg`).replace(/<\/section>\s*$/, `<div class="halno">Laporin - ${i + 1} / ${P.length}</div></section>`) }));
   if (sig) { if (PG_MEMO.size > 60) PG_MEMO.clear(); PG_MEMO.set(sig, out); } return out; }; });
 /* Pemberitahuan "sedang menyiapkan" untuk pekerjaan yang berat, digambar dulu sebelum pekerjaan dimulai. */
+/* Bisa bertumpuk: layar baru terbuka setelah semua pekerjaan selesai. Papan ketik ikut terkunci, kecuali tombol fungsi seperti F5. */
+const SIBUK = [], SIBUK_LAMA = 15000;
+function sibukGambar() { const el = document.getElementById('sibuk'), x = SIBUK[SIBUK.length - 1]; if (!el) return; if (!x) { el.classList.remove('on'); return; }
+  el.innerHTML = `<div class="sbK"><span class="sbP" aria-hidden="true"></span><span>${esc(x.teks)}${x.lama ? '<small style="display:block;font-weight:400;margin-top:3px">Masih diproses, jangan tutup halaman ini.</small>' : ''}</span></div>`; el.classList.add('on'); }
+['keydown', 'keypress', 'beforeinput', 'paste'].forEach(t => window.addEventListener(t, e => { if (!SIBUK.length || /^F\d+$/.test(e.key || '') || ((e.ctrlKey || e.metaKey) && /^r$/i.test(e.key || ''))) return; e.preventDefault(); e.stopImmediatePropagation(); }, true));
 function sibuk(teks) { let el = document.getElementById('sibuk'); if (!el) { el = document.createElement('div'); el.id = 'sibuk'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
-  el.innerHTML = `<div class="sbK"><span class="sbP" aria-hidden="true"></span><span>${esc(teks)}</span></div>`; el.classList.add('on'); return () => el.classList.remove('on'); }
-const jeda = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  const x = { teks, lama: false }, w = setTimeout(() => { x.lama = true; sibukGambar(); }, window.SIBUK_UJI || SIBUK_LAMA); SIBUK.push(x); sibukGambar();
+  return () => { clearTimeout(w); const n = SIBUK.indexOf(x); if (n >= 0) SIBUK.splice(n, 1); sibukGambar(); }; }
+const jeda = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); });
 async function denganSibuk(teks, fn) { const t = sibuk(teks); try { await jeda(); return await fn(); } finally { t(); } }
 /* Warna latar judul kolom tabel laporan. Semua warna muda agar tulisan hitam tetap jelas dibaca, juga saat dicetak hitam putih. */
 const WARNA_KEPALA = [['#E9E9E9', 'Abu-abu (bawaan)'], ['#FFFFFF', 'Tanpa warna'], ['#D9E7F7', 'Biru muda'], ['#D5EFEF', 'Toska muda'], ['#DDEFD9', 'Hijau muda'], ['#FFF2CC', 'Kuning muda'], ['#FCE4D6', 'Oranye muda'], ['#F8DCDC', 'Merah muda'], ['#E6E0F2', 'Ungu muda']];
@@ -4246,7 +4252,7 @@ const BankSK = {
   list() { return Gudang.get(KEY_SK, []); },
   /* Dalam mode database, bank hanya menyimpan ringkasan (kode dan judul unit). Isi lengkap diambil saat SKKNI dipakai. */
   async lengkap(id) { const r = this.list().find(x => x.id === id); if (!r) return null; if (!r._ringkas) return r;
-    toast('Mengambil SKKNI dari server...'); const d = (await Awan.api('ambil', { jenis: 'sk', ids: [id] }))[0];
+    const d = (await denganSibuk('Mengambil SKKNI dari server...', () => Awan.api('ambil', { jenis: 'sk', ids: [id] })))[0];
     if (!d || d.hilang) throw new Error('SKKNI tidak ditemukan di server.');
     const full = { ...d.data, _v: d.v }, a = this.list(), i = a.findIndex(x => x.id === id); if (i >= 0) { a[i] = full; this._w(a); } return full; },
   save(r) { if (CLOUD && r._ringkas) { const meta = ['nama', 'bidang', 'nomor', 'tahun', 'status', 'kategori', 'kejuruan'];
@@ -4563,8 +4569,8 @@ document.addEventListener('click', async e => {
     S.draft.diubah = new Date().toISOString(); if (!S.draft.pemilik || S.mode === 'kosong') jadikanMilik(S.draft, S.saya, S.draft.asal); isiInstrukturAwal(S.draft, S.saya); await Store.save(S.draft); S.cur = S.draft; S.view = 'laporan'; S.page = 'personil'; toast('Kelas disimpan. Lanjutkan ke Personil.'); render();
   }
   else if (a === 'lamaTgl') { S.lamaBuka = !S.lamaBuka; render(); }
-  else if (a === 'bukaLama') { b.disabled = true; b.textContent = 'Mengunduh...';
-    try { await Awan.bukaLama(id); await render(); const p = cari(); if (p) { S.cur = p; S.view = 'laporan'; S.page = 'beranda'; } render(); }
+  else if (a === 'bukaLama') { 
+    try { await denganSibuk('Membuka kelas lama...', () => Awan.bukaLama(id)); await render(); const p = cari(); if (p) { S.cur = p; S.view = 'laporan'; S.page = 'beranda'; } render(); }
     catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Buka'; } }
   else if (a === 'buka') { const p = cari(); if (!aksesSaya(p, S.saya)) { toast('Anda tidak punya akses ke kelas ini.'); return; } S.cur = p; S.view = 'laporan'; S.page = 'beranda'; render(); }
   else if (a === 'nav') { if (S.urung && S.urung.page !== b.dataset.p) S.urung = null; S.page = b.dataset.p; S.menu = false; if (S.page === 'hasil') await denganSibuk('Menyiapkan laporan, mohon tunggu...', () => render()); else await render(); window.scrollTo(0, 0); }
