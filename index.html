@@ -249,7 +249,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.99', VERSI_TGL = '29 Desember 2026';
+const VERSI = '3.00', VERSI_TGL = '29 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1320,6 +1320,8 @@ const TANYA_JAWAB = [
   ['Apakah LAPORIN bisa dipakai tanpa internet?', 'Bisa, setelah LAPORIN pernah dibuka sekali di perangkat itu saat ada internet. Isian tersimpan di browser dan dikirim ke server saat sinyal kembali. Login pertama, unggah foto, dan membuka kelas lama tetap butuh internet.', '', 'offline tanpa internet sinyal hilang koneksi putus'],
   ['Bagaimana memasang LAPORIN di HP?', 'Android: buka LAPORIN di Chrome, ketuk menu <b>&#8942;</b>, pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>. iPhone: buka di Safari, ketuk <b>Bagikan</b>, pilih <b>Tambah ke Layar Utama</b>. Bila menu itu tidak ada, launcher HP mungkin tidak mendukung; LAPORIN tetap bisa dipakai lewat Chrome biasa.', '', 'pasang instal install hp android iphone aplikasi layar utama ikon pwa'],
   ['Bagaimana membagikan kelas ke instruktur lain?', 'Buka kelasnya, lalu di <b>Beranda</b> bagian <b>Berbagi kelas</b> ketik email instruktur di <b>Bagikan ke</b> (saran nama dan email pengguna LAPORIN muncul saat mengetik) dan hak aksesnya: <b>Ikut mengisi</b> (boleh mengubah) atau <b>Lihat dan salin</b> (hanya melihat dan menyalin ke kelas baru). Kelas yang dibagikan muncul di daftar "Dibagikan ke saya" milik orang itu.', 'beranda', 'bagikan berbagi share akses instruktur lain rekan ikut mengisi lihat salin'],
+  ['Bagaimana ketua kelas tercatat di BLK Jember?', 'Khusus kelas yang tersambung. Pilih ketuanya di halaman <b>Peserta</b>, lalu namanya terkirim sendiri; statusnya tampil di bawah tabel. Bila petugas yang mengisinya, perubahannya muncul di <b>Lihat perbedaannya</b> dan baru dipakai setelah Anda setujui.', 'peserta', 'ketua kelas sinkron databes blk jember'],
+  ['Bagaimana agar semua peserta menandatangani pemakaian bahan?', 'Buka <b>Hasil dan Cetak</b>, cari <b>Pemakaian bahan pelatihan</b>, lalu pilih <b>Semua peserta</b> di Tanda tangan penerima bahan. Kolom tanda tangannya bernomor sebanyak peserta.', 'hasil', 'tanda tangan ttd bahan semua peserta ketua kelas'],
   ['Bagaimana bila laporan dibuatkan oleh staf?', 'Instruktur melapor ke petugas BLK Jember dan memberikan Gmail stafnya. Petugas mendaftarkannya sebagai <b>Pembuat laporan</b> di kelas itu. Setelah itu staf masuk ke LAPORIN dengan Gmail tersebut, menekan <b>Sambungkan ke BLK Jember</b>, dan memilih akun Google-nya. Tidak perlu sandi. Kelas dari semua instruktur yang dibantu muncul di <b>+ Kelas baru</b>.', '', 'staf pembuat laporan email gmail bantu non asn sambung databes'],
   ['Bagaimana mengirim kurikulum, rekap bahan, dan penilaian ke BLK Jember?', 'Khusus kelas yang tersambung. Buka <b>Hasil dan Cetak</b>, tekan <b>Kirim ke BLK Jember</b>, centang bagiannya, lalu kirim. Kurikulum bisa dikirim sebelum pelatihan mulai. Bila dikembalikan petugas, catatannya tampil di tempat yang sama. Perubahan setelah diterima dikirim sebagai versi baru.', 'hasil', 'kirim blk jember kurikulum bahan penilaian arsip'],
   ['Bagaimana mengambil kelas dari BLK Jember?', 'Khusus instruktur BLK Jember. Tekan <b>Sambungkan ke BLK Jember</b> di <b>Kelas saya</b> atau menu <b>Akun</b>, lalu masukkan sandi instruktur dari petugas. Setelah itu di <b>+ Kelas baru</b> pilih <b>Ambil dari BLK Jember</b>. Materi penunjang dan jadwalnya diatur petugas, sedangkan materi inti, jurnal, dan nilai diisi sendiri. Kelas mandiri tetap bisa dibuat lewat <b>Buat sendiri</b>.', '', 'blk jember databes sambung sandi instruktur ambil kelas mandiri'],
@@ -1510,7 +1512,7 @@ const HAL = {
   peserta: p => kepala('Peserta', RINGKAS.peserta(p), tombolUrutPes(p) + (p.peserta.length && !S.baca ? '<button class="btn d" data-act="pesKosong">Kosongkan daftar peserta</button>' : ''))
     + (S.pesUrung && S.pesUrung.id === p.id && !S.baca ? `<div class="card wa row between" style="padding:12px 16px" role="status"><span>Daftar ${S.pesUrung.data.length} peserta sudah dikosongkan.</span><div class="row" style="gap:6px"><button class="btn s" data-act="pesUrung">Batalkan</button><button class="btn s" data-act="pesUrungTutup">Tutup</button></div></div>` : '')
     + (S.baca ? '' : panelImpor(p))
-    + tbl([['No', '60px'], ['Nama peserta'], ['Jenis kelamin', '150px'], ['Ketua kelas', '110px'], ['', '90px']], p.peserta.map((r, i) => { const b = `peserta.${i}.`; return `<tr><td>${i + 1}</td><td>${inp(b + 'nama', r.nama, `aria-label="Nama peserta ${i + 1}"`)}</td><td>${sel(b + 'jk', r.jk, ['L', 'P'])}</td><td><input type="radio" name="ketua" ${r.ketua ? 'checked' : ''} data-act="ketua" data-i="${i}" aria-label="Jadikan ketua kelas" style="width:auto"></td><td>${hapusBtn('peserta', i)}</td></tr>`; }), 'Belum ada peserta.') + tambahBawah('peserta', '+ Tambah peserta') + kaki('peserta'),
+    + tbl([['No', '60px'], ['Nama peserta'], ['Jenis kelamin', '150px'], ['Ketua kelas', '110px'], ['', '90px']], p.peserta.map((r, i) => { const b = `peserta.${i}.`; return `<tr><td>${i + 1}</td><td>${inp(b + 'nama', r.nama, `aria-label="Nama peserta ${i + 1}"`)}</td><td>${sel(b + 'jk', r.jk, ['L', 'P'])}</td><td><input type="radio" name="ketua" ${r.ketua ? 'checked' : ''} data-act="ketua" data-i="${i}" aria-label="Jadikan ketua kelas" style="width:auto"></td><td>${hapusBtn('peserta', i)}</td></tr>`; }), 'Belum ada peserta.') + blkKetuaBaris(p) + tambahBawah('peserta', '+ Tambah peserta') + kaki('peserta'),
   kurikulum: p => kepala('Kurikulum dan Materi', RINGKAS.kurikulum(p), (p.kurikulum.inti.length || p.kurikulum.penunjang.length) && !S.baca ? '<button class="btn d" data-act="kurKosong">Kosongkan kurikulum</button>' : '')
     + (() => { const J = S.jpBaru; if (!J || J.id !== p.id || S.baca) return ''; const B = p.kurikulum.inti.filter(u => J.kode.includes(u.kode) && !+u.jp); if (!B.length) return ''; const isi = jum(p.kurikulum.inti), q = +p.program.jpInti;
       return `<div class="card salinPilih" style="padding:14px 18px;display:flex;flex-direction:column;gap:10px" role="status"><div><b style="font-size:15px">${B.length} unit baru belum diberi JP</b><div class="mut" style="font-size:13px;margin-top:2px">Kuota JP unit inti ${q} JP, sudah terisi ${isi} JP${q - isi > 0 ? `, sisa ${q - isi} JP` : ''}. Unit baru ditandai kuning di tabel di bawah.</div></div>
@@ -1556,7 +1558,7 @@ const Blk = {
     try {
       if (!st.tiket) { const d = await this.api('kenal', { h: await this.sidik(), h2: await this.sidik(1) }), o = { ada: !!d.ada, ins: d.ins === undefined ? !!d.ada : !!d.ins, pl: !!d.pl }; ubah = ['ada', 'ins', 'pl'].some(k => !!st[k] !== o[k]); this.set(o); }
       else {
-        const k = await this.api('kelas', { tiket: this.st.tiket }); ubah = !samaJ(k.kelas, st.kelas); this.set({ kelas: k.kelas, nama: k.nama }); const M = this.milik();
+        const k = await this.api('kelas', { tiket: this.st.tiket }); ubah = !samaJ(k.kelas, st.kelas); this.set({ kelas: k.kelas, nama: k.nama }); const M = this.milik(); for (const p of M) if (p.blk.ktTunda && await blkKetuaKirim(p)) ubah = true;
         if (M.length) { const c = await this.api('cek', { tiket: this.st.tiket, kelas: M.map(p => ({ th: p.blk.th, id: p.blk.id, v: p.blk.v })) }), baru = {}, hilang = {};
           for (const p of M) { const q = c.ubah[p.blk.th + '|' + p.blk.id]; if (!q) continue; if (q.hilang) { hilang[p.id] = 1; continue; } if (blkBeda(p, q.kelas).length) baru[p.id] = q.kelas; else if (!(S.cur && S.cur.id === p.id && S.view === 'laporan')) { await blkPakai(p, q.kelas, []); ubah = true; } }
           if (!samaJ(baru, this.st.baru || {}) || !samaJ(hilang, this.st.hilang || {})) ubah = true; const A0 = this.st.ars || {}, A1 = Object.assign({}, A0); Object.entries(c.arsip || {}).forEach(([k, v]) => { if (!A0[k] || !samaJ([A0[k].b, A0[k].batas], [v.b, v.batas])) ubah = true; A1[k] = Object.assign({ t: Date.now() }, v); }); this.set({ baru, hilang, ars: A1 }); }
@@ -1614,7 +1616,10 @@ function blkBeda(p, K) {
     else { const n = d ? Math.min(masuk.length, keluar.length) : 0; for (let i = 0; i < n; i++) { const x = masuk[i], s = keluar[i]; tambah('ps' + x[0], no(s), s.nama, 'Diganti ' + x[1], () => { const j = P.indexOf(s); if (j >= 0) P[j] = Object.assign(buat(x), { ketua: s.ketua }); }); }
       masuk.slice(n).forEach(x => tambah('ps' + x[0], 'Peserta baru', '-', x[1], () => { P.push(buat(x)); })); keluar.slice(n).forEach(s => tambah('pk' + s.id, no(s), s.nama, 'Tidak ada di data ' + BLK.nama, () => { const j = P.indexOf(s); if (j >= 0) P.splice(j, 1); if (P.length && !P.some(z => z.ketua)) P[0].ketua = true; }, { off: !d, aksi: 'Hapus' })); }
     pas.forEach((s, id) => { const x = K.peserta.find(y => y[0] === id), x0 = D0.get(id); if ((sm(s.nama, x[1]) && s.jk === x[2]) || (x0 && sm(x0[1], x[1]) && x0[2] === x[2])) return; tambah('ps' + id, no(s), `${s.nama} (${s.jk})`, `${x[1]} (${x[2]})`, () => { s.nama = x[1]; s.jk = x[2]; }); });
-    A.tautkan = () => pas.forEach((s, id) => { s.db = id; }); }
+    /* ketua kelas: yang tercatat di BLK ditawarkan, tidak langsung mengganti */
+    const kt = (K.ketua || [])[0], k0 = ((d || {}).ketua || [])[0], kn = P.find(s => s.ketua), kx = kt && (K.peserta || []).find(x => x[0] === kt), sama = !!(kx && kn && pas.get(kt) === kn);
+    if (kx && kt !== k0 && !sama) tambah('ketua', 'Ketua kelas', kn ? kn.nama + (kn.id === p.ketuaPilih ? '' : ' (sementara)') : '-', kx[1], () => { const z = P.find(s => s.db === kt); if (z) { P.forEach(s => { s.ketua = s === z; }); p.ketuaPilih = z.id; } });
+    A.tautkan = () => { pas.forEach((s, id) => { s.db = id; }); if (sama) p.ketuaPilih = kn.id; }; }
   /* materi dan jadwal penunjang: diatur petugas, jadi selalu dipakai */
   { const T = x => x ? JSON.stringify([blkUnit(x), blkEntri(x), x.pen]) : '', ada = p.kurikulum.penunjang.filter(u => !u.db), baru = blkTeksJadwal(K), lama = blkAdaPen(d) ? blkTeksJadwal(d) : ada.map(u => `${u.nama} (${+u.jp || 0} JP)`); if (blkAdaPen(d) ? T(d) !== T(K) : blkAdaPen(K)) { const a = lama.filter(x => !baru.includes(x)), b = baru.filter(x => !lama.includes(x)); tambah('pen', 'Jadwal penunjang', a.join('\n') || '-', b.join('\n') || ((K.m || []).length ? 'Isi materinya diperbarui' : 'Tidak ada'), () => { }, { wajib: 1 }); } }
   return A;
@@ -1642,11 +1647,38 @@ function blkMuatkan(p) {
 /* Pakai data baru. pilih = kunci perbedaan yang dicentang. */
 async function blkPakai(p, K, pilih) {
   const pertama = !p.blk, A = blkBeda(p, K); if (blkAdaPen(K) && !blkAdaPen(p.blk && p.blk.d)) { const x = new Set(p.kurikulum.penunjang.map(u => u.uid)), U = blkUnit(K); p.kurikulum.penunjang.forEach(u => { const n = U.find(y => blkNorm(y.nama) === blkNorm(u.nama)); if (n) { const l = u.uid; [p.nilai, p.angka, p.nilaiCat].concat(Object.values(p.nilaiK || {})).forEach(N => Object.values(N || {}).forEach(r => { if (r && l in r) { r[n.uid] = r[l]; delete r[l]; } })); u.uid = n.uid; } }); p.jurnal = p.jurnal.filter(e => !x.has(e.uid)); p.kurikulum.penunjang = p.kurikulum.penunjang.filter(u => U.some(n => n.uid === u.uid)); }
-  A.tautkan(); A.filter(x => pilih.includes(x.k)).forEach(x => x.f()); p.blk = Object.assign({}, p.blk && p.blk.id === K.id ? { ars: p.blk.ars, arsAbai: p.blk.arsAbai } : {}, { id: K.id, th: K.th, v: K.v, blk: BLK.nama, d: K });
+  A.tautkan(); A.filter(x => pilih.includes(x.k)).forEach(x => x.f()); p.blk = Object.assign({}, p.blk && p.blk.id === K.id ? { ars: p.blk.ars, arsAbai: p.blk.arsAbai, ktTunda: p.blk.ktTunda } : {}, { id: K.id, th: K.th, v: K.v, blk: BLK.nama, d: K });
   const lain = p.personil.instruktur.filter(i => !i.db), nm = new Set(lain.map(i => blkNorm(i.nama))), dulu = p.personil.instruktur.filter(i => i.db); p.personil.instruktur = [...lain, ...(K.pen || []).filter(x => !nm.has(blkNorm(x.nama))).map(x => Object.assign(blkOrang(x, x.industri ? 'Industri' : 'Penunjang', x.jp), { db: 1 }, (o => o ? { inisial: o.inisial, inisialManual: o.inisialManual } : {})(dulu.find(i => blkNorm(i.nama) === blkNorm(x.nama)))))]; if (pertama || dulu.length || (K.pen || []).length) aturInisial(p);
   blkTerapkan(p); const n = blkMuatkan(p); p.diubah = new Date().toISOString(); await Store.save(p); Blk.lupa(p.id); Blk.catat(p); return n;
 }
 /* Kelas menjadi mandiri: semua isinya tetap, hanya tandanya yang dibuang. */
+/* ---- ketua kelas ----
+   p.ketuaPilih = id peserta yang benar-benar dipilih instruktur. Ketua otomatis (nomor 1), atau ketua yang orangnya diganti, tidak pernah dikirim sebelum ditegaskan. */
+const blkKetua = p => p.peserta.find(s => s.ketua && s.nama);
+async function blkKetuaKirim(p) {
+  const s = blkKetua(p); if (!p.blk || !s || !s.db || s.id !== p.ketuaPilih || !Blk.sambung()) return false; const id = p.blk.id; let ok = false; p.blk.ktTunda = s.db;
+  try { const r = await Blk.api('ketua', { tiket: Blk.st.tiket, th: p.blk.th, id, p: s.db }); if (!p.blk || p.blk.id !== id) return false; p.blk.d = Object.assign({}, p.blk.d, { ketua: r.ketua }); if (p.blk.v === r.v0) p.blk.v = r.v; const b = Object.assign({}, Blk.st.baru); if (b[p.id]) { b[p.id] = Object.assign({}, b[p.id], { ketua: r.ketua }); Blk.set({ baru: b }); } if (p.blk.ktTunda === s.db) p.blk.ktTunda = ''; blkKetuaKirim.err = null; ok = true; }
+  catch (e) { const luar = /^(Tidak tersambung|Jawaban)/.test(e.message); if (p.blk && !luar) p.blk.ktTunda = ''; blkKetuaKirim.err = { id: p.id, s: s.id, t: e.message }; }
+  await Store.save(p); return ok;
+}
+/* Dipanggil setiap ketua dipilih. Ditunggu sebentar supaya salah klik tidak ikut terkirim. */
+function blkKetuaPilih(p) {
+  clearTimeout(blkKetuaPilih.t); const s = blkKetua(p); blkKetuaKirim.err = null; if (!p.blk || !s || !s.db || !Blk.sambung() || S.baca || s.db === (p.blk.d.ketua || [])[0]) { if (p.blk) { p.blk.ktTunda = ''; blkKetuaSegar(p); } return; }
+  p.blk.ktTunda = s.db; blkKetuaSegar(p); blkKetuaPilih.t = setTimeout(async () => { await blkKetuaKirim(p); if (S.cur && S.cur.id === p.id && S.view === 'laporan' && S.page === 'peserta') blkKetuaSegar(p); }, 1200);
+}
+function blkKetuaSegar(p) { const e = document.getElementById('blkKt'); if (e) e.innerHTML = blkKetuaIsi(p); }
+function blkKetuaIsi(p) {
+  const s = blkKetua(p), K = p.blk.d.ketua || [], di = K[0] && ((p.blk.d.peserta || []).find(x => x[0] === K[0]) || [])[1], er = blkKetuaKirim.err, b = (c, t, x, k) => `<span class="bd ${c}">${t}</span><span style="flex:1 1 260px;min-width:0">${x}</span>${k ? `<button class="btn s" data-act="blkKetua" data-id="${p.id}">${k}</button>` : ''}`, ada = di ? ` Di ${BLK.nama} tercatat <b>${esc(di)}</b>.` : '';
+  if (!s) return b('wa', 'Belum ditentukan', 'Pilih ketua kelas di tabel.' + ada);
+  if (s.id !== p.ketuaPilih) return b('wa', 'Belum ditentukan', `Ketua kelas sementara: <b>${esc(s.nama)}</b> (nomor ${p.peserta.indexOf(s) + 1}). Pilih ketua yang benar di tabel, atau pakai nama ini.${ada}`, 'Pakai nama ini');
+  if (!s.db) return b('wa', 'Tidak terkirim', `<b>${esc(s.nama)}</b> tidak ada di daftar peserta ${BLK.nama}, jadi tidak bisa dicatat sebagai ketua di sana.${ada}`);
+  if (s.db === K[0]) return b('ok', 'Tersinkron', `Ketua kelas <b>${esc(s.nama)}</b> sudah tercatat di ${BLK.nama}${K[1] ? ', ' + blkTgl(K[1]) : ''}.`);
+  if (!Blk.sambung()) return b('gr', 'Belum terkirim', `Sambungkan akun ke ${BLK.nama} supaya ketua kelas <b>${esc(s.nama)}</b> tercatat di sana.${ada}`);
+  if (er && er.id === p.id && er.s === s.id) return b('wa', 'Belum terkirim', esc(er.t) + (p.blk.ktTunda ? ' Dikirim lagi otomatis nanti.' : ''), p.blk.ktTunda ? 'Kirim lagi' : '');
+  if (p.blk.ktTunda) return b('gr', 'Mengirim', `Mengirim ketua kelas <b>${esc(s.nama)}</b> ke ${BLK.nama}...`);
+  return b('wa', 'Belum terkirim', `Ketua kelas di sini <b>${esc(s.nama)}</b>.${ada}`, 'Kirim ke ' + BLK.nama);
+}
+const blkKetuaBaris = p => !p.blk || S.baca || !p.peserta.length ? '' : `<div class="card row" id="blkKt" role="status" style="padding:12px 16px;gap:12px;align-items:center">${blkKetuaIsi(p)}</div>`;
 function blkLepas(p) { delete p.blk; const b = x => { if (x && x.db) delete x.db; }; [p.peserta, p.personil.instruktur, p.masuk, p.jurnal].forEach(L => (L || []).forEach(b)); const M = new Map(); p.kurikulum.penunjang.forEach(u => { if (u.db) { delete u.db; M.set(u.uid, u); } }); return p; }
 async function blkAmbil(th, id) {
   const r = await Blk.api('ambil', { tiket: Blk.st.tiket, th, id }), K = r.kelas, p = jadikanMilik(profilBaru(), S.saya); normal(p); Object.assign(p.program, blkProgram(K)); const L = blkLibur(p, K); blkAturLibur(p, L.tambah, L.cabut); await blkPakai(p, K, blkBeda(p, K).map(x => x.k)); p.program.jumlahPeserta = p.peserta.length || p.program.jumlahPeserta; p.hariAcuan = hariPelatihan(p); await Store.save(p); return p;
@@ -1728,6 +1760,7 @@ async function blkAksi(a, b, id) {
   else if (a === 'blkMasuk') { b.disabled = true; const j = await (b.dataset.g || (!b.dataset.n && (Blk.st.g || (Blk.st.pl && !Blk.st.tiket))) ? blkMasukGoogle(!!Blk.st.ins) : blkMasuk(!!b.dataset.n)); if (j && S.view === 'akun') S.view = 'daftar'; render(); }
   else if (a === 'blkPutus') { if (!(await tanya(`Putuskan sambungan ke ${BLK.nama}? Kelas Anda tidak dihapus.`, 'Putuskan'))) return; Blk.set({ tiket: '', g: 0, kelas: [], baru: {}, hilang: {}, ars: {}, minta: 0, cek: 0 }); toast('Sambungan diputus.'); render(); }
   else if (a === 'blkMode') { S.mode = b.dataset.m === 'blk' ? 'blk' : 'kosong'; if (S.mode === 'kosong') S.draft = profilBaru(); render(); }
+  else if (a === 'blkKetua') { const s = p && blkKetua(p); if (!s) return; p.ketuaPilih = s.id; b.disabled = true; if (s.db) { await blkKetuaKirim(p); } else await Store.save(p); blkKetuaSegar(p); }
   else if (a === 'blkQ') S.blkQ = b.value;
   else if (a === 'blkAmbil') { if (!S.blkQ) return; const [th, ...r] = S.blkQ.split('|'); b.disabled = true; b.textContent = 'Mengambil data...'; try { const q = await blkAmbil(+th, r.join('|')); S.semua.push(q); S.cur = q; S.view = 'laporan'; S.page = 'beranda'; render(); toast('Kelas diambil. Lanjutkan dengan mengisi unit inti di Kurikulum dan Materi.'); } catch (e) { toast(e.message); render(); } }
   else if (a === 'blkBeda') { const K = p && Blk.baru(p); if (K) await blkLihatBeda(p, K); }
@@ -3607,15 +3640,15 @@ function perbaruiBahan(p, pth) {
 /* ---- Laporan ---- */
 function blnSingkat(days) { const B = [...new Set(days.map(t => +t.slice(5, 7) - 1))]; return { pendek: B.map(m => BULAN[m].slice(0, 3)).join('-'), panjang: B.map(m => BULAN[m].toUpperCase()).join('-') }; }
 function pgBahan(p, w, no) {
-  const R = (p.bahan.pakai[w.k] || []).filter(r => bahanDari(p, r.bid)), U = unitMinggu(p, w), P = p.peserta, n = Math.max(P.length, U.length, R.length, 1), ketua = P.find(s => s.ketua);
+  const R = (p.bahan.pakai[w.k] || []).filter(r => bahanDari(p, r.bid)), U = unitMinggu(p, w), P = p.peserta, n = Math.max(P.length, U.length, R.length, 1), ketua = P.find(s => s.ketua), semua = p.cetak.ttdBahan === 'semua';
   const a = new Date(w.days[0] + 'T00:00'), b = new Date(w.days[w.days.length - 1] + 'T00:00'), bl = blnSingkat(w.days), dd = d => String(d.getDate()).padStart(2, '0'), tg = d => `${dd(d)} ${BULAN[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
   let rows = '';
   for (let i = 0; i < n; i++) { const s = P[i], r = R[i], bh = r && bahanDari(p, r.bid);
-    rows += `<tr><td class="c">${!P.length || i < P.length ? i + 1 : ''}</td><td>${s ? esc(UP(s.nama)) : ''}</td><td class="c">${U[i] ? esc(U[i]) : ''}</td><td>${bh ? esc(bh.nama) : ''}</td><td class="c">${bh ? esc(bh.satuan) : ''}</td><td class="c">${r ? fmtN(r.teori) : ''}</td><td class="c">${r ? fmtN(r.praktek) : ''}</td><td class="c">${r ? fmtN((+r.teori || 0) + (+r.praktek || 0)) : ''}</td>${i ? '' : `<td rowspan="${n}" data-belah class="c" style="vertical-align:middle">Ketua Kelas,<br><br><br><br><b>${ketua ? esc(UP(ketua.nama)) : '..........................'}</b></td>`}</tr>`; }
+    rows += `<tr><td class="c">${!P.length || i < P.length ? i + 1 : ''}</td><td>${s ? esc(UP(s.nama)) : ''}</td><td class="c">${U[i] ? esc(U[i]) : ''}</td><td>${bh ? esc(bh.nama) : ''}</td><td class="c">${bh ? esc(bh.satuan) : ''}</td><td class="c">${r ? fmtN(r.teori) : ''}</td><td class="c">${r ? fmtN(r.praktek) : ''}</td><td class="c">${r ? fmtN((+r.teori || 0) + (+r.praktek || 0)) : ''}</td>${semua ? `<td style="height:7.5mm;vertical-align:middle;padding-left:${i % 2 ? '13mm' : '1.5mm'}">${!P.length || i < P.length ? i + 1 + '.' : ''}</td>` : i ? '' : `<td rowspan="${n}" data-belah class="c" style="vertical-align:middle">Ketua Kelas,<br><br><br><br><b>${ketua ? esc(UP(ketua.nama)) : '..........................'}</b></td>`}</tr>`; }
   return `<section class="pg pt bahan">${kop(p)}<div class="jd">DAFTAR PENGGUNAAN BAHAN PELATIHAN</div>
     <div class="duaInfo"><table class="info"><tr><td style="width:34mm">Program Kegiatan</td><td>: ${esc(prog(p))}</td></tr><tr><td>Kejuruan</td><td>: ${esc(p.program.kejuruan)}</td></tr><tr><td>Program Pelatihan</td><td>: ${esc(namaProg(p))}</td></tr><tr><td>Periode Tanggal</td><td>: ${tg(a)} s/d ${tg(b)}</td></tr></table>
     <table class="info"><tr><td style="width:30mm">Minggu Ke</td><td>: ${no}</td></tr><tr><td>Bulan</td><td>: ${bl.pendek}</td></tr><tr><td>Tahun Anggaran</td><td>: ${esc(p.program.tahun || a.getFullYear())}</td></tr></table></div>
-    <table class="main"><thead><tr><th rowspan="2" style="width:7mm">NO.</th><th rowspan="2">NAMA PESERTA</th><th rowspan="2" style="width:27mm">UNIT KOMPETENSI</th><th rowspan="2" style="width:30mm">PEMAKAIAN BAHAN</th><th rowspan="2" style="width:15mm">SATUAN</th><th colspan="3">JUMLAH BAHAN LATIHAN</th><th rowspan="2" style="width:22mm">TANDA TANGAN</th></tr><tr><th style="width:10mm">TEORI</th><th style="width:12mm">PRAKTEK</th><th style="width:10mm">TOTAL</th></tr>
+    <table class="main"><thead><tr><th rowspan="2" style="width:7mm">NO.</th><th rowspan="2">NAMA PESERTA</th><th rowspan="2" style="width:27mm">UNIT KOMPETENSI</th><th rowspan="2" style="width:30mm">PEMAKAIAN BAHAN</th><th rowspan="2" style="width:15mm">SATUAN</th><th colspan="3">JUMLAH BAHAN LATIHAN</th><th rowspan="2" style="width:${semua ? 30 : 22}mm">TANDA TANGAN</th></tr><tr><th style="width:10mm">TEORI</th><th style="width:12mm">PRAKTEK</th><th style="width:10mm">TOTAL</th></tr>
     <tr class="nomor">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${ttdStd(p, w.days[w.days.length - 1])}</section>`;
 }
 function pgSisaBahan(p) {
@@ -3667,7 +3700,8 @@ const LAPORAN = [
   { id: 'obsPeserta', judul: 'Lembar observasi per peserta', ket: 'Portrait, satu lembar per peserta per unit. Kolom penilaian ke-1/2/3, L/TL, bukti/catatan, keputusan, umpan balik, dan tanda tangan; dicetak kosong untuk diisi tangan oleh instruktur', ikut: false, pages: p => pgObsPeserta(p), opsi: p => opsiObs(p, true), kosong: p => !p.peserta.length ? 'Belum ada peserta.' : !unitDinilai(p).length ? 'Belum ada unit yang dinilai.' : 'Tidak ada peserta yang sesuai pilihan. Ubah pilihan Peserta atau Unit di atas.' },
   { id: 'nilai', judul: 'Rekap penilaian', ket: 'Landscape. Terisi otomatis dari hasil penilaian terakhir per unit', pages: p => pgNilai(p) },
   { id: 'status', judul: 'Rekap status akhir peserta', ket: '1 halaman, landscape. Gabungan nilai dan presensi', pages: p => p.peserta.length ? [{ nama: 'Status Akhir', html: pgStatus(p) }] : [] },
-  { id: 'bahan', judul: 'Pemakaian bahan pelatihan', ket: 'Satu halaman per minggu, portrait', pages: p => minggu(p).map((w, i) => ({ nama: 'Bahan M' + (i + 1), html: pgBahan(p, w, i + 1) })) },
+  { id: 'bahan', judul: 'Pemakaian bahan pelatihan', ket: 'Satu halaman per minggu, portrait', pages: p => minggu(p).map((w, i) => ({ nama: 'Bahan M' + (i + 1), html: pgBahan(p, w, i + 1) })),
+    opsi: p => `<div role="radiogroup" aria-label="Tanda tangan penerima bahan" style="margin-top:8px"><b style="font-size:13px">Tanda tangan penerima bahan</b>${[['', 'Ketua kelas', 'Satu tanda tangan mewakili semua peserta.'], ['semua', 'Semua peserta', 'Tiap peserta menandatangani di barisnya, bernomor sesuai daftar.']].map(([v, l, k]) => `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;cursor:pointer"><input type="radio" name="ttdBahan" data-act="ttdBahan" data-v="${v}" ${(p.cetak.ttdBahan || '') === v ? 'checked' : ''} ${S.baca ? 'disabled' : ''} style="width:18px;height:18px;margin:1px 0 0;flex:none"><span><b>${l}</b><span class="mut" style="display:block;font-size:12px">${k}</span></span></label>`).join('')}</div>` },
   { id: 'sisa', judul: 'Rekap dan sisa bahan', ket: '1 halaman, landscape', pages: p => [{ nama: 'Sisa Bahan', html: pgSisaBahan(p) }] },
   { id: 'baPeserta', judul: 'BA serah terima sisa bahan ke peserta', ket: 'Portrait. Bahan dengan Ket. sisa "Diserahkan ke peserta", dengan daftar tanda tangan penerima', pages: p => bahanBA(p, 'peserta').length ? [{ nama: 'BA Sisa Peserta', html: pgBaPeserta(p) }] : [] },
   { id: 'baGudang', judul: 'BA pengembalian sisa bahan ke gudang', ket: 'Portrait. Bahan dengan Ket. sisa "Dikembalikan ke gudang"', pages: p => bahanBA(p, 'gudang').length ? [{ nama: 'BA Sisa Gudang', html: pgBaGudang(p) }] : [] },
@@ -4649,6 +4683,7 @@ document.addEventListener('click', async e => {
     simpanNanti(); render(); }
   else if (a === 'lipatPanel') { lsSet('laporin_lipat', !panelLipat()); const t = document.getElementById('tipPanel'); if (t) t.remove(); aturTampilan(); }
   else if (a === 'zoomMin' || a === 'zoomPlus' || a === 'zoomReset') { setZoom(a === 'zoomReset' ? 100 : zoomKerja() + (a === 'zoomPlus' ? 5 : -5)); }
+  else if (a === 'ttdBahan') { if (S.baca) return; if (b.dataset.v) S.cur.cetak.ttdBahan = b.dataset.v; else delete S.cur.cetak.ttdBahan; simpanNanti(); await denganSibuk('Menyusun ulang laporan...', () => render()); }
   else if (a === 'warnaKepala') { S.cur.cetak.warnaKepala = b.dataset.w; simpanNanti(); render(); }
   else if (a === 'unggahBon') { S.infoBon = true; render(); }
   else if (a === 'bonPilih') { S.infoBon = false; $('#fileBon').click(); render(); }
@@ -4807,7 +4842,7 @@ document.addEventListener('click', async e => {
   else if (a === 'tipBuka') { const t = tipSt(); t[S.page] = 'buka'; lsSet(KEY_TIP, t); render(); }
   else if (a === 'tipMati') { lsSet(KEY_TIPOFF, true); const t = tipSt(); t[S.page] = 'tutup'; lsSet(KEY_TIP, t); render(); toast('Petunjuk tidak dibuka otomatis lagi. Klik "? Cara mengisi" di samping judul halaman bila perlu.'); }
   else if (a === 'jpBaruTutup') { S.jpBaru = null; render(); }
-  else if (a === 'ketua') { S.cur.peserta.forEach((x, i) => x.ketua = i === +b.dataset.i); simpanNanti(); segarkan(); }
+  else if (a === 'ketua') { S.cur.peserta.forEach((x, i) => x.ketua = i === +b.dataset.i); S.cur.ketuaPilih = (S.cur.peserta[+b.dataset.i] || {}).id; blkKetuaPilih(S.cur); simpanNanti(); segarkan(); }
   else if (a === 'tempel' && (() => { const L = $('#tempel').value.split(/\r?\n/).filter(l => l.trim()); return L.filter(l => l.includes('\t')).length >= 2; })()) { bukaPetaPes('teks yang ditempel', $('#tempel').value.split(/\r?\n/).map(l => l.split('\t'))); render(); }
   else if (a === 'tempel') { const baru = bacaTempel($('#tempel').value); if (!baru.length) { toast('Tidak ada nama yang terbaca. Pastikan satu peserta per baris.'); return; } S.imp = { rows: baru.map(r => ({ ...r, pilih: true })), sumber: 'teks' }; render(); }
   else if (a === 'impFile') $('#filePes').click();
