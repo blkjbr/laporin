@@ -249,7 +249,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '2.96', VERSI_TGL = '29 Desember 2026';
+const VERSI = '2.97', VERSI_TGL = '29 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -1702,6 +1702,15 @@ function blkPilihKelas() {
   return `<div class="card" style="padding:8px 18px 16px">${L.length ? L.map((k, i) => { const q = k.th + '|' + k.id, a = ada.has(q); return `<label class="row" style="flex-wrap:nowrap;gap:12px;align-items:center;padding:12px 0;${i ? 'border-top:1px solid var(--ln);' : ''}${a ? 'color:var(--mu)' : 'cursor:pointer'}"><input type="radio" name="blkQ" value="${esc(q)}" data-act="blkQ" ${S.blkQ === q ? 'checked' : ''} ${a ? 'disabled' : ''} style="width:18px;height:18px;flex:none"><span style="flex:1;min-width:0"><b>${esc(blkNamaKelas(k))}</b><span class="mut" style="display:block;font-size:13px">${esc(k.sumber)} ${k.th} Tahap ${esc(k.tw)} &middot; ${blkTgl(k.mulai)} s.d. ${blkTgl(k.selesai)} &middot; ${k.n} peserta</span></span>${a ? '<span class="bd gr">Sudah ada di Kelas saya</span>' : ''}</label>`; }).join('') : `<p class="mut">Belum ada kelas ajaran Anda di ${BLK.nama}. Bila seharusnya ada, minta petugas memeriksa nama instruktur di kelasnya.</p>`}
     <div class="row between" style="margin-top:10px"><span class="mut">Hanya kelas yang Anda ajar.</span><button class="btn p" data-act="blkAmbil" ${bisa.length ? '' : 'disabled'}>Ambil kelas ini</button></div></div>`;
 }
+/* Pilih kelas BLK untuk kelas ini. Daftarnya diambil baru; kelas yang sudah dipakai kelas LAPORIN lain bisa dipindahkan ke sini. */
+async function blkCariKelas(p) {
+  try { const r = await Blk.api('kelas', { tiket: Blk.st.tiket }); Blk.set({ kelas: r.kelas, nama: r.nama }); } catch (e) { toast(e.message); if (!Blk.st.tiket) render(); return null; }
+  const L = Blk.st.kelas || [], K = x => x.th + '|' + x.id, M = new Map(S.semua.map(blkKini).filter(x => x.blk && x.id !== p.id && aksesSaya(x, S.saya) === 'pemilik').map(x => [K(x.blk), x]));
+  if (!L.length) { const j = blkKotak(`<b id="blkJ" style="font-size:17px">Belum ada kelas yang bisa disambungkan</b><div>Akun ini tersambung sebagai <b>${esc(Blk.st.nama || '')}</b>, dan di data ${BLK.nama} belum ada kelas dengan instruktur itu.</div><div>Minta petugas memeriksa di DaTaBes:<ul style="margin:6px 0 0;padding-left:20px;line-height:1.6"><li>kelasnya sudah dibuat dan tanggal mulainya terisi;</li><li>nama instruktur di kelas itu sama dengan nama di menu Instruktur;</li><li>kelasnya tahun ${new Date().getFullYear() - 1} sampai ${new Date().getFullYear() + 1}.</li></ul></div><div class="mut" style="font-size:13px">Bila namanya bukan Anda, putuskan sambungan di menu Akun, lalu sambungkan lagi dengan nama yang benar.</div><div class="row" style="justify-content:flex-end"><button class="btn p" data-b="0">Mengerti</button></div>`, 520), o = blkKotak.o; o.addEventListener('click', e => { if (e.target.closest('[data-b]')) o.tutup(null); }); o.querySelector('button').focus(); await j; return null; }
+  const n = blkNorm(p.program.nama), U = L.slice().sort((x, y) => ((blkNorm(y.nama) === n) - (blkNorm(x.nama) === n)) || (M.has(K(x)) - M.has(K(y))) || (x.mulai < y.mulai ? 1 : -1));
+  const j = await pilihan(`Sambungkan "${namaProg(p) || 'Tanpa nama'}" ke kelas mana?`, U.map(x => [K(x), blkNamaKelas(x), `${x.sumber} ${x.th} Tahap ${x.tw}, mulai ${blkTgl(x.mulai)}, ${x.n} peserta.` + (M.has(K(x)) ? ` Sekarang tersambung ke kelas lain di Kelas saya: ${namaProg(M.get(K(x))) || 'Tanpa nama'}, ${status(M.get(K(x))).persen}% lengkap. Pilih untuk memindahkannya ke kelas ini.` : '')])); if (!j) return null;
+  const k = L.find(x => K(x) === j), lain = M.get(j) || null; if (lain && !(await tanya(`Pindahkan sambungan ke kelas ini? Kelas "${namaProg(lain) || 'Tanpa nama'}" yang ${status(lain).persen}% lengkap menjadi kelas mandiri. Isinya tidak dihapus.`, 'Pindahkan'))) return null; return { k, lain };
+}
 async function blkAksi(a, b, id) {
   const p = id ? blkKini(S.semua.find(x => x.id === id) || S.cur) : null;
   if (a === 'blkTunda') { Blk.set({ tunda: Date.now() + 7 * 864e5 }); render(); toast('Bisa disambungkan kapan saja lewat menu Akun.'); }
@@ -1713,9 +1722,9 @@ async function blkAksi(a, b, id) {
   else if (a === 'blkBeda') { const K = p && Blk.baru(p); if (K) await blkLihatBeda(p, K); }
   else if (a === 'blkLepas') { if (!p || !(await tanya(`Jadikan "${namaProg(p)}" kelas mandiri? Semua isinya tetap ada, dan tidak lagi mengikuti data ${BLK.nama}.`, 'Jadikan mandiri'))) return; Blk.catat(p, true); blkLepas(p); p.diubah = new Date().toISOString(); await Store.save(p); Blk.lupa(p.id); toast('Kelas menjadi mandiri.'); render(); }
   else if (a === 'blkMirip' || a === 'blkSambung') {
-    if (!p) return; let k = a === 'blkMirip' ? blkMirip(p) : null; if (a === 'blkSambung') { const ada = new Set(S.semua.filter(x => x.blk && aksesSaya(x, S.saya) === 'pemilik').map(x => x.blk.th + '|' + x.blk.id)), L = (Blk.st.kelas || []).filter(x => !ada.has(x.th + '|' + x.id)); if (!L.length) { toast('Semua kelas ajaran Anda sudah tersambung.'); return; } const j = await pilihan(`Sambungkan "${namaProg(p) || 'Tanpa nama'}" ke kelas mana?`, L.map(x => [x.th + '|' + x.id, blkNamaKelas(x), `${x.sumber} ${x.th} Tahap ${x.tw}, mulai ${blkTgl(x.mulai)}, ${x.n} peserta`])); if (!j) return; k = L.find(x => x.th + '|' + x.id === j); }
+    if (!p) return; let k = a === 'blkMirip' ? blkMirip(p) : null; let lain = null; if (a === 'blkSambung') { const h = await blkCariKelas(p); if (!h) return; k = h.k; lain = h.lain; }
     if (!k) return; if (a === 'blkMirip') { const j = await pilihan(`"${namaProg(p)}" mirip dengan kelas ${BLK.nama} ${blkNamaKelas(k)}, mulai ${blkTgl(k.mulai)}.`, [['ya', 'Sambungkan', 'Anda melihat perbedaan datanya dulu sebelum ada yang diganti.'], ['abai', 'Abaikan', 'Kelas ini tetap mandiri dan tidak ditanyakan lagi.']]); if (!j) return; if (j === 'abai') { p.blkAbai = 1; await Store.save(p); render(); return; } }
-    try { const r = await Blk.api('ambil', { tiket: Blk.st.tiket, th: k.th, id: k.id }); await blkLihatBeda(p, r.kelas); } catch (e) { toast(e.message); }
+    try { const r = await Blk.api('ambil', { tiket: Blk.st.tiket, th: k.th, id: k.id }); await blkLihatBeda(p, r.kelas); if (lain && p.blk) { const x = blkKini(lain); blkLepas(x); x.diubah = new Date().toISOString(); await Store.save(x); Blk.lupa(x.id); render(); } } catch (e) { toast(e.message); }
   }
 }
 
