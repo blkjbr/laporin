@@ -249,7 +249,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '3.02', VERSI_TGL = '30 Desember 2026';
+const VERSI = '3.03', VERSI_TGL = '30 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -838,7 +838,7 @@ const TOP = () => { const di = S.view === 'laporan' && S.cur, nm = di ? esc(nama
     + (CLOUD ? mi('psnBuka', (S.saya.admin ? 'Pesan' : 'Hubungi admin') + (pesan ? ` <span class="bd wa">${pesan}</span>` : '')) : mi('hubBuka', 'Hubungi admin'))
     + (CLOUD && S.saya.admin ? mi('awAdmin', 'Administrator' + (adm ? ` <span class="bd wa">${adm}</span>` : '')) : '')
     + mi('bankSK', 'Bank SKKNI') + `<hr><div class="mh" style="padding-bottom:0"><span>Tampilan</span></div>${temaHtml}`
-    + (CLOUD ? '<hr>' + mi('awKeluar', 'Keluar', '', true) : '')) : temaHtml;
+    + (CLOUD ? '<hr>' + mi('awKeluar', 'Keluar', '', true) : '') + `<hr><div class="mh"><span>LAPORIN versi ${VERSI}<br>${VERSI_TGL}</span></div>`) : temaHtml;
   return `<header class="top${di ? '' : ' tanpaCrumb'}"><button class="brand" data-act="daftar" title="Kelas saya"><img class="brandLogo" src="${LOGO_APP}" alt=""><span class="brandT"><span class="brandW"><span class="bw1">LAPOR</span><span class="bw2">IN</span></span><small><b class="bw1">Lapor</b>an <b class="bw2">In</b>struktur</small></span></button><nav class="crumb" aria-label="Lokasi">${crumb}</nav><div class="topR">${CLOUD && S.saya ? `<button class="btn s sinkst ${Awan.teksStatus()[1]}" id="sinkst" data-act="awSinkron" title="Status sinkron. Klik untuk sinkron sekarang">${esc(Awan.teksStatus()[0])}</button>` : ''}${S.saya && !lsOK ? '<span class="bd er">Penyimpanan browser tidak tersedia</span>' : ''}<button class="btn s btnBantuan" data-act="bantuan" title="Cari jawaban di panduan, petunjuk, dan tanya jawab">&#128269;<span> Bantuan</span></button>${akun}</div></header>`; };
 const KEY_TEMA = 'silapela_tema';
 function temaAktif() { try { return (lsOK && localStorage.getItem(KEY_TEMA)) || 'light'; } catch (e) { return 'light'; } }
