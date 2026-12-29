@@ -249,7 +249,7 @@ const KEY_MT = 'silapela_metode', MT_DASAR = ['Luring', 'Daring', 'Blended']; le
 try { if (lsOK) mtTambahan = JSON.parse(localStorage.getItem(KEY_MT) || '[]'); } catch (e) { }
 function daftarMT(nilai) { const a = [...MT_DASAR, ...mtTambahan]; if (nilai && !a.includes(nilai)) a.push(nilai); return a; }
 function simpanMT() { if (lsOK) localStorage.setItem(KEY_MT, JSON.stringify(mtTambahan)); }
-const VERSI = '3.04', VERSI_TGL = '30 Desember 2026';
+const VERSI = '3.05', VERSI_TGL = '30 Desember 2026';
 /* ================= Gudang: penyimpanan besar di IndexedDB =================
    Kelas, bank kop, dan bank SKKNI disimpan di IndexedDB (kapasitas ratusan MB), bukan localStorage (sekitar 5 MB).
    Isinya dimuat ke memori saat aplikasi dibuka, sehingga dibaca secara langsung; penulisan ke disk berjalan di latar.
@@ -291,6 +291,7 @@ const Store = {
    Data tetap disimpan dulu di browser (cepat dan bisa tanpa internet), lalu dikirim ke server
    di latar belakang. Perubahan dari rekan diambil berkala. Bila dua orang mengubah kelas yang sama,
    isian digabung otomatis; bila isian yang sama diubah keduanya, pengguna memilih. */
+const KEY_KIRIM = 'laporin_c_dikirim';
 const AW = { sesi: 'laporin_c_sesi', user: 'laporin_c_user', dir: 'laporin_c_pengguna', antre: 'laporin_c_antre', base: 'laporin_c_base', akhir: 'laporin_c_sinkron', pindah: 'laporin_c_pindah' };
 const lsGet = (k, d) => { if (Gudang.ada(k)) return Gudang.get(k, d); try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { if (Gudang.ada(k)) return Gudang.set(k, v); try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -369,15 +370,24 @@ const Awan = {
     return this._dorong;
   },
   setelKelas(id, fn) { const a = lsGet(KEY, []), q = a.find(x => x.id === id); if (q) { fn(q); lsSet(KEY, a); } if (S.cur && S.cur.id === id) fn(S.cur); const s = (S.semua || []).find(x => x.id === id); if (s && s !== S.cur) fn(s); },
+  /* Sidik isi kelas yang terakhir dikirim. Bila halaman tertutup sebelum jawaban server datang, isi di server dikenali sebagai kiriman sendiri, bukan perubahan rekan. */
+  sidik(p) {
+    const rapi = v => Array.isArray(v) ? v.map(rapi) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = rapi(v[k]); return o; }, {}) : v;
+    const c = Object.assign({}, p); ['_v', 'pemilik', 'akses', 'akhirLat'].forEach(k => delete c[k]); const t = JSON.stringify(rapi(JSON.parse(JSON.stringify(c)))); let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < t.length; i++) { const k = t.charCodeAt(i); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + t.length.toString(36);
+  },
   async dorongKelas(id, t, dalam) {
     if (t === 'hapus') { try { await this.api('hapusKelas', { id }); } catch (e) { if (!this.bolehLewat(e)) throw e; toast(e.message); } this.lepas('kelas', id, t); return; }
     const p = lsGet(KEY, []).find(x => x.id === id); if (!p) { this.lepas('kelas', id); return; }
     const kirim = clone(p); delete kirim._v; kirim.akhirLat = akhirLat(p);
+    const D = lsGet(KEY_KIRIM, {}), sd = this.sidik(kirim); D[id] = [sd, ...(D[id] || []).filter(x => x !== sd)].slice(0, 5); lsSet(KEY_KIRIM, D);
     let r; try { r = await this.api('simpanKelas', { data: kirim, v: p._v || 0, paksa: !!this.paksa[id] }); }
     catch (e) { if (!this.bolehLewat(e)) throw e; toast(`Perubahan kelas "${namaProg(p) || 'Tanpa nama'}" tidak terkirim: ${e.message}`); this.lepas('kelas', id); if (e.kode === 'ARSIP') this.buangLokal(id); return; }
     delete this.paksa[id];
+    if (r.konflik && dalam < 3 && r.data && (lsGet(KEY_KIRIM, {})[id] || []).includes(this.sidik(r.data))) { const B = lsGet(AW.base, {}); B[id] = r.data; lsSet(AW.base, B); this.setelKelas(id, q => { q._v = r.v; }); return this.dorongKelas(id, this.antre.kelas[id], dalam + 1); }
     if (r.konflik) return dalam < 3 ? this.bentrok(p, r, dalam) : undefined;
     if (r.bankKur === 'baru') toast(`Kelas "${namaProg(p) || 'Tanpa nama'}" sudah selesai: kurikulumnya otomatis masuk bank kurikulum.`);
+    const D2 = lsGet(KEY_KIRIM, {}); delete D2[id]; lsSet(KEY_KIRIM, D2);
     const habis = this.antre.kelas[id] === t;
     this.setelKelas(id, q => { q._v = r.v; if (habis) { q.pemilik = r.pemilik; q.akses = r.akses; } });
     if (!this.lepas('kelas', id, t)) { const B = lsGet(AW.base, {}); B[id] = kirim; lsSet(AW.base, B); }
@@ -493,7 +503,7 @@ const Awan = {
   /* ---------- akun ---------- */
   setSaya(u) { this.user = u; lsSet(AW.user, u); },
   sesiHabis() { this.sesi = ''; lsSet(AW.sesi, ''); this.status = 'siap'; if (S.view !== 'masuk') { S.view = 'masuk'; toast('Sesi berakhir. Silakan masuk lagi. Data di perangkat ini tetap aman.'); } setTimeout(render, 0); },
-  bersihkan() { [KEY, KEY_KOP, KEY_SK, AW.antre, AW.base, AW.dir, AW.user, AW.akhir, KEY_BLK, 'laporin_c_koparsip'].forEach(k => { if (Gudang.ada(k)) Gudang.hapus(k); else try { localStorage.removeItem(k); } catch (e) { } }); this.antre = { kelas: {}, kop: {}, sk: {} }; this.dir = []; this.user = null; this.akhir = ''; },
+  bersihkan() { [KEY, KEY_KOP, KEY_SK, AW.antre, AW.base, AW.dir, AW.user, AW.akhir, KEY_KIRIM, KEY_BLK, 'laporin_c_koparsip'].forEach(k => { if (Gudang.ada(k)) Gudang.hapus(k); else try { localStorage.removeItem(k); } catch (e) { } }); this.antre = { kelas: {}, kop: {}, sk: {} }; this.dir = []; this.user = null; this.akhir = ''; },
   async masuk(cred) {
     this.galat = ''; this.status = 'masuk'; render();
     try {
